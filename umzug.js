@@ -163,6 +163,7 @@
     return a;
   }
   async function login(email, password) { return call('POST', '/auth/login', { email, password }); }
+  async function register(email, password, lang) { return call('POST', '/auth/register', { email, password, lang: lang || 'de', website: '' }); }
 
-  G.MC_MOVE = { snapshot, restore, upload, download, meta, handoff, claim, done, accountFor, login, hasData, _enc: enc, _dec: dec, _gz: gz, _ungz: ungz };
+  G.MC_MOVE = { snapshot, restore, upload, download, meta, handoff, claim, done, accountFor, login, register, hasData, _enc: enc, _dec: dec, _gz: gz, _ungz: ungz };
 })(typeof window !== 'undefined' ? window : globalThis);
