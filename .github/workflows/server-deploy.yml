@@ -95,7 +95,7 @@ jobs:
           SMTP_USER = "muskel.coach@cimi3.de"
           SMTP_HOST = "mxf929.netcup.net"
           SMTP_PORT = "auto"
-          APP_URL = "https://cimi80-hub.github.io/Muskel-coach/"
+          APP_URL = "https://drmuskelcoach.com/"
           [triggers]
           crons = ["* * * * *", "23 6 * * *"]
           TOML
