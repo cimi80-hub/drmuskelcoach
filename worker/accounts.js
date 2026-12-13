@@ -5,7 +5,7 @@
  *   SMTP_PASS              Passwort des Postfachs (Secret)        – ohne: keine Mails, Konten funktionieren trotzdem
  *   SMTP_USER              Absender/Login (Var, Standard muskel.coach@cimi3.de)
  *   SMTP_HOST / SMTP_PORT  Standard mxf929.netcup.net / 465 (SSL/TLS)
- *   APP_URL                Link in Mails (Standard https://cimi80-hub.github.io/Muskel-coach/)
+ *   APP_URL                Link in Mails (Standard https://drmuskelcoach.com/)
  *   MAIL_REDIRECT          nur Testserver: ALLE Mails gehen an diese Adresse (nie an echte Kunden)
  *   STRIPE_WEBHOOK_SECRET  whsec_… (Secret) – ohne: Webhook antwortet 503
  *   STRIPE_ALLOW_LIVE      "1" erlaubt Live-Ereignisse (sonst nur Stripe-Testmodus)
@@ -40,7 +40,7 @@ const normEmail = (e) => String(e || '').trim().toLowerCase();
 const emailOk = (e) => e.length >= 6 && e.length <= 254 && /^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+\.[a-z]{2,}$/i.test(e);
 const pwOk = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 128;
 const langOf = (l) => (l === 'en' ? 'en' : 'de');
-const appUrl = (env) => (env.APP_URL || 'https://cimi80-hub.github.io/Muskel-coach/');
+const appUrl = (env) => (env.APP_URL || 'https://drmuskelcoach.com/');
 function fmtDate(ms, lang) { return new Date(ms - 1).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }); }
 function addMonths(base, m) { const d = new Date(base); d.setUTCMonth(d.getUTCMonth() + m); return d.getTime(); }
 

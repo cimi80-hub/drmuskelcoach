@@ -13,7 +13,7 @@ Aufruf:  python3 off_import.py [--max 25000] [--src URL_ODER_DATEI] [--out off-d
 import argparse, csv, gzip, io, json, sys, datetime, urllib.request
 
 URL = 'https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz'
-UA = 'DrMuskelCoach-Import/1.0 (GitHub Actions; https://cimi80-hub.github.io/Muskel-coach/)'
+UA = 'DrMuskelCoach-Import/1.0 (GitHub Actions; https://drmuskelcoach.com/)'
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--max', type=int, default=25000)

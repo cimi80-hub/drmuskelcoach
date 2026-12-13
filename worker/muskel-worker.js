@@ -490,7 +490,7 @@ async function redeem(req, env) {
  * - Zwischenspeicher: Cloudflare-Cache (Suchen, 3 Tage) + D1 (Barcodes, 30 Tage) → wenige Anfragen an die Quellen.
  * - Fehlende Werte bleiben null (nie 0 erfinden); unplausible Datensätze werden aussortiert.
  */
-const FOOD_UA = 'DrMuskelCoach/2.0 (https://cimi80-hub.github.io/Muskel-coach/)';
+const FOOD_UA = 'DrMuskelCoach/2.0 (https://drmuskelcoach.com/)';
 const OFF_FIELDS = 'code,product_name,product_name_de,generic_name_de,brands,stores,quantity,serving_size,serving_quantity,nutriments,allergens_tags,ingredients_text_de,ingredients_text,categories_tags,last_modified_t,countries_tags';
 const FOOD_UP = { n: 0, t: 0 }; // einfache Drossel je Worker-Instanz für Anfragen an die Quellen
 function upOk(max) { const now = Date.now(); if (now - FOOD_UP.t > 60e3) { FOOD_UP.t = now; FOOD_UP.n = 0; } return ++FOOD_UP.n <= max; }

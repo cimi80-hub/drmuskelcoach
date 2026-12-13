@@ -15,7 +15,7 @@ Die Ernährung ist eine **eigene Testseite** (`ernaehrung.html`). Deine `index.h
 
 Alle 4 müssen im **selben Ordner wie die index.html** liegen.
 
-Testen: `https://cimi80-hub.github.io/Muskel-coach/ernaehrung.html` (1–2 Min. nach dem Hochladen).
+Testen: `https://drmuskelcoach.com/ernaehrung.html` (1–2 Min. nach dem Hochladen).
 
 ## 2. Markenprodukte laden (für 10.000+ offline)
 
