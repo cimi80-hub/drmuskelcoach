@@ -28,7 +28,7 @@ const MAIL_HOUR_MAX = 60, MAIL_DAY_MAX = 250, MAIL_ACC_DAY = 6, MAIL_GAP_MS = 90
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 export async function sha(s) { return hex(await crypto.subtle.digest('SHA-256', enc.encode(s))); }
-function randToken(n = 32) { const b = crypto.getRandomValues(new Uint8Array(n)); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+export function randToken(n = 32) { const b = crypto.getRandomValues(new Uint8Array(n)); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function randId() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; const b = crypto.getRandomValues(new Uint8Array(10)); return 'A' + [...b].map((x) => A[x % A.length]).join(''); }
 async function pbkdf2(pw, saltHex, iter) {
   const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
@@ -68,6 +68,10 @@ export async function acctSchema(db) {
     db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ux_lic_promo ON lic_events(account_id) WHERE kind = 'promo'"),
     db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ux_lic_ref ON lic_events(kind, ref) WHERE ref IS NOT NULL AND kind = 'paid'"),
     db.prepare('CREATE TABLE IF NOT EXISTS stripe_events (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, type TEXT, livemode INTEGER, session TEXT, account_id TEXT, status TEXT, email_hash TEXT)'),
+    // Umzugspaket (Domainwechsel / neues Gerät): Gerätedaten des Kontos, wird nach dem Wiederherstellen bzw. nach 60 Tagen gelöscht
+    db.prepare('CREATE TABLE IF NOT EXISTS umove (account_id TEXT PRIMARY KEY, ts INTEGER NOT NULL, size INTEGER NOT NULL, parts INTEGER NOT NULL, hash TEXT, created INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS umove_part (account_id TEXT NOT NULL, i INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (account_id, i)) WITHOUT ROWID'),
+    db.prepare('CREATE TABLE IF NOT EXISTS uhandoff (th TEXT PRIMARY KEY, account_id TEXT NOT NULL, exp INTEGER NOT NULL, used INTEGER)'),
   ]);
   ready = true;
 }
@@ -108,7 +112,7 @@ function pub(a) {
 async function byEmail(db, email) { return db.prepare('SELECT * FROM accounts WHERE email = ?').bind(email).first(); }
 async function byId(db, id) { return db.prepare('SELECT * FROM accounts WHERE id = ?').bind(id).first(); }
 
-async function newSession(db, accId, req) {
+export async function newSession(db, accId, req) {
   const t = randToken(32), now = Date.now();
   await db.prepare('INSERT INTO sessions (th, account_id, created, last_seen, expires, ua) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(await sha('s|' + t), accId, now, now, now + SESSION_DAYS * D, String(req.headers.get('User-Agent') || '').slice(0, 120)).run();
@@ -642,7 +646,8 @@ export async function handleAdminAccounts(req, env, url, h) {
         await db.batch([
           db.prepare('DELETE FROM sessions WHERE account_id = ?').bind(id), db.prepare('DELETE FROM auth_tokens WHERE account_id = ?').bind(id),
           db.prepare('DELETE FROM lic_events WHERE account_id = ?').bind(id), db.prepare('UPDATE mail_log SET account_id = NULL WHERE account_id = ?').bind(id),
-          db.prepare('UPDATE stripe_events SET account_id = NULL WHERE account_id = ?').bind(id), db.prepare('DELETE FROM accounts WHERE id = ?').bind(id),
+          db.prepare('UPDATE stripe_events SET account_id = NULL WHERE account_id = ?').bind(id), db.prepare('DELETE FROM umove_part WHERE account_id = ?').bind(id), db.prepare('DELETE FROM umove WHERE account_id = ?').bind(id), db.prepare('DELETE FROM uhandoff WHERE account_id = ?').bind(id),
+          db.prepare('DELETE FROM accounts WHERE id = ?').bind(id),
         ]);
         return J({ ok: true, deleted: id });
     }
