@@ -7214,5 +7214,47 @@ body:has(.sheet.open) #chatFab, body:has(.sheet.open) .demopill{display:none!imp
   if(document.readyState==='complete') setTimeout(fromHash,400); else window.addEventListener('load',()=>setTimeout(fromHash,400));
 })();
 </script>
+<script>
+/* ===== Nur in der iPhone-App: Schritte aus Apple Health (Webseite unverändert) ===== */
+(function(){
+  const C=window.Capacitor;
+  if(!C||!C.isNativePlatform||!C.isNativePlatform()||C.getPlatform()!=='ios') return;
+  let H=null; try{ H=C.registerPlugin('Health'); }catch(e){ return; }
+  const L=(de,en)=>LANG==='en'?en:de, D=864e5;
+  async function avg7(ask){
+    const a=await H.isAvailable(); if(a&&a.available===false) throw new Error('na');
+    if(ask) await H.requestAuthorization({read:['steps'],write:[]});
+    const end=new Date(); end.setHours(0,0,0,0); const start=new Date(end.getTime()-7*D);
+    const r=await H.readSamples({dataType:'steps',startDate:start.toISOString(),endDate:end.toISOString(),limit:100000});
+    let sum=0; for(const x of (r&&r.samples)||[]) sum+=+x.value||0;
+    return Math.round(sum/7/100)*100;
+  }
+  function put(v){ const f=document.getElementById('f_steps'); if(!f||!(v>0)) return false;
+    f.value=Math.min(40000,v); f.dispatchEvent(new Event('input',{bubbles:true})); return true; }
+  function addBtn(){
+    const chips=document.getElementById('f_stepchips'); if(!chips||document.getElementById('f_health')) return;
+    const b=document.createElement('button'); b.type='button'; b.id='f_health'; b.className='savebtn';
+    b.style.cssText='margin-top:8px;width:100%';
+    b.textContent='❤️ '+L('Aus Apple Health übernehmen','Import from Apple Health');
+    b.onclick=async()=>{ b.disabled=true; const t=b.textContent; b.textContent='⏳';
+      try{ const v=await avg7(true);
+        if(put(v)){ localStorage.setItem('mc_health_steps','1'); localStorage.setItem('mc_health_day',new Date().toDateString());
+          toast2(L('Ø der letzten 7 Tage: ','7-day average: ')+v.toLocaleString('de-DE')+L(' Schritte',' steps')); }
+        else toast2(L('Keine Schritte gefunden – in Health Zugriff erlauben (Einstellungen → Health → Datenzugriff).','No steps found – allow access in Settings → Health → Data Access.'));
+      }catch(e){ toast2(L('Apple Health ist auf diesem Gerät nicht verfügbar.','Apple Health is not available on this device.')); }
+      b.disabled=false; b.textContent=t; };
+    chips.insertAdjacentElement('afterend',b);
+    const hint=chips.parentElement.querySelector('.abhint'); if(hint) hint.textContent=L('Tipp: Einmal antippen – danach aktualisiert die App den Wochendurchschnitt jeden Tag automatisch.','Tip: tap once – after that the app updates the weekly average automatically every day.');
+  }
+  async function daily(){ try{
+    if(localStorage.getItem('mc_health_steps')!=='1') return;
+    const today=new Date().toDateString(); if(localStorage.getItem('mc_health_day')===today) return;
+    const v=await avg7(false); if(put(v)) localStorage.setItem('mc_health_day',today);
+  }catch(e){} }
+  const go=()=>{ addBtn(); setTimeout(daily,2500); };
+  if(document.readyState==='complete') go(); else window.addEventListener('load',go);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) daily(); });
+})();
+</script>
 </body>
 </html>
