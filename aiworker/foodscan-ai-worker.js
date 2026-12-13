@@ -22,7 +22,7 @@ const MODELS = {
   '@cf/meta/llama-4-scout-17b-16e-instruct': { in: 24545, out: 77273, imgTok: 6404, lic: 'Llama 4: multimodale Nutzung für EU-Ansässige ausgeschlossen', ok: 0 }
 };
 const PROMPT_TOK = 900; // System- + Nutzertext, großzügig
-const ORIGINS = ['https://cimi80-hub.github.io', 'https://muskel-coach-beta.cimi80.workers.dev', 'http://localhost:8769', 'http://127.0.0.1:8769'];
+const ORIGINS = ['https://cimi80-hub.github.io', 'https://drmuskelcoach.com', 'https://www.drmuskelcoach.com', 'https://muskel-coach-beta.cimi80.workers.dev', 'http://localhost:8769', 'http://127.0.0.1:8769'];
 
 const enc = new TextEncoder();
 const day = (t = Date.now()) => new Date(t).toISOString().slice(0, 10); // Cloudflare setzt um 00:00 UTC zurück
