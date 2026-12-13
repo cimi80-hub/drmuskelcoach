@@ -1,0 +1,64 @@
+name: Domain-Wächter (drmuskelcoach.com)
+
+# Prüft alle 15 Minuten DNS, GitHub-Pages-Status und HTTPS-Zertifikat.
+# Sobald das Zertifikat da ist, wird "Enforce HTTPS" automatisch eingeschaltet.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/domain-waechter.yml']
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+permissions:
+  pages: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      DOMAIN: drmuskelcoach.com
+    steps:
+      - name: DNS
+        run: |
+          echo "A @:";      dig +short A "$DOMAIN" @1.1.1.1 || true
+          echo "AAAA @:";   dig +short AAAA "$DOMAIN" @1.1.1.1 || true
+          echo "www:";      dig +short "www.$DOMAIN" @1.1.1.1 || true
+          echo "NS:";       dig +short NS "$DOMAIN" @1.1.1.1 || true
+
+      - name: Pages-Status
+        id: pages
+        run: |
+          gh api "repos/$REPO/pages" | tee pages.json
+          echo
+          gh api "repos/$REPO/pages/health" 2>&1 | tee health.json || true
+          echo "https=$(jq -r '.https_enforced' pages.json)" >> "$GITHUB_OUTPUT"
+          echo "cert=$(jq -r '.https_certificate.state // "none"' pages.json)" >> "$GITHUB_OUTPUT"
+          echo "cname=$(jq -r '.cname // ""' pages.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Custom-Domain sicherstellen
+        if: steps.pages.outputs.cname != env.DOMAIN
+        run: |
+          gh api -X PUT "repos/$REPO/pages" -f cname="$DOMAIN" && echo "Custom-Domain neu gesetzt"
+
+      - name: Seite erreichbar?
+        run: |
+          curl -sS -o /dev/null -w 'http  %{http_code} -> %{redirect_url}\n' "http://$DOMAIN/" || true
+          curl -sS -o /dev/null -w 'https %{http_code}\n' "https://$DOMAIN/" || true
+          curl -sS -o /dev/null -w 'umzug.js %{http_code}\n' "https://$DOMAIN/umzug.js" || true
+
+      - name: Enforce HTTPS einschalten
+        if: steps.pages.outputs.https != 'true' && (steps.pages.outputs.cert == 'approved' || steps.pages.outputs.cert == 'issued')
+        run: |
+          gh api -X PUT "repos/$REPO/pages" -F https_enforced=true && echo "✅ Enforce HTTPS ist jetzt an"
+
+      - name: Zusammenfassung
+        run: |
+          {
+            echo "### drmuskelcoach.com"
+            echo "- Zertifikat: ${{ steps.pages.outputs.cert }}"
+            echo "- Enforce HTTPS (vorher): ${{ steps.pages.outputs.https }}"
+          } >> "$GITHUB_STEP_SUMMARY"
