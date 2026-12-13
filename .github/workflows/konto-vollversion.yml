@@ -1,0 +1,44 @@
+name: Konto – Vollversion freischalten (Admin)
+
+# Manuell: trägt einem Konto die Vollversion bis zum angegebenen Datum ein.
+# Die E-Mail-Adresse wird im Log maskiert.
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: 'E-Mail des Kontos'
+        required: true
+      until:
+        description: 'Gültig bis (JJJJ-MM-TT)'
+        required: true
+        default: '2099-12-31'
+
+permissions:
+  contents: read
+
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    env:
+      API: https://muskel-coach-server.cimi80.workers.dev
+    steps:
+      - name: Freischalten
+        env:
+          MC_ADMIN_KEY: ${{ secrets.MC_ADMIN_KEY }}
+          EMAIL: ${{ inputs.email }}
+          UNTIL: ${{ inputs.until }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$EMAIL"
+          KEY=$(printf '%s' "$MC_ADMIN_KEY" | tr -d "[:space:]\"'"); echo "::add-mask::$KEY"
+          H=(-H "Authorization: Bearer $KEY" -H "User-Agent: Mozilla/5.0 (DrMuskelCoach-Admin)" -H "Content-Type: application/json")
+          Q=$(jq -rn --arg e "$EMAIL" '$e|@uri')
+          curl -sS "${H[@]}" "$API/admin/accounts?q=$Q&limit=50" > list.json
+          ID=$(jq -r --arg e "$EMAIL" '[.items[] | select((.email|ascii_downcase)==($e|ascii_downcase))][0].id // empty' list.json)
+          if [ -z "$ID" ]; then echo "❌ Kein Konto mit dieser E-Mail gefunden"; jq '{ok,error,total}' list.json; exit 1; fi
+          echo "Konto: $ID"
+          jq -r --arg id "$ID" '.items[] | select(.id==$id) | "vorher: bis \(.license_until) (\(.license_kind))"' list.json
+          curl -sS "${H[@]}" -X POST "$API/admin/accounts/$ID" \
+            -d "$(jq -n --arg u "$UNTIL" '{action:"grant",until:$u,note:"Entwickler – unbegrenzte Vollversion"}')" | tee res.json
+          echo
+          jq -e '.ok == true' res.json > /dev/null && echo "✅ Vollversion bis $UNTIL eingetragen"
