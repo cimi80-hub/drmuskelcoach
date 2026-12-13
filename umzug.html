@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Dr. Muskel Coach – Umzug</title>
+<style>
+  html,body{margin:0;height:100%;background:#0e1113;color:#e8ecef;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .w{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center}
+  img{width:96px;height:96px;border-radius:22px;margin-bottom:18px}
+  h1{font-size:22px;margin:0 0 8px}
+  p{margin:6px 0;color:#b9c2c9;max-width:420px}
+  .bar{width:240px;height:8px;border-radius:6px;background:#23292e;margin:18px auto 6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:#c6ff1a;transition:width .3s}
+  button{margin-top:18px;padding:13px 22px;border-radius:13px;border:0;background:#c6ff1a;color:#111;font-weight:700;font-size:16px}
+  .err{color:#ff8a7a}
+</style>
+</head>
+<body>
+<div class="w">
+  <img src="icon-192.png" alt="">
+  <h1 id="h">Deine Daten ziehen um …</h1>
+  <p id="t">Einen Moment – Plan, Trainings, Rekorde, Fotos und Ernährung werden übertragen.</p>
+  <div class="bar"><i id="b"></i></div>
+  <div id="x"></div>
+</div>
+<script src="umzug.js"></script>
+<script>
+(async function(){
+  const EN=(()=>{ try{ return (localStorage.getItem('mc_lang')||navigator.language||'').slice(0,2)==='en'; }catch(e){ return false; } })();
+  const L=(de,en)=>EN?en:de, $=id=>document.getElementById(id);
+  if(EN){ document.documentElement.lang='en'; $('h').textContent='Moving your data …'; $('t').textContent='One moment – plan, workouts, records, photos and nutrition are being transferred.'; }
+  const bar=v=>{ $('b').style.width=Math.round(v*100)+'%'; };
+  const fail=(msg)=>{ $('h').textContent=L('Das hat nicht geklappt','That did not work'); $('t').innerHTML='<span class="err">'+msg+'</span>';
+    $('x').innerHTML='<button id="r">'+L('Nochmal versuchen','Try again')+'</button><p style="margin-top:14px">'+L('Keine Sorge: Deine Daten liegen sicher in deinem Konto. Du kannst dich in der App auch einfach anmelden – sie bietet dir dann die Wiederherstellung an.','Don’t worry: your data is safe in your account. You can also just sign in to the app – it will then offer to restore it.')+'</p><button id="g" style="background:#2a3136;color:#e8ecef">'+L('Zur App','Open app')+'</button>';
+    $('r').onclick=()=>location.reload(); $('g').onclick=()=>location.replace('./'); };
+  const code=(location.hash.match(/mc_move=([A-Za-z0-9_-]{40,60})/)||[])[1];
+  if(!code){ location.replace('./'); return; }
+  try{
+    // Code einlösen → eigene Sitzung für diese Adresse
+    let tok=null; try{ tok=sessionStorage.getItem('mc_move_tok'); }catch(e){}
+    if(!tok){ const c=await MC_MOVE.claim(code); if(!c||!c.ok){ return fail(c&&c.error==='expired'?L('Der Umzugs-Link ist abgelaufen.','The move link has expired.'):c&&c.error==='used'?L('Dieser Umzugs-Link wurde schon benutzt.','This move link has already been used.'):L('Keine Verbindung zum Server.','No connection to the server.')); } tok=c.token; try{ sessionStorage.setItem('mc_move_tok',tok); }catch(e){} }
+    bar(.1);
+    const acct=await MC_MOVE.accountFor(tok); if(!acct) return fail(L('Anmeldung fehlgeschlagen.','Sign-in failed.'));
+    const d=await MC_MOVE.download(tok,p=>bar(.1+p*.7));
+    if(!d.ok&&d.error!=='none') return fail(L('Die Daten konnten nicht geladen werden.','The data could not be loaded.'));
+    if(d.ok) await MC_MOVE.restore(d.snap);
+    try{ localStorage.setItem('mc_acct',JSON.stringify(acct)); sessionStorage.removeItem('mc_move_tok'); }catch(e){}
+    bar(1);
+    $('h').textContent=L('Fertig – willkommen auf drmuskelcoach.com! 💪','Done – welcome to drmuskelcoach.com! 💪');
+    $('t').textContent=L('Alle Daten sind da. Tipp: Leg die App über „Teilen → Zum Home-Bildschirm“ neu auf deinen Home-Bildschirm – das alte Symbol kannst du löschen.','All your data is here. Tip: add the app to your home screen again via “Share → Add to Home Screen” – you can delete the old icon.');
+    $('x').innerHTML='<button id="g">'+L('App öffnen','Open app')+'</button>'; $('g').onclick=()=>location.replace('./');
+  }catch(e){ fail(L('Unerwarteter Fehler: ','Unexpected error: ')+(e&&e.message||e)); }
+})();
+</script>
+</body>
+</html>

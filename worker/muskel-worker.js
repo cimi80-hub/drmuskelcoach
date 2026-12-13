@@ -13,11 +13,12 @@
  * Keine IP-Adressen. Für den Spamschutz wird ein Einweg-Hash (IP + SALT + Tag) max. 48 h gehalten.
  */
 import { handleAuth, handleAdminAccounts, stripeWebhook, getMode, setMode, reminders, processOutbox } from './accounts.js';
+import { handleMove, moveCleanup } from './umove.js';
 const LIMIT_HOUR = 3;        // Einsendungen je Gerät/Netz pro Stunde
 const LIMIT_DAY = 10;        // … pro Tag
 const ADMIN_FAIL_LIMIT = 10; // falsche Admin-Versuche pro Stunde je Netz
 const ADMIN_FAIL_GLOBAL = 30; // falsche Admin-Versuche pro Stunde insgesamt (Schutz gegen Durchprobieren von vielen Adressen)
-const DEFAULT_ORIGINS = ['https://cimi80-hub.github.io'];
+const DEFAULT_ORIGINS = ['https://cimi80-hub.github.io', 'https://drmuskelcoach.com', 'https://www.drmuskelcoach.com'];
 
 let schemaReady = false;
 async function ensureSchema(db) {
@@ -761,7 +762,7 @@ export default {
     if (!env.DB) return;
     await ensureSchema(env.DB);
     // jede Minute: Mail-Warteschlange; täglich 06:23 UTC: Hinweise zum Lizenzablauf
-    if (event && event.cron === '23 6 * * *') ctx.waitUntil(reminders(env).then(() => processOutbox(env)).catch(() => {}));
+    if (event && event.cron === '23 6 * * *') ctx.waitUntil(reminders(env).then(() => processOutbox(env)).then(() => moveCleanup(env.DB)).catch(() => {}));
     else ctx.waitUntil(processOutbox(env).catch(() => {}));
   },
   async fetch(req, env, ctx) {
@@ -777,6 +778,11 @@ export default {
         const o = req.headers.get('Origin');
         if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
         return await handleAuth(req, env, url, H);
+      }
+      if (url.pathname.startsWith('/move/')) {
+        const o = req.headers.get('Origin');
+        if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
+        return await handleMove(req, env, url, H);
       }
       if (url.pathname === '/stripe/webhook' && req.method === 'POST') return await stripeWebhook(req, env, H);
       if (url.pathname === '/tester-signup' && req.method === 'GET') {

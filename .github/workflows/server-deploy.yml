@@ -124,7 +124,9 @@ jobs:
           if [ ${#MC_ADMIN_KEY} -lt 16 ]; then echo "$acc2" | jq -e '.error=="admin_key_weak"' >/dev/null || { echo "::error::Kundendaten nicht gesperrt"; exit 1; }; echo "::warning::MC_ADMIN_KEY ist kürzer als 16 Zeichen – Kundenliste und CSV bleiben gesperrt"; fi
           echo "Lizenzmodus: $lm · Kundenliste ohne Schlüssel HTTP $acc · /auth/me ohne Anmeldung HTTP $me · mit Schlüssel $acc2"
           { echo "### ✅ Server läuft"; echo "Adresse: **$URL**"; echo "Antwort: $t · ohne Schlüssel HTTP $code · mit Schlüssel ok=$ok"; echo "Lizenzmodus: \`$lm\` · Kunden ohne Schlüssel HTTP $acc · Konto ohne Anmeldung HTTP $me · Kunden mit Schlüssel \`$acc2\`"; } >> $GITHUB_STEP_SUMMARY
-          [ "$t" = "Dr. Muskel Coach Server läuft" ] && [ "$code" = "401" ] && [ "$ok" = "true" ] && [ "$acc" = "401" ] && [ "$me" = "401" ] && echo "$lm" | jq -e '.ok==true' >/dev/null
+          mv=$(curl -s -o /dev/null -w '%{http_code}' "$URL/move/meta"); mvo=$(curl -s -o /dev/null -w '%{http_code}' "$URL/move/meta" -H 'Origin: https://drmuskelcoach.com'); mvx=$(curl -s -o /dev/null -w '%{http_code}' "$URL/move/meta" -H 'Origin: https://boese.example')
+          echo "Umzug ohne Anmeldung HTTP $mv (erwartet 401) · neue Adresse HTTP $mvo (401) · fremde Herkunft HTTP $mvx (403)"; echo "- Umzug: ohne Anmeldung $mv · drmuskelcoach.com $mvo · fremd $mvx" >> $GITHUB_STEP_SUMMARY
+          [ "$t" = "Dr. Muskel Coach Server läuft" ] && [ "$code" = "401" ] && [ "$ok" = "true" ] && [ "$acc" = "401" ] && [ "$me" = "401" ] && [ "$mv" = "401" ] && [ "$mvo" = "401" ] && [ "$mvx" = "403" ] && echo "$lm" | jq -e '.ok==true' >/dev/null
       - name: Lebensmittel-Suche testen
         if: env.READY == '1'
         run: |

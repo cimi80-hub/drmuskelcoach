@@ -852,6 +852,7 @@
   .lvhelp b{color:var(--acc)} .lvhelp.warm{border-color:#7a4a1f;background:#2a1c10}
   #vPlan>:first-child,#vCal>:first-child{margin-top:4px !important}
 </style>
+<script src="umzug.js" defer></script>
 </head>
 <body>
 <div id="gate"><form class="box" id="gateForm" autocomplete="off">
@@ -6717,7 +6718,8 @@ function ptReveal(el){ try{ const tab=el.closest&&el.closest('.ptab'); if(tab&&t
 <script>
 /* ===================== Konto & Lizenz =====================
  * Konto = E-Mail + Passwort auf dem eigenen Server (Cloudflare). Das Konto trägt NUR die Lizenz über mehrere Geräte.
- * Trainings- und Ernährungsdaten bleiben lokal auf dem Gerät (keine Synchronisation).
+ * Trainings- und Ernährungsdaten bleiben lokal auf dem Gerät (keine laufende Synchronisation). Nur beim Umzug auf eine neue Adresse / ein neues Gerät
+ * wird einmalig ein Umzugspaket im Konto abgelegt (umzug.js, Server /move/*), das nach spätestens 60 Tagen gelöscht wird.
  * Lizenzmodus (kostenlos/Verkauf) gilt weltweit und wird vom Server gelesen, offline gilt der zuletzt bestätigte Stand. */
 const ACCT=(function(){
   const API=()=>API_URL.replace(/\/$/,'');
@@ -6832,7 +6834,7 @@ const ACCT=(function(){
       const a=fromPub(j.token,j.account); const before=MC.pro; put(a);
       if(j.mode){ try{ localStorage.setItem('mc_lic',JSON.stringify({mode:j.mode,sale_since:+j.sale_since||0,accounts:!!j.accounts,at:Date.now()})); }catch(x){} }
       if(tab==='reg'){ showVerifyInfo(a,j.mail); }
-      else { close(); toast2(LX('Angemeldet ✅','Signed in ✅')); if(!congratsIfNew(a)){ if(proNow(a)!==before||lic().mode==='sale') setTimeout(safeReload,600); else rerender(); } else rerender(); }
+      else { close(); toast2(LX('Angemeldet ✅','Signed in ✅')); setTimeout(()=>moveCheck(true),900); if(!congratsIfNew(a)){ if(proNow(a)!==before||lic().mode==='sale') setTimeout(safeReload,600); else rerender(); } else rerender(); }
     };
   }
   function showVerifyInfo(a,mail){
@@ -6962,6 +6964,26 @@ const ACCT=(function(){
       if(n.lu>Date.now()&&n.v) congratsIfNew(n); else if(proNow(n)!==before) safeReload(); else rerender(); };
   }
 
+  /* ---- Umzug / neues Gerät: Daten aus dem Konto wiederherstellen ----
+   * Wenn auf diesem Gerät/unter dieser Adresse noch keine Daten sind, das Konto aber ein Umzugspaket hat → Wiederherstellung anbieten. */
+  let moveBusy=false;
+  async function moveCheck(force){
+    try{
+      if(moveBusy||!window.MC_MOVE) return; const a=get(); if(!a||!a.t) return;
+      if(MC_MOVE.hasData()) return;
+      if(!force&&localStorage.getItem('mc_move_ask')) return;
+      moveBusy=true; const m=await MC_MOVE.meta(a.t); moveBusy=false;
+      if(!m||!m.ok||!m.has) return;
+      try{ localStorage.setItem('mc_move_ask',String(Date.now())); }catch(e){}
+      const when=new Date(m.ts||m.created).toLocaleDateString(LANG==='en'?'en-GB':'de-DE');
+      if(!confirm(LX(`In deinem Konto liegen deine App-Daten vom ${when} (Plan, Trainings, Rekorde, Fotos, Ernährung).\n\nJetzt auf dieses Gerät übernehmen?`,`Your app data from ${when} is stored in your account (plan, workouts, records, photos, nutrition).\n\nRestore it on this device now?`))) return;
+      moveBusy=true; toast2(LX('⏳ Daten werden übertragen …','⏳ Transferring data …'));
+      const d=await MC_MOVE.download(a.t);
+      if(!d.ok){ moveBusy=false; alert(LX('Das hat nicht geklappt – bitte später erneut versuchen (Profil → Daten aus Konto holen).','That did not work – please try again later.')); return; }
+      await MC_MOVE.restore(d.snap); put(a);
+      alert(LX('Fertig ✅ – deine Daten sind da. Die App startet neu.','Done ✅ – your data is here. The app will restart.')); location.reload();
+    }catch(e){ moveBusy=false; }
+  }
   /* ---- Start ---- */
   function start(){
     wall();
@@ -6971,8 +6993,9 @@ const ACCT=(function(){
     let lastMe=Date.now();
     document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ refreshMode(); if(Date.now()-lastMe>10*60000){ lastMe=Date.now(); refreshMe(); } } });
     renderHome();
+    setTimeout(()=>moveCheck(false),3500);
   }
-  return {open,close,card,resend,logout,check,renderHome,refreshMe,refreshMode,get,start,fmt,fmtEnd,PROMO_DATE,req,wall};
+  return {open,close,card,resend,logout,check,renderHome,refreshMe,refreshMode,get,start,fmt,fmtEnd,PROMO_DATE,req,wall,moveCheck};
 })();
 function acctCard(){ try{ return ACCT.card(); }catch(e){ return ''; } }
 /* Zahlungen dem Konto zuordnen: Stripe-Link trägt die Konto-ID (sonst wie bisher die Bestellnummer) */
