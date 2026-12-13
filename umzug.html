@@ -50,7 +50,7 @@
     bar(1);
     $('h').textContent=L('Fertig – willkommen auf drmuskelcoach.com! 💪','Done – welcome to drmuskelcoach.com! 💪');
     $('t').textContent=L('Alle Daten sind da. Tipp: Leg die App über „Teilen → Zum Home-Bildschirm“ neu auf deinen Home-Bildschirm – das alte Symbol kannst du löschen.','All your data is here. Tip: add the app to your home screen again via “Share → Add to Home Screen” – you can delete the old icon.');
-    $('x').innerHTML='<button id="g">'+L('App öffnen','Open app')+'</button>'; $('g').onclick=()=>location.replace('./');
+    $('x').innerHTML='<button id="g">'+L('App öffnen','Open app')+'</button>'; $('g').onclick=()=>location.replace('./'+location.search);
   }catch(e){ fail(L('Unerwarteter Fehler: ','Unexpected error: ')+(e&&e.message||e)); }
 })();
 </script>
