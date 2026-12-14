@@ -1196,7 +1196,13 @@ const ccFlag=c=>c==='XX'?'🌍':String.fromCodePoint(...[...c].map(x=>127397+x.c
 /* Tageszählung nach deutscher Uhrzeit (nicht UTC), damit „heute“ um 0 Uhr in Deutschland beginnt */
 function bDay(d){ d=d||new Date(); try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(d).replace(/\D/g,''); }catch(e){ return d.toISOString().slice(0,10).replace(/-/g,''); } }
 /* Anonyme Statistik: standardmäßig an, im Profil abschaltbar (mc_stat '0' = aus) */
-const statOk=()=>{ try{ return localStorage.getItem('mc_stat')!=='0'; }catch(e){ return true; } };
+/* Roboter, Suchmaschinen, Link-Vorschauen und automatische Tests (GitHub-Server, Zeitzone UTC) nicht mitzählen */
+const isBot=(()=>{ try{ const ua=navigator.userAgent||''; const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+  return !!navigator.webdriver||/HeadlessChrome|bot\b|bot\/|crawl|spider|slurp|Lighthouse|PTST|Bytespider|facebookexternalhit|Google-|AdsBot|Mediapartners|preview|Prerender|Phantom|python|curl|wget/i.test(ua)||/^(UTC|Etc\/|GMT$|Universal|Zulu)/.test(tz); }catch(e){ return false; } })();
+const statOk=()=>{ if(isBot) return false; try{ return localStorage.getItem('mc_stat')!=='0'; }catch(e){ return true; } };
+/* Registrierungs-Trichter: je Gerät einmal – Wand gesehen (wl) → Formular abgeschickt (rs) → Konto angelegt (rg) */
+function funnel(step){ try{ if(!statOk()||isDevDev()||sessionStorage.getItem('mc_dev')==='1') return; const k='mc_fn_'+step; if(localStorage.getItem(k)) return;
+  cntHit('f'+step+'-all').then(v=>{ if(v!==null){ localStorage.setItem(k,'1'); cntHit('f'+step+'-'+bDay()); } }); }catch(e){} }
 const isDevDev=()=>{ try{ return localStorage.getItem('mc_isdev')==='1'; }catch(e){ return false; } };
 const ON_W=120000; let onLast=-1; /* 2-Min.-Fenster – halbiert die Anfragen */
 function onBucket(){ return Math.floor(Date.now()/ON_W); }
@@ -5301,6 +5307,8 @@ function devRender(){ const ov=$('devSheet');
 
     <h3 class="vh">🌍 Länder</h3>
     <div class="pc" id="devCC"><p class="muted" style="margin:0">Lade Länder …</p></div>
+    <h3 class="vh">🚪 Registrierung – wo springen Besucher ab?</h3>
+    <div class="pc" id="devFunnel"><p class="muted" style="margin:0">Lade …</p></div>
     <p class="muted">Ermittelt aus Zeitzone und Spracheinstellung des Handys – ohne IP-Adresse, anonym. Zählt jedes Gerät einmal ab diesem Update (frühere Nutzer erst beim nächsten Öffnen).</p>
 
     <h3 class="vh">🎟️ Freischalt-Code erzeugen</h3>
@@ -5402,7 +5410,13 @@ function devDraw(S,days,note){ if(!$('devStats')) return; const red=DEVC.filter(
       ${vals.length?`<div class="devbars">${days.map((d,i)=>`<div><i style="height:${Math.round(100*(vals[i]||0)/mx)}%"></i><b>${vals[i]??'–'}</b>${S.wi?`<small style="color:var(--acc)">📱${S.wi[i]||0}</small>`:''}<small>${['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]}</small></div>`).join('')}</div>`:''}
       <p class="muted" style="margin:6px 0 0;font-size:12px">${note}</p>`;
     const rb=$('devRef'); if(rb) rb.onclick=()=>devStats(true); }
-async function devStats(force){ if(force!=='auto'){ setTimeout(devCC,600); devLive(); } if(!$('devStats')) return;
+async function devFunnel(){ const el=$('devFunnel'); if(!el) return; const d=bDay();
+  const [w,s,g,wt,st,gt]=await Promise.all(['fwl-all','frs-all','frg-all','fwl-'+d,'frs-'+d,'frg-'+d].map(k=>cntGet(k,0))); if(!$('devFunnel')) return;
+  const f=v=>v===null||v===undefined?'–':Number(v).toLocaleString('de-DE'), pc=(a,b)=>a&&b!=null?' ('+Math.round(b/a*100)+' %)':'';
+  const row=(ic,t,a,b,c)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${ic} ${t}</span><b>${f(a)}${c||''}</b><small class="muted" style="min-width:58px;text-align:right">heute ${f(b)}</small></div>`;
+  el.innerHTML=row('👀','Registrier-Fenster gesehen',w,wt)+row('✍️','Formular abgeschickt',s,st,pc(w,s))+row('✅','Konto angelegt',g,gt,pc(w,g))
+   +'<small class="muted" style="display:block;margin-top:8px">Zählt echte Geräte ab diesem Update (ohne Roboter, Tests und dich). Ob die E-Mail bestätigt wurde, siehst du in der Kundenliste.</small>'; }
+async function devStats(force){ setTimeout(devFunnel,900); if(force!=='auto'){ setTimeout(devCC,600); devLive(); } if(!$('devStats')) return;
   const today=new Date(); const k=d=>'d-'+bDay(d);
   const days=[...Array(7)].map((_,i)=>new Date(today.getTime()-(6-i)*864e5));
   const f=v=>v===null||v===undefined?'–':Number(v).toLocaleString('de-DE');
@@ -6856,12 +6870,14 @@ const ACCT=(function(){
       if(tab!=='forgot'&&pw.length<8){ err.textContent=ERR.password; return; }
       go.disabled=true; const lbl=go.textContent; go.textContent='⏳ …';
       let j;
+      if(tab==='reg') funnel('rs');
       if(tab==='reg') j=await req('POST','/auth/register',{email,password:pw,lang:LANG,trial_start:(MC.start<Date.UTC(2026,11,3,16)?MC.start:0),website:ov.querySelector('#acHp').value});
       else if(tab==='login') j=await req('POST','/auth/login',{email,password:pw});
       else j=await req('POST','/auth/forgot',{email});
       go.disabled=false; go.textContent=lbl;
       if(!j.ok){ err.textContent=errText(j); if(j.error==='exists'){ setTimeout(()=>{ open('login'); const m=ov&&ov.querySelector('#acMail'); if(m) m.value=email; },1400); } return; }
       if(tab==='forgot'){ err.className='acok'; err.textContent=LX('Falls ein Konto mit dieser E-Mail existiert, ist der Link unterwegs. Schau auch im Spam-Ordner nach.','If an account with this e-mail exists, the link is on its way. Please also check your spam folder.'); return; }
+      if(tab==='reg') funnel('rg');
       const a=fromPub(j.token,j.account); const before=MC.pro; put(a);
       if(j.mode){ try{ localStorage.setItem('mc_lic',JSON.stringify({mode:j.mode,sale_since:+j.sale_since||0,accounts:!!j.accounts,at:Date.now()})); }catch(x){} }
       if(tab==='reg'){ showVerifyInfo(a,j.mail); }
@@ -6948,6 +6964,7 @@ const ACCT=(function(){
       <div class="rwlang"><button type="button" data-l="de" class="${lg==='de'?'on':''}">🇩🇪 Deutsch</button><button type="button" data-l="en" class="${lg==='en'?'on':''}">🇬🇧 English</button></div>
     </div>`;
     document.body.appendChild(w); document.body.style.overflow='hidden';
+    if(!pv) funnel('wl');
     if(pv){ const end=()=>{ w.remove(); document.body.style.overflow=''; wall(); };
       w.querySelector('#rwPvX').onclick=end;
       w.querySelector('#rwReg').onclick=()=>open('reg');
