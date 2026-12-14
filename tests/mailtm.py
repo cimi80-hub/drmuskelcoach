@@ -17,9 +17,15 @@ def _items(x):
     return x if isinstance(x,list) else (x.get('hydra:member') or x.get('member') or [])
 def create():
     d=[x for x in _items(_r('GET','/domains')) if x.get('isActive',True)][0]['domain']
-    user='mc-ext-'+''.join(random.choice(string.ascii_lowercase+string.digits) for _ in range(10))
     pw=''.join(random.choice(string.ascii_letters+string.digits) for _ in range(20))
-    addr=f'{user}@{d}'; acc=_r('POST','/accounts',{'address':addr,'password':pw})
+    # mail.tm lehnt einzelne Zufallsnamen gelegentlich ab (HTTP 422) → bis zu 6× mit neuem Namen probieren
+    for attempt in range(6):
+        user='mc-ext-'+''.join(random.choice(string.ascii_lowercase) for _ in range(4))+''.join(random.choice(string.ascii_lowercase+string.digits) for _ in range(6))
+        addr=f'{user}@{d}'
+        try: acc=_r('POST','/accounts',{'address':addr,'password':pw}); break
+        except RuntimeError as e:
+            if ' 422 ' not in str(e) and 'HTTP 422' not in str(e) or attempt==5: raise
+            print('mail.tm: Name abgelehnt, neuer Versuch', attempt+2); time.sleep(2)
     tok=_r('POST','/token',{'address':addr,'password':pw})['token']
     return {'address':addr,'password':pw,'domain':d,'token':tok,'id':acc.get('id')}
 def wait(box,pattern,timeout=240,seen=None):
