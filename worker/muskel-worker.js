@@ -680,7 +680,7 @@ function azRegion(env) { const r = String(env.AZURE_SPEECH_REGION || '').toLower
 /* ===== Coach-KI (Gemini) =====
    Der Coach in der App fragt hier NUR, wenn seine Offline-Wissensbasis keine Antwort hat.
    Schlüssel: im Entwicklermodus der App eintragen (verschlüsselt in D1) – sonst Secret GEMINI_API_KEY. Kostenlose Stufe → 0 € Kosten.
-   Schutz: je Nutzer 20 Fragen/Stunde und 60/Tag, insgesamt höchstens AI_DAILY (Standard 1500) pro Tag.
+   Schutz: je Nutzer 20 Fragen/Stunde und 60/Tag, je Schlüssel höchstens AI_DAILY (Standard 1500) pro Tag.
    Ist ein Modell überlastet / ohne Kontingent, wird automatisch das nächste kostenlose Modell probiert. */
 const AI_MODELS = ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 const AI_SYSTEM = {
@@ -698,6 +698,10 @@ For pain, injuries, existing conditions or pregnancy: advise seeing a doctor.
 If a question has nothing to do with fitness, health or nutrition, politely say you only help with that.`
 };
 /* Schlüssel aus dem Entwicklermodus: verschlüsselt (AES-GCM, abgeleitet aus dem Server-Geheimnis SALT) in D1 */
+/* Mehrere Schlüssel (Slot 1 = Haupt, Slot 2 = Reserve). Ist Slot 1 am Tageslimit oder bei Google
+   ohne Kontingent / abgelehnt, springt der Server automatisch auf Slot 2. */
+const AI_SLOTS = [1, 2];
+const slotName = (n) => (n === 1 ? 'gemini' : 'gemini' + n);
 let aiKeyCache = { v: null, at: 0 };
 const cleanAiKey = (k) => String(k || '').replace(/[^A-Za-z0-9_.\-]/g, '');
 async function aiCryptoKey(env) {
@@ -707,44 +711,56 @@ async function aiCryptoKey(env) {
 const b64e = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
 const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function aiStoreReady(db) { await db.prepare('CREATE TABLE IF NOT EXISTS app_secrets (k TEXT PRIMARY KEY, v TEXT NOT NULL, ts INTEGER) WITHOUT ROWID').run(); }
-async function getAiKey(env) {
-  if (aiKeyCache.v !== null && Date.now() - aiKeyCache.at < 60e3) return aiKeyCache.v || cleanAiKey(env.GEMINI_API_KEY);
-  let k = '';
-  try {
-    await aiStoreReady(env.DB);
-    const r = await env.DB.prepare("SELECT v FROM app_secrets WHERE k = 'gemini'").first();
-    if (r && r.v) { const [iv, data] = r.v.split('.'); k = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, await aiCryptoKey(env), b64d(data))); }
-  } catch (e) { k = ''; }
-  aiKeyCache = { v: k, at: Date.now() };
-  return k || cleanAiKey(env.GEMINI_API_KEY);
+async function getAiKeys(env) {   // → [{slot, key}] in Reihenfolge
+  if (!aiKeyCache.v || Date.now() - aiKeyCache.at > 60e3) {
+    const m = {};
+    try {
+      await aiStoreReady(env.DB);
+      const ck = await aiCryptoKey(env);
+      for (const n of AI_SLOTS) {
+        const r = await env.DB.prepare('SELECT v FROM app_secrets WHERE k = ?').bind(slotName(n)).first();
+        if (r && r.v) { try { const [iv, data] = r.v.split('.'); m[n] = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, ck, b64d(data))); } catch (e) {} }
+      }
+    } catch (e) {}
+    aiKeyCache = { v: m, at: Date.now() };
+  }
+  const m = { ...aiKeyCache.v };
+  if (!m[1] && cleanAiKey(env.GEMINI_API_KEY)) m[1] = cleanAiKey(env.GEMINI_API_KEY);   // Ersatz: GitHub-Secret
+  return AI_SLOTS.filter((n) => m[n]).map((n) => ({ slot: n, key: m[n] }));
 }
-async function setAiKey(env, key) {
+async function getAiKey(env) { const k = await getAiKeys(env); return k.length ? k[0].key : ''; }
+async function setAiKey(env, key, slot = 1) {
   await aiStoreReady(env.DB);
-  if (!key) await env.DB.prepare("DELETE FROM app_secrets WHERE k = 'gemini'").run();
+  if (!key) await env.DB.prepare('DELETE FROM app_secrets WHERE k = ?').bind(slotName(slot)).run();
   else {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aiCryptoKey(env), new TextEncoder().encode(key));
-    await env.DB.prepare("INSERT INTO app_secrets (k, v, ts) VALUES ('gemini', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind(b64e(iv) + '.' + b64e(data), Date.now()).run();
+    await env.DB.prepare('INSERT INTO app_secrets (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts').bind(slotName(slot), b64e(iv) + '.' + b64e(data), Date.now()).run();
   }
   aiKeyCache = { v: null, at: 0 };
 }
+const aiDay = () => new Date().toISOString().slice(0, 10);
+const aiCap = (env) => Number(env.AI_DAILY) || 1500;
+async function aiUsed(db, slot) { const t = await db.prepare('SELECT v FROM counters WHERE k = ?').bind('ai-' + aiDay() + '-k' + slot).first(); return (t && t.v) || 0; }
 async function adminAiKey(req, env) {
   if (req.method === 'GET') {
-    const k = await getAiKey(env), dayKey = 'ai-' + new Date().toISOString().slice(0, 10);
-    const t = await env.DB.prepare('SELECT v FROM counters WHERE k = ?').bind(dayKey).first();
-    return json(req, env, { ok: true, set: !!k, hint: k ? k.slice(0, 4) + '…' + k.slice(-4) : '', len: k.length, today: (t && t.v) || 0, cap: Number(env.AI_DAILY) || 1500 });
+    const keys = await getAiKeys(env), slots = [];
+    for (const n of AI_SLOTS) { const k = (keys.find((x) => x.slot === n) || {}).key || ''; slots.push({ slot: n, set: !!k, hint: k ? k.slice(0, 4) + '…' + k.slice(-4) : '', today: await aiUsed(env.DB, n) }); }
+    return json(req, env, { ok: true, set: keys.length > 0, slots, cap: aiCap(env), hint: slots[0].hint, today: slots.reduce((a, x) => a + x.today, 0) });
   }
   const b = await req.json().catch(() => null); if (!b) return json(req, env, { ok: false, error: 'json' }, 400);
-  if (b.action === 'delete') { await setAiKey(env, ''); return json(req, env, { ok: true, set: !!cleanAiKey(env.GEMINI_API_KEY) }); }
+  const slot = AI_SLOTS.includes(Number(b.slot)) ? Number(b.slot) : 1;
+  if (b.action === 'delete') { await setAiKey(env, '', slot); return json(req, env, { ok: true, slot }); }
   const key = cleanAiKey(b.key);
   if (!/^(AIza[0-9A-Za-z_\-]{35}|AQ\.[0-9A-Za-z_.\-]{20,})$/.test(key)) return json(req, env, { ok: false, error: 'format' }, 400);
+  const other = (await getAiKeys(env)).find((x) => x.slot !== slot && x.key === key);
+  if (other) return json(req, env, { ok: false, error: 'same', detail: 'Dieser Schlüssel ist schon als Schlüssel ' + other.slot + ' eingetragen' }, 400);
   // erst testen, dann speichern
-  try { const r = await geminiAsk({ ...env, GEMINI_KEY_OVERRIDE: key }, 'Antworte kurz auf Deutsch.', [{ role: 'user', parts: [{ text: 'Sag in einem Satz Hallo.' }] }]);
-    await setAiKey(env, key); return json(req, env, { ok: true, set: true, model: r.model, a: r.a.slice(0, 200), hint: key.slice(0, 4) + '…' + key.slice(-4) }); }
+  try { const r = await geminiAsk(env, 'Antworte kurz auf Deutsch.', [{ role: 'user', parts: [{ text: 'Sag in einem Satz Hallo.' }] }], key);
+    await setAiKey(env, key, slot); return json(req, env, { ok: true, set: true, slot, model: r.model, a: r.a.slice(0, 200), hint: key.slice(0, 4) + '…' + key.slice(-4) }); }
   catch (e) { return json(req, env, { ok: false, error: 'test', detail: String(e.message).slice(0, 200) }, 400); }
 }
-async function geminiAsk(env, sys, contents) {
-  const key = env.GEMINI_KEY_OVERRIDE || await getAiKey(env);
+async function geminiAsk(env, sys, contents, key) {
   const first = env.GEMINI_MODEL || AI_MODELS[0];
   const models = [first, ...AI_MODELS.filter((m) => m !== first)];
   let last = 'none';
@@ -759,7 +775,7 @@ async function geminiAsk(env, sys, contents) {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
         last = model + ' ' + r.status + ' ' + String((d.error && (d.error.status || d.error.message)) || '').slice(0, 80);
-        if (r.status === 400 && /api key not valid/i.test(String(d.error && d.error.message))) break;   // Schlüssel falsch → kein Sinn weiterzuprobieren
+        if (r.status === 400 && /api key not valid/i.test(String(d.error && d.error.message))) break;   // Schlüssel falsch → nächster Schlüssel
         continue;
       }
       const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
@@ -772,28 +788,30 @@ async function geminiAsk(env, sys, contents) {
   const err = new Error(last); err.code = 'provider'; throw err;
 }
 async function askHandler(req, env) {
-  const enabled = !!(await getAiKey(env));
+  const keys = await getAiKeys(env), enabled = keys.length > 0;
   if (req.method === 'GET') return json(req, env, { ok: true, enabled });
   if (req.method !== 'POST') return json(req, env, { ok: false, error: 'method' }, 405);
   if (!enabled) return json(req, env, { ok: false, error: 'off' }, 503);
   let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
   const q = clean(b.q, 500); if (!q) return json(req, env, { ok: false, error: 'empty' }, 400);
   const lang = b.lang === 'en' ? 'en' : 'de';
-  const db = env.DB, now = Date.now(), k = await clientKey(req, env);
-  const dayKey = 'ai-' + new Date().toISOString().slice(0, 10), cap = Number(env.AI_DAILY) || 1500;
+  const db = env.DB, now = Date.now(), k = await clientKey(req, env), cap = aiCap(env);
   if (await countSince(db, k, 'ai', now - 3600e3) >= 20 || await countSince(db, k, 'ai', now - 86400e3) >= 60) return json(req, env, { ok: false, error: 'limit' }, 429);
-  const tot = await db.prepare('SELECT v FROM counters WHERE k = ?').bind(dayKey).first();
-  if (tot && tot.v >= cap) return json(req, env, { ok: false, error: 'daily' }, 429);
+  const usable = [];
+  for (const x of keys) if (await aiUsed(db, x.slot) < cap) usable.push(x);
+  if (!usable.length) return json(req, env, { ok: false, error: 'daily' }, 429);
   const contents = [];
   if (Array.isArray(b.hist)) for (const m of b.hist.slice(-6)) if (m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string' && m.t.trim()) contents.push({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.t.slice(0, 600) }] });
   while (contents.length && contents[0].role !== 'user') contents.shift();
   contents.push({ role: 'user', parts: [{ text: q }] });
-  await db.batch([
-    db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, 'ai', now),
-    db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind(dayKey)
-  ]);
-  try { const r = await geminiAsk(env, AI_SYSTEM[lang], contents); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model }); }
-  catch (e) { return json(req, env, { ok: false, error: 'provider', detail: String(e.message).slice(0, 160) }, 502); }
+  await db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, 'ai', now).run();
+  let last = '';
+  for (const x of usable) {
+    await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
+    try { const r = await geminiAsk(env, AI_SYSTEM[lang], contents, x.key); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: x.slot }); }
+    catch (e) { last = 'Schlüssel ' + x.slot + ': ' + e.message; }   // → nächster Schlüssel
+  }
+  return json(req, env, { ok: false, error: 'provider', detail: String(last).slice(0, 160) }, 502);
 }
 
 async function ttsHandler(req, env, ctx) {
