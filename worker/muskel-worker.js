@@ -676,6 +676,80 @@ function ttsSsml(text, voiceName, lang, persona, mood, rate) {
 }
 const AZ_REGIONS = ['germanywestcentral', 'germanynorth', 'westeurope', 'northeurope', 'swedencentral', 'francecentral', 'switzerlandnorth', 'uksouth', 'norwayeast', 'italynorth', 'polandcentral', 'eastus', 'eastus2', 'westus', 'westus2', 'westus3', 'centralus'];
 function azRegion(env) { const r = String(env.AZURE_SPEECH_REGION || '').toLowerCase().replace(/[^a-z0-9]/g, ''); return AZ_REGIONS.includes(r) ? r : 'germanywestcentral'; }
+
+/* ===== Coach-KI (Gemini) =====
+   Der Coach in der App fragt hier NUR, wenn seine Offline-Wissensbasis keine Antwort hat.
+   Schlüssel: Secret GEMINI_API_KEY (eigenes Google-Konto, kostenlose Stufe → 0 € Kosten).
+   Schutz: je Nutzer 20 Fragen/Stunde und 60/Tag, insgesamt höchstens AI_DAILY (Standard 1500) pro Tag.
+   Ist ein Modell überlastet / ohne Kontingent, wird automatisch das nächste kostenlose Modell probiert. */
+const AI_MODELS = ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const AI_SYSTEM = {
+  de: `Du bist „Dr. Muskel Coach“, ein freundlicher, lockerer Personal Trainer in einer Fitness-App.
+Antworte auf Deutsch, kurz und praktisch: höchstens 4–5 Sätze, ohne Markdown, ohne Sternchen.
+Themen: Krafttraining, Übungsausführung, Trainingsplanung, Ernährung, Abnehmen, Regeneration, gängige Nahrungsergänzung, andere Sportarten.
+Regeln: Keine Diagnosen und keine Dosierungen von Medikamenten, Anabolika, Hormonen oder Peptiden – verweise dafür auf einen Arzt.
+Bei Schmerzen, Verletzungen, Vorerkrankungen oder Schwangerschaft: zum Arzt raten.
+Wenn eine Frage nichts mit Fitness, Gesundheit oder Ernährung zu tun hat, sag freundlich, dass du nur dabei hilfst.`,
+  en: `You are "Dr. Muskel Coach", a friendly, relaxed personal trainer in a fitness app.
+Answer in English, short and practical: at most 4–5 sentences, no markdown, no asterisks.
+Topics: strength training, exercise form, programming, nutrition, weight loss, recovery, common supplements, other sports.
+Rules: no diagnoses and no dosing of medication, steroids, hormones or peptides – refer to a doctor for that.
+For pain, injuries, existing conditions or pregnancy: advise seeing a doctor.
+If a question has nothing to do with fitness, health or nutrition, politely say you only help with that.`
+};
+async function geminiAsk(env, sys, contents) {
+  const key = String(env.GEMINI_API_KEY || '').replace(/[^A-Za-z0-9_.\-]/g, '');
+  const first = env.GEMINI_MODEL || AI_MODELS[0];
+  const models = [first, ...AI_MODELS.filter((m) => m !== first)];
+  let last = 'none';
+  for (const model of models) {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: { maxOutputTokens: 1024, temperature: 0.5 } })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        last = model + ' ' + r.status + ' ' + String((d.error && (d.error.status || d.error.message)) || '').slice(0, 80);
+        if (r.status === 400 && /api key not valid/i.test(String(d.error && d.error.message))) break;   // Schlüssel falsch → kein Sinn weiterzuprobieren
+        continue;
+      }
+      const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+      const t = parts.filter((p) => !p.thought).map((p) => p.text || '').join('').replace(/\*\*?/g, '').trim();
+      if (t) return { a: t, model };
+      last = model + ' leer';
+    } catch (e) { last = model + ' ' + (e.name === 'AbortError' ? 'timeout' : 'netz'); }
+    finally { clearTimeout(to); }
+  }
+  const err = new Error(last); err.code = 'provider'; throw err;
+}
+async function askHandler(req, env) {
+  const enabled = !!env.GEMINI_API_KEY;
+  if (req.method === 'GET') return json(req, env, { ok: true, enabled });
+  if (req.method !== 'POST') return json(req, env, { ok: false, error: 'method' }, 405);
+  if (!enabled) return json(req, env, { ok: false, error: 'off' }, 503);
+  let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
+  const q = clean(b.q, 500); if (!q) return json(req, env, { ok: false, error: 'empty' }, 400);
+  const lang = b.lang === 'en' ? 'en' : 'de';
+  const db = env.DB, now = Date.now(), k = await clientKey(req, env);
+  const dayKey = 'ai-' + new Date().toISOString().slice(0, 10), cap = Number(env.AI_DAILY) || 1500;
+  if (await countSince(db, k, 'ai', now - 3600e3) >= 20 || await countSince(db, k, 'ai', now - 86400e3) >= 60) return json(req, env, { ok: false, error: 'limit' }, 429);
+  const tot = await db.prepare('SELECT v FROM counters WHERE k = ?').bind(dayKey).first();
+  if (tot && tot.v >= cap) return json(req, env, { ok: false, error: 'daily' }, 429);
+  const contents = [];
+  if (Array.isArray(b.hist)) for (const m of b.hist.slice(-6)) if (m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string' && m.t.trim()) contents.push({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.t.slice(0, 600) }] });
+  while (contents.length && contents[0].role !== 'user') contents.shift();
+  contents.push({ role: 'user', parts: [{ text: q }] });
+  await db.batch([
+    db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, 'ai', now),
+    db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind(dayKey)
+  ]);
+  try { const r = await geminiAsk(env, AI_SYSTEM[lang], contents); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model }); }
+  catch (e) { return json(req, env, { ok: false, error: 'provider', detail: String(e.message).slice(0, 160) }, 502); }
+}
+
 async function ttsHandler(req, env, ctx) {
   const enabled = !!env.AZURE_SPEECH_KEY;
   if (req.method === 'GET') return json(req, env, { ok: true, enabled, voices: Object.keys(TTS_VOICES.de),
@@ -808,6 +882,11 @@ export default {
       if (url.pathname.startsWith('/food/')) {
         const o = req.headers.get('Origin');
         if (o && !origins(env).includes(o) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
+      }
+      if (url.pathname === '/ask') {
+        const o = req.headers.get('Origin');
+        if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
+        return await askHandler(req, env);
       }
       if (url.pathname === '/tts') {
         const o = req.headers.get('Origin');

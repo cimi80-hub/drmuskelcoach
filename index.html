@@ -3854,10 +3854,11 @@ const CO_UNK=()=>coPick(LX(['Hm, da muss ich passen 🤔 Aber frag mich alles zu
 /* Online-KI als Ersatz: nur wenn die Offline-Wissensbasis keine Antwort hat.
    CO_AI_URL = Adresse deines Cloudflare-Workers (siehe worker/ANLEITUNG.md). Leer = KI aus. */
 const CO_AI_URL='';
-async function coAI(q){ if(!CO_AI_URL||(navigator.onLine===false)) return null;
+const CO_ASK_URL=API_URL+'/ask';   // Coach-KI (Gemini) über den eigenen Server – Schlüssel liegt geheim bei Cloudflare
+async function coAI(q){ if(!CO_ASK_URL||(navigator.onLine===false)) return null;
   try{ const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),15000);
     const hist=CO.hist.slice(-7,-1).filter(x=>x.txt).map(x=>({r:x.who,t:x.txt}));
-    const r=await fetch(CO_AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:String(q).slice(0,500),lang:coL(),hist}),signal:ctl.signal});
+    const r=await fetch(CO_ASK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:String(q).slice(0,500),lang:coL(),hist}),signal:ctl.signal});
     clearTimeout(to); if(!r.ok) return null; const d=await r.json(); return d&&d.a?String(d.a).slice(0,1500):null; }catch(e){ return null; } }
 /* Muskel-Lexikon: Frage nach einem Muskel → Anleitung + Muskelbild + passende Übungen */
 const CO_Q={up:/^(ober|oben|upper|top|hoch|schluesselbein)/,down:/^(unter|unten|lower|bottom|tief)/,in:/^(inner|innen|mid|mitte|mittler|inside|zentr)/,out:/^(aeuss|aussen|outer|outside|seitl|seite|side|lateral)/,front:/^(vord|vorn|front|anterior)/,rear:/^(hint|rear|posterior)/};
