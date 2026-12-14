@@ -679,7 +679,7 @@ function azRegion(env) { const r = String(env.AZURE_SPEECH_REGION || '').toLower
 
 /* ===== Coach-KI (Gemini) =====
    Der Coach in der App fragt hier NUR, wenn seine Offline-Wissensbasis keine Antwort hat.
-   Schlüssel: Secret GEMINI_API_KEY (eigenes Google-Konto, kostenlose Stufe → 0 € Kosten).
+   Schlüssel: im Entwicklermodus der App eintragen (verschlüsselt in D1) – sonst Secret GEMINI_API_KEY. Kostenlose Stufe → 0 € Kosten.
    Schutz: je Nutzer 20 Fragen/Stunde und 60/Tag, insgesamt höchstens AI_DAILY (Standard 1500) pro Tag.
    Ist ein Modell überlastet / ohne Kontingent, wird automatisch das nächste kostenlose Modell probiert. */
 const AI_MODELS = ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
@@ -697,8 +697,54 @@ Rules: no diagnoses and no dosing of medication, steroids, hormones or peptides 
 For pain, injuries, existing conditions or pregnancy: advise seeing a doctor.
 If a question has nothing to do with fitness, health or nutrition, politely say you only help with that.`
 };
+/* Schlüssel aus dem Entwicklermodus: verschlüsselt (AES-GCM, abgeleitet aus dem Server-Geheimnis SALT) in D1 */
+let aiKeyCache = { v: null, at: 0 };
+const cleanAiKey = (k) => String(k || '').replace(/[^A-Za-z0-9_.\-]/g, '');
+async function aiCryptoKey(env) {
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ai-key|' + (env.SALT || env.ADMIN_KEY || 'salt')));
+  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+const b64e = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
+const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function aiStoreReady(db) { await db.prepare('CREATE TABLE IF NOT EXISTS app_secrets (k TEXT PRIMARY KEY, v TEXT NOT NULL, ts INTEGER) WITHOUT ROWID').run(); }
+async function getAiKey(env) {
+  if (aiKeyCache.v !== null && Date.now() - aiKeyCache.at < 60e3) return aiKeyCache.v || cleanAiKey(env.GEMINI_API_KEY);
+  let k = '';
+  try {
+    await aiStoreReady(env.DB);
+    const r = await env.DB.prepare("SELECT v FROM app_secrets WHERE k = 'gemini'").first();
+    if (r && r.v) { const [iv, data] = r.v.split('.'); k = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, await aiCryptoKey(env), b64d(data))); }
+  } catch (e) { k = ''; }
+  aiKeyCache = { v: k, at: Date.now() };
+  return k || cleanAiKey(env.GEMINI_API_KEY);
+}
+async function setAiKey(env, key) {
+  await aiStoreReady(env.DB);
+  if (!key) await env.DB.prepare("DELETE FROM app_secrets WHERE k = 'gemini'").run();
+  else {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aiCryptoKey(env), new TextEncoder().encode(key));
+    await env.DB.prepare("INSERT INTO app_secrets (k, v, ts) VALUES ('gemini', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts").bind(b64e(iv) + '.' + b64e(data), Date.now()).run();
+  }
+  aiKeyCache = { v: null, at: 0 };
+}
+async function adminAiKey(req, env) {
+  if (req.method === 'GET') {
+    const k = await getAiKey(env), dayKey = 'ai-' + new Date().toISOString().slice(0, 10);
+    const t = await env.DB.prepare('SELECT v FROM counters WHERE k = ?').bind(dayKey).first();
+    return json(req, env, { ok: true, set: !!k, hint: k ? k.slice(0, 4) + '…' + k.slice(-4) : '', len: k.length, today: (t && t.v) || 0, cap: Number(env.AI_DAILY) || 1500 });
+  }
+  const b = await req.json().catch(() => null); if (!b) return json(req, env, { ok: false, error: 'json' }, 400);
+  if (b.action === 'delete') { await setAiKey(env, ''); return json(req, env, { ok: true, set: !!cleanAiKey(env.GEMINI_API_KEY) }); }
+  const key = cleanAiKey(b.key);
+  if (!/^(AIza[0-9A-Za-z_\-]{35}|AQ\.[0-9A-Za-z_.\-]{20,})$/.test(key)) return json(req, env, { ok: false, error: 'format' }, 400);
+  // erst testen, dann speichern
+  try { const r = await geminiAsk({ ...env, GEMINI_KEY_OVERRIDE: key }, 'Antworte kurz auf Deutsch.', [{ role: 'user', parts: [{ text: 'Sag in einem Satz Hallo.' }] }]);
+    await setAiKey(env, key); return json(req, env, { ok: true, set: true, model: r.model, a: r.a.slice(0, 200), hint: key.slice(0, 4) + '…' + key.slice(-4) }); }
+  catch (e) { return json(req, env, { ok: false, error: 'test', detail: String(e.message).slice(0, 200) }, 400); }
+}
 async function geminiAsk(env, sys, contents) {
-  const key = String(env.GEMINI_API_KEY || '').replace(/[^A-Za-z0-9_.\-]/g, '');
+  const key = env.GEMINI_KEY_OVERRIDE || await getAiKey(env);
   const first = env.GEMINI_MODEL || AI_MODELS[0];
   const models = [first, ...AI_MODELS.filter((m) => m !== first)];
   let last = 'none';
@@ -726,7 +772,7 @@ async function geminiAsk(env, sys, contents) {
   const err = new Error(last); err.code = 'provider'; throw err;
 }
 async function askHandler(req, env) {
-  const enabled = !!env.GEMINI_API_KEY;
+  const enabled = !!(await getAiKey(env));
   if (req.method === 'GET') return json(req, env, { ok: true, enabled });
   if (req.method !== 'POST') return json(req, env, { ok: false, error: 'method' }, 405);
   if (!enabled) return json(req, env, { ok: false, error: 'off' }, 503);
@@ -910,6 +956,7 @@ export default {
         const a = await isAdmin(req, env);
         if (a === 'locked') return json(req, env, { ok: false, error: 'locked' }, 429);
         if (a !== 'ok') return json(req, env, { ok: false, error: 'unauthorized' }, 401);
+        if (url.pathname === '/admin/ai-key') return await adminAiKey(req, env);
         if (url.pathname === '/admin/license-mode' && req.method === 'POST') {
           const body = await req.json().catch(() => null);
           if (!body || !['free', 'sale'].includes(body.mode)) return json(req, env, { ok: false, error: 'invalid_mode' }, 400);
