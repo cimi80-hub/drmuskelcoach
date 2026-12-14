@@ -1208,6 +1208,8 @@ const ON_W=120000; let onLast=-1; /* 2-Min.-Fenster – halbiert die Anfragen */
 function onBucket(){ return Math.floor(Date.now()/ON_W); }
 function onlinePing(){ try{ if(document.visibilityState!=='visible'||!navigator.onLine||isDevDev()||!statOk()) return; const b=onBucket(); if(b===onLast) return; onLast=b; cntHit('on-'+b).then(v=>{ if(v===null) onLast=-1; }); }catch(e){} }
 setTimeout(onlinePing,1500); setInterval(onlinePing,15000); document.addEventListener('visibilitychange',onlinePing);
+/* Statistik-Neustart (gleiche Nummer wie auf dem Server): Merker zurücksetzen, damit jedes echte Gerät neu gezählt wird */
+(function(){ const EP='20261214'; try{ if(localStorage.getItem('mc_stat_epoch')!==EP){ ['mc_cc','mc_counted','mc_cnt_inst','mc_day','mc_cnt_pro','mc_fn_wl','mc_fn_rs','mc_fn_rg'].forEach(k=>localStorage.removeItem(k)); localStorage.setItem('mc_stat_epoch',EP); } }catch(e){} })();
 function trackCC(){ try{ if(statOk()&&!localStorage.getItem('mc_cc')){ const c=myCountry(); cntHit('cc-'+c).then(v=>{ if(v!==null) localStorage.setItem('mc_cc',c); }); } }catch(e){} } trackCC();
 function track(){ if(!statOk()) return; const today=bDay();
   try{ if(!localStorage.getItem('mc_counted')){ cntHit('users').then(v=>{ if(v!==null){ localStorage.setItem('mc_counted','1'); cntHit('n-'+today); } }); }
@@ -6327,7 +6329,7 @@ devStats=function(force){ if(apiUse()) return devApiLoad(force); return _devStat
 devSec=function(){ if(apiUse()){ const D=apiCache(); if(D) devApiDraw(D); return; } return _devSec(); };
 (function(){ const prev=devOpen; devOpen=function(){ DEVA.fallback=false; return prev.apply(this,arguments); }; })();
 /* Einmal-Import der Abacus-Altdaten (Werte werden serverseitig nur erhöht: MAX) */
-async function apiImport(){ const st=$('apiImpSt'), btn=$('apiImp'); if(!st||DEVA.imp) return;
+async function apiImport(){ const st=$('apiImpSt'), btn=$('apiImp'); if(!st||DEVA.imp) return; st.textContent='⛔ Seit dem Statistik-Neustart am 14.12.2026 deaktiviert – alte Zahlen (inkl. Roboter/Tests) sollen nicht zurückkommen.'; return;
   if(!confirm('Altdaten jetzt aus Abacus übernehmen? Das dauert einige Minuten – App bitte geöffnet lassen.')) return;
   DEVA.imp=true; btn.disabled=true; const t0=Date.now(), sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const keys=['users','inst','pro-users','unlocks','um-all','uc-all','bad-all','reuse-all',...[...CC_LIST,'XX'].map(c=>'cc-'+c),...DEVC.map(c=>'c-'+c.code)];
