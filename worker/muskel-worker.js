@@ -703,7 +703,7 @@ function azRegion(env) { const r = String(env.AZURE_SPEECH_REGION || '').toLower
 /* ===== Coach-KI (Gemini) =====
    Der Coach in der App fragt hier NUR, wenn seine Offline-Wissensbasis keine Antwort hat.
    Schlüssel: im Entwicklermodus der App eintragen (verschlüsselt in D1) – sonst Secret GEMINI_API_KEY. Kostenlose Stufe → 0 € Kosten.
-   Schutz: je Nutzer 20 Fragen/Stunde und 60/Tag, je Schlüssel höchstens AI_DAILY (Standard 1500) pro Tag.
+   Schutz: je Nutzer 40 Fragen/Stunde und 120/Tag, je Schlüssel höchstens AI_DAILY (Standard 1500) pro Tag.
    Ist ein Modell überlastet / ohne Kontingent, wird automatisch das nächste kostenlose Modell probiert. */
 const AI_MODELS = ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 const AI_SYSTEM = {
@@ -819,7 +819,7 @@ async function askHandler(req, env) {
   const q = clean(b.q, 500); if (!q) return json(req, env, { ok: false, error: 'empty' }, 400);
   const lang = b.lang === 'en' ? 'en' : 'de';
   const db = env.DB, now = Date.now(), k = await clientKey(req, env), cap = aiCap(env);
-  if (await countSince(db, k, 'ai', now - 3600e3) >= 20 || await countSince(db, k, 'ai', now - 86400e3) >= 60) return json(req, env, { ok: false, error: 'limit' }, 429);
+  if (await countSince(db, k, 'ai', now - 3600e3) >= 40 || await countSince(db, k, 'ai', now - 86400e3) >= 120) return json(req, env, { ok: false, error: 'limit' }, 429);
   const usable = [];
   for (const x of keys) if (await aiUsed(db, x.slot) < cap) usable.push(x);
   if (!usable.length) return json(req, env, { ok: false, error: 'daily' }, 429);
@@ -828,10 +828,17 @@ async function askHandler(req, env) {
   while (contents.length && contents[0].role !== 'user') contents.shift();
   contents.push({ role: 'user', parts: [{ text: q }] });
   await db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, 'ai', now).run();
+  // Voice-Gespräch: gesprochene, kurze Antworten; anonyme Profilwerte (ohne Namen) für persönliche Tipps
+  let sys = AI_SYSTEM[lang];
+  const ctx = clean(b.ctx, 200).replace(/[^\p{L}\p{N} ,.:;\/()%+-]/gu, '');
+  if (ctx) sys += lang === 'en' ? `\nUser profile (anonymous): ${ctx}. Use it for personal numbers.` : `\nProfil des Nutzers (anonym): ${ctx}. Nutze es für persönliche Zahlen.`;
+  if (b.voice) sys += lang === 'en'
+    ? '\nYou are talking by VOICE right now: answer naturally and conversationally in 1–3 short spoken sentences, no lists, no emojis, no special characters, no abbreviations. You may end with a short follow-up question.'
+    : '\nIhr sprecht gerade per SPRACHE miteinander: antworte natürlich und locker in 1–3 kurzen, gesprochenen Sätzen, ohne Aufzählungen, Emojis, Sonderzeichen oder Abkürzungen (schreib z. B. „Kilo“ statt „kg“). Du darfst mit einer kurzen Rückfrage enden.';
   let last = '';
   for (const x of usable) {
     await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
-    try { const r = await geminiAsk(env, AI_SYSTEM[lang], contents, x.key); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: x.slot }); }
+    try { const r = await geminiAsk(env, sys, contents, x.key); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: x.slot }); }
     catch (e) { last = 'Schlüssel ' + x.slot + ': ' + e.message; }   // → nächster Schlüssel
   }
   return json(req, env, { ok: false, error: 'provider', detail: String(last).slice(0, 160) }, 502);
