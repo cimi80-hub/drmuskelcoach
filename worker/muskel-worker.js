@@ -160,6 +160,8 @@ function keyOk(k) {
   let m;
   if ((m = k.match(/^(d|di|n|um|uc|bad|reuse)-(\d{8})$/))) return dateOk(m[2]);
   if (/^cc-[A-Z]{2}$/.test(k)) return true;
+  if (/^f(wl|rs|rg)-all$/.test(k)) return true;                       // Registrierungs-Trichter
+  if ((m = k.match(/^f(wl|rs|rg)-(\d{8})$/))) return dateOk(m[2]);
   if (/^c-\d{6}$/.test(k)) return true;
   if ((m = k.match(/^on-(\d{6,10})$/))) return Math.abs(Number(m[1]) - Math.floor(Date.now() / ON_W)) <= 1;
   return false;
@@ -171,7 +173,27 @@ function evAllowed(k, n) {
   if (evRate.size > 5000) evRate.clear();
   e.n += n; return e.n <= EV_LIMIT;
 }
+/* Statistik-Neustart: einmalig alle Besucher-Zähler löschen (Geräte, aktiv, neu, online, Länder, Trichter, Vollversion-Geräte).
+   NICHT angefasst: Konten, Lizenzen, Freischalt-Codes (c-…), Code-Sicherheit (um/uc/bad/reuse), unlocks, KI-/Stimmen-Kontingent, Bewertungen.
+   Die App setzt mit derselben Nummer ihre Merker zurück, damit jedes echte Gerät neu gezählt wird. */
+const STATS_EPOCH = 20261214;
+let statsEpochOk = false;
+async function ensureStatsEpoch(db) {
+  if (statsEpochOk) return;
+  const r = await db.prepare("SELECT v FROM counters WHERE k = 'stats-epoch'").first();
+  if (!r || r.v < STATS_EPOCH) {
+    await db.batch([
+      db.prepare(`DELETE FROM counters WHERE k IN ('users','inst','pro-users')
+        OR k GLOB 'd-[0-9]*' OR k GLOB 'di-[0-9]*' OR k GLOB 'n-[0-9]*' OR k GLOB 'on-[0-9]*' OR k GLOB 'cc-[A-Z][A-Z]'
+        OR k GLOB 'fwl-*' OR k GLOB 'frs-*' OR k GLOB 'frg-*'`),
+      db.prepare("INSERT INTO counters (k, v) VALUES ('stats-epoch', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(STATS_EPOCH),
+      db.prepare("INSERT INTO counters (k, v) VALUES ('stats-reset-at', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(Math.floor(Date.now() / 1000)),
+    ]);
+  }
+  statsEpochOk = true;
+}
 async function postEvents(req, env) {
+  await ensureStatsEpoch(env.DB);
   let body; try { body = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'bad_json' }, 400); }
   const keys = [...new Set(Array.isArray(body.k) ? body.k : [])].slice(0, EV_MAX).filter(keyOk);
   if (!keys.length) return json(req, env, { ok: false, error: 'keys' }, 400);
@@ -187,6 +209,7 @@ async function postEvents(req, env) {
 }
 const RANGES = [['cc-', 'cc.'], ['um-2', 'um-3'], ['uc-2', 'uc-3'], ['bad-2', 'bad-3'], ['reuse-2', 'reuse-3']];
 async function adminStats(req, env) {
+  await ensureStatsEpoch(env.DB);
   let body = {}; try { body = await req.json(); } catch (e) {}
   const keys = (Array.isArray(body.k) ? body.k : []).filter((k) => typeof k === 'string' && k.length <= 24).slice(0, 500);
   const db = env.DB;
