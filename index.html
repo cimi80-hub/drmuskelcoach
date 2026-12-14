@@ -125,6 +125,10 @@
   .fwalt{display:flex;flex-direction:column;gap:6px}
   .fwalt button{text-align:left;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column}
   .fwalt button small{color:var(--mut);font-size:12px}
+.exvidw{display:none;position:absolute;inset:0;z-index:6;border-radius:inherit;overflow:hidden;background:#000}
+#detail.vidon .exvidw{display:block} .exvid{width:100%;height:100%;object-fit:cover;display:block}
+.vidki{position:absolute;left:10px;bottom:10px;font-size:11px;font-weight:600;color:#fff;background:rgba(0,0,0,.55);padding:4px 8px;border-radius:999px;backdrop-filter:blur(4px)}
+.vidtog{z-index:7} #detail.vidon .mlph,#detail.vidon .mlleg,#detail.vidon #viewTog{display:none} #detail.vidon .mlctl{display:none}
 </style>
 <style>
   :root{
@@ -2570,6 +2574,17 @@ function updViewBtn(){ const b=$('viewTog'); if(!b) return; b.hidden=!IMGV.srcs.
 function setViewMode(img){ try{ localStorage.setItem('mc_viewmode',img?'img':'3d'); }catch(e){} const st=document.querySelector('#detail .stage'); if(!st) return;
   IMGV.on=img; st.classList.toggle('imgmode',img); const mc=$('mlCam'); if(mc) mc.classList.toggle('imgcam',img); $('detail').classList.toggle('imgon',img); updViewBtn(); }
 
+/* ===== ÜBUNGS-VIDEOS: echte bzw. KI-erzeugte Clips (videos/<id>.mp4, Vorschaubild videos/<id>.jpg) ===== */
+const VIDS={'latzug-einzelgriffe':{ki:1}};
+function setVidMode(on){ const st=document.querySelector('#detail .stage'), v=st&&st.querySelector('.exvid'); if(!v) return;
+  try{ localStorage.setItem('mc_vidmode',on?'1':'0'); }catch(e){} $('detail').classList.toggle('vidon',on);
+  if(on){ v.play().catch(()=>{}); } else v.pause(); const b=$('vidTog'); if(b) b.textContent=on?'🧍 3D':'▶ Video'; }
+function vidMode(e){ const o=VIDS[e.id], st=document.querySelector('#detail .stage'); if(!o||!st) return;
+  const w=document.createElement('div'); w.className='exvidw';
+  w.innerHTML=`<video class="exvid" src="videos/${e.id}.mp4" poster="videos/${e.id}.jpg" autoplay muted loop playsinline preload="metadata"></video>${o.ki?`<span class="vidki">${LANG==='en'?'AI-generated video':'KI-generiertes Video'}</span>`:''}`;
+  st.insertBefore(w,st.firstChild);
+  const b=document.createElement('button'); b.type='button'; b.className='viewtog vidtog'; b.id='vidTog'; b.onclick=()=>setVidMode(!$('detail').classList.contains('vidon')); st.appendChild(b);
+  let pref='1'; try{ pref=localStorage.getItem('mc_vidmode')||'1'; }catch(err){} setVidMode(pref!=='0'); }
 function openEx(id, push=true){
   const e=EX.find(x=>x.id===id); if(!e) return; if(isLocked(e)){ upsell(e.name); return; }
   cur=e;
@@ -2625,7 +2640,7 @@ function openEx(id, push=true){
     <a class="yt" href="${yt}" target="_blank" rel="noopener">▶ <span>Echtes Video ansehen<small>öffnet YouTube-Videos zu dieser Übung</small></span></a>
     <button class="sharebtn" id="shareEx">🔗 Übung teilen</button><p class="hint" id="shareMsg"></p>`;
   updFav(); renderToPlan(); bindGrenz(e);
-  IMGV.on=false; IMGV.id=e.id; IMGV.srcs=[]; $('detail').classList.remove('imgon');
+  IMGV.on=false; IMGV.id=e.id; IMGV.srcs=[]; $('detail').classList.remove('imgon','vidon'); vidMode(e);
   const is3d=G3.mount($('anim'),e);
   findImgs(e.id).then(srcs=>{ if(!cur||cur.id!==e.id) return; IMGV.srcs=srcs; if(!srcs.length){ updViewBtn(); return; }
     let pref='img'; try{ pref=localStorage.getItem('mc_viewmode')||'img'; }catch(err){} imgMode(e,srcs); if(pref==='3d'&&is3d) setViewMode(false); });
