@@ -4350,6 +4350,7 @@ function Engine(canvas){
       gl.bindBuffer(gl.ARRAY_BUFFER,b[3]);gl.bufferData(gl.ARRAY_BUFFER,m.mu,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b[2]);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,big?new Uint32Array(m.i):new Uint16Array(m.i),gl.STATIC_DRAW);
       o={b,c:m.i.length,ver:-1,t:big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT}; MC.set(m.id,o); }
     if(o.ver!==m.ver){ gl.bindBuffer(gl.ARRAY_BUFFER,o.b[4]); gl.bufferData(gl.ARRAY_BUFFER,m.reg,gl.DYNAMIC_DRAW); o.ver=m.ver; }
+    if(m.dyn&&o.pver!==m.pver){ gl.bindBuffer(gl.ARRAY_BUFFER,o.b[0]); gl.bufferData(gl.ARRAY_BUFFER,m.cp,gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER,o.b[1]); gl.bufferData(gl.ARRAY_BUFFER,m.cn,gl.DYNAMIC_DRAW); o.pver=m.pver; }
     cur=null; gl.bindBuffer(gl.ARRAY_BUFFER,o.b[0]);gl.enableVertexAttribArray(aP);gl.vertexAttribPointer(aP,3,gl.FLOAT,false,0,0);
     gl.bindBuffer(gl.ARRAY_BUFFER,o.b[1]);gl.enableVertexAttribArray(aN);gl.vertexAttribPointer(aN,3,gl.FLOAT,false,0,0);
     gl.bindBuffer(gl.ARRAY_BUFFER,o.b[3]);gl.enableVertexAttribArray(aMu);gl.vertexAttribPointer(aMu,1,gl.FLOAT,false,0,0);
@@ -4388,7 +4389,7 @@ function REGC(){ const hot=new Float32Array(17); for(let i=1;i<17;i++) hot[i]=HO
 const SKINS={pro:[0.6,0.61,0.63],anat:[0.80,0.78,0.74],tan:[0.56,0.30,0.17],light:[0.72,0.47,0.34],olive:[0.5,0.32,0.18],dark:[0.22,0.11,0.06]};
 function setLook(o){ LOOK=Object.assign({g:'m',legs:'shorts',hair:'quiff',beard:'full',skin:'tan',hairCol:[0.05,0.035,0.03],shorts:[0.035,0.035,0.04]},o||{});
   if(LOOK.anat){ LOOK.skin='anat'; LOOK.hair='bald'; LOOK.beard='none'; }
-  SKIN=SKINS[LOOK.skin]||SKINS.tan; SKIN2=SKIN.map(v=>v*0.86); HAIR=LOOK.anat?SKIN:LOOK.hairCol; SHORTS=LOOK.anat?SKIN:LOOK.shorts; SHOE=LOOK.anat?SKIN.map(v=>v*0.9):[0.06,0.06,0.07]; scene.cache=null; for(const k in MESHES){ const m=MESHES[k]; if(m) [m.head,m.th,m.sh].forEach(setRegions); } }
+  SKIN=SKINS[LOOK.skin]||SKINS.tan; SKIN2=SKIN.map(v=>v*0.86); HAIR=LOOK.anat?SKIN:LOOK.hairCol; SHORTS=LOOK.anat?SKIN:LOOK.shorts; SHOE=LOOK.anat?SKIN.map(v=>v*0.9):[0.06,0.06,0.07]; scene.cache=null; try{ mhRegions(MHB.m); mhRegions(MHB.w); }catch(e){} for(const k in MESHES){ const m=MESHES[k]; if(m) [m.head,m.th,m.sh].forEach(setRegions); } }
 const mat=(key,base)=>HOT.has(key)?(LOOK.anat?{c:AN_RED,e:[0.05,0,0],sp:0.45,sh:40}:{c:LOOK.hot||[0.95,0.28,0.08],e:LOOK.hot?[0.32+0.18*PULSE,0.02,0.01]:[0.35+0.25*PULSE,0.07,0.0],sp:0.45,sh:40}):(HOT2.has(key)?(LOOK.anat?{c:AN_PINK,sp:0.4,sh:34}:{c:(base||SKIN).map((v,i)=>v*0.7+(LOOK.hot||[0.95,0.28,0.08])[i]*0.3),sp:0.4,sh:34}):{c:base||SKIN,sp:0.38,sh:34});
 
 /* Teil-Matrix: Ursprung o, Basis x,y,z (orthonormal), Skalierung s, lokaler Versatz off */
@@ -4621,8 +4622,119 @@ function handFrame(J,sd,f,up){ const Sh=J['sh'+sd],El=J['el'+sd],Ha=J['ha'+sd]; 
   let t=pj(h); if(len(t)<0.12) t=pj(f); if(len(t)<0.12) t=pj(up); t=nrm(t);
   const right=dot(o,crs(f,up))>0; let P=crs(t,d); if(!right) P=mul(P,-1);
   return {d,t,P}; }
-function body(J){
-  const G=LOOK.g==='w'?'w':'m'; if(!MESHES[G]){ if(G==='w') MESHES.w=buildMeshesW(); else buildMeshes(); } MESH=MESHES[G];
+/* ---------- Realistische Figur (MakeHuman, CC0) mit Skelett-Animation ---------- */
+const MHB={m:null,loading:{}};
+function mhLoad(g){ if(MHB[g]||MHB.loading[g]) return; MHB.loading[g]=1;
+  fetch('body-'+g+'.bin').then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(buf=>{
+    const dv=new DataView(buf); if(dv.getUint32(0,true)!==0x3142434d) throw new Error('fmt');
+    const ml=dv.getUint32(4,true), meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,ml))); let o=8+ml; o=(o+3)&~3;
+    const nv=meta.v, nt=meta.t;
+    const vq=new Uint16Array(buf,o,nv*3); o+=nv*6; const nq=new Int8Array(buf,o,nv*3); o+=nv*3; o=(o+3)&~3;
+    const bi=new Uint8Array(buf,o,nv*4); o+=nv*4; const bw=new Uint8Array(buf,o,nv*4); o+=nv*4; const mu8=new Uint8Array(buf,o,nv); o+=nv; o=(o+3)&~3;
+    const rg=new Uint8Array(buf,o,nv*4); o+=nv*4; const ix=new Uint16Array(buf.slice(o,o+nt*6));
+    const p0=new Float32Array(nv*3), n0=new Float32Array(nv*3);
+    for(let v=0;v<nv;v++) for(let k=0;k<3;k++){ p0[v*3+k]=meta.mn[k]+vq[v*3+k]/65535*meta.q[k]; n0[v*3+k]=nq[v*3+k]/127; }
+    const w=new Float32Array(nv*4); for(let i=0;i<nv*4;i++) w[i]=bw[i]/255;
+    const m={id:++MESHID,dyn:1,pver:0,p:p0,n:n0,i:ix,mu:Float32Array.from(mu8),reg:new Float32Array(nv*4),ver:1,
+      cp:new Float32Array(nv*3),cn:new Float32Array(nv*3),bi:Uint8Array.from(bi),bw:w,rg:Float32Array.from(rg,x=>x/255),meta,B:meta.bones,P:{}};
+    for(const k in meta.P) m.P[k]=meta.P[k];
+    m.g=g; mhRest(m); mhRegions(m); MHB[g]=m; scene.cache=null; if(typeof G3redraw==='function') G3redraw();
+  }).catch(e=>{ console.warn('Figur nicht geladen',e); MHB.loading[g]=0; MHB[g+'Fail']=1; }); }
+/* Basis aus drei Achsen (Spalten) */
+const bas=(x,y,z)=>[x,y,z];
+function frameXY(o,y,xHint){ y=nrm(y); let x=sub(xHint,mul(y,dot(xHint,y))); if(len(x)<1e-3) x=crs(y,[0,0,1]); x=nrm(x); const z=crs(x,y); return {o,B:[x,y,z]}; }
+function fr2(a,b,front){ const F=frame(a,b,front); return {o:a,B:[F.x,F.y,F.z],L:F.L}; }
+/* Abbildung Ruhe-Rahmen -> Ziel-Rahmen, Streckung s entlang lokaler y-Achse */
+function xform(r,t,s=1){ const R=new Float32Array(9); // R = Bt * diag(1,s,1) * Br^T
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){ let v=0; for(let k=0;k<3;k++) v+=t.B[k][i]*(k===1?s:1)*r.B[k][j]; R[i*3+j]=v; }
+  const tr=[0,0,0]; for(let i=0;i<3;i++) tr[i]=t.o[i]-(R[i*3]*r.o[0]+R[i*3+1]*r.o[1]+R[i*3+2]*r.o[2]);
+  const Rn=new Float32Array(9); for(let i=0;i<3;i++)for(let j=0;j<3;j++){ let v=0; for(let k=0;k<3;k++) v+=t.B[k][i]*r.B[k][j]; Rn[i*3+j]=v; }
+  return {R,t:tr,Rn}; }
+const xp=(M,p)=>[M.R[0]*p[0]+M.R[1]*p[1]+M.R[2]*p[2]+M.t[0],M.R[3]*p[0]+M.R[4]*p[1]+M.R[5]*p[2]+M.t[1],M.R[6]*p[0]+M.R[7]*p[1]+M.R[8]*p[2]+M.t[2]];
+function xmul(A,B){ const R=new Float32Array(9),Rn=new Float32Array(9); for(let i=0;i<3;i++)for(let j=0;j<3;j++){ let v=0,w=0; for(let k=0;k<3;k++){ v+=A.R[i*3+k]*B.R[k*3+j]; w+=A.Rn[i*3+k]*B.Rn[k*3+j]; } R[i*3+j]=v; Rn[i*3+j]=w; }
+  const t=[0,0,0]; for(let i=0;i<3;i++) t[i]=A.R[i*3]*B.t[0]+A.R[i*3+1]*B.t[1]+A.R[i*3+2]*B.t[2]+A.t[i]; return {R,t,Rn}; }
+function xrot(p,ax,ang){ ax=nrm(ax); const c=Math.cos(ang),s=Math.sin(ang),C=1-c,[x,y,z]=ax;
+  const R=new Float32Array([c+x*x*C,x*y*C-z*s,x*z*C+y*s, y*x*C+z*s,c+y*y*C,y*z*C-x*s, z*x*C-y*s,z*y*C+x*s,c+z*z*C]);
+  const t=[0,0,0]; for(let i=0;i<3;i++) t[i]=p[i]-(R[i*3]*p[0]+R[i*3+1]*p[1]+R[i*3+2]*p[2]); return {R,t,Rn:R}; }
+function xblend(A,B,w){ const R=new Float32Array(9),Rn=new Float32Array(9); for(let i=0;i<9;i++){ R[i]=A.R[i]*(1-w)+B.R[i]*w; Rn[i]=A.Rn[i]*(1-w)+B.Rn[i]*w; } return {R,t:[0,1,2].map(i=>A.t[i]*(1-w)+B.t[i]*w),Rn}; }
+/* Hand-Rahmen wie handFrame(), aber für die Ruhepose */
+function restHand(P,sd){ const d=nrm(sub(P['ha'+sd],P['el'+sd])); let t=sub(P['tb'+sd],P['wr'+sd]); t=nrm(sub(t,mul(d,dot(t,d))));
+  const o=[Math.sign(P['sh'+sd][0]),0,0], right=dot(o,crs([0,0,1],[0,1,0]))>0; let Pn=crs(t,d); if(!right) Pn=mul(Pn,-1); return {d,t,P:Pn}; }
+function mhRest(m){ const P=m.P, R={}, up=nrm(sub(P.S,P.H));
+  R.pelvis=frameXY(P.H,up,sub(P.hpR,P.hpL)); R.chest=frameXY(P.S,up,sub(P.shR,P.shL));
+  R.neck=fr2(P.nk,P.hb,[0,0,1]); R.head=Object.assign(fr2(sub(P.hd,[0,0.1,0]),add(P.hd,[0,0.1,0]),[0,0,1]),{o:P.hd});
+  for(const sd of ['L','R']){ R['ua'+sd]=fr2(P['sh'+sd],P['el'+sd],[0,0,1]); R['fa1'+sd]=fr2(P['el'+sd],P['ha'+sd],[0,0,1]);
+    const h=restHand(P,sd); R['hf'+sd]={o:P['el'+sd],B:[h.t,h.d,h.P],L:len(sub(P['ha'+sd],P['el'+sd]))}; R['hh'+sd]={o:P['ha'+sd],B:[h.t,h.d,h.P]};
+    R['th'+sd]=fr2(P['hp'+sd],P['kn'+sd],[0,0,1]); R['sh'+sd]=fr2(P['kn'+sd],P['ft'+sd],[0,0,1]); R['ft'+sd]=Object.assign(fr2(P['ft'+sd],P['to'+sd],[0,1,0]),{o:P['ft'+sd]}); }
+  m.R=R; m.hb=len(sub(P.hd,P.S));
+  const ey=(P.eyeL[1]+P.eyeR[1])/2, ez=(P.eyeL[2]+P.eyeR[2])/2; m.hc=[0,ey-0.0135,ez-0.0815];
+  const nv=m.p.length/3; m.dom=new Uint8Array(nv); for(let v=0;v<nv;v++){ let bk=0,bw=-1; for(let k=0;k<4;k++) if(m.bw[v*4+k]>bw){bw=m.bw[v*4+k];bk=m.bi[v*4+k];} m.dom[v]=bk; } }
+/* Farbbereiche (Hose/Top/Schuhe, Bart, Lippen, Haare) – folgen den Figur-Einstellungen */
+function mhRegions(m){ if(!m||!m.dom) return; const P=m.P,B=m.B,nv=m.p.length/3,H=P.H,S=P.S,TL=S[1]-H[1],w=m.g==='w';
+  const bHead=B.indexOf('head'),bNeck=B.indexOf('neck');
+  for(let v=0;v<nv;v++){ const x=m.p[v*3],y=m.p[v*3+1],z=m.p[v*3+2], b=B[m.dom[v]]; let r0=0,r1=0,r2=0,r3=0;
+    if(b==='ftL'||b==='ftR') r0=1;
+    const yn=(y-H[1])/TL;
+    if(b==='pelvis'||b==='abd'||b==='thL'||b==='thR'||b==='chest'){
+      const lo=w?(LOOK.legs==='leggings'?-9:-0.33):-0.42, hi=w?0.16:0.2; r0=Math.max(r0,sstep(lo-0.03,lo+0.01,yn)*(1-sstep(hi-0.01,hi+0.02,yn)));
+      if(w) r0=Math.max(r0,sstep(0.58,0.62,yn)*(1-sstep(0.84,0.87,yn))*(z>S[2]-0.06||Math.abs(x)<0.2?1:0)); }
+    if(w&&LOOK.legs==='leggings'&&(b==='shL'||b==='shR')) r0=Math.max(r0,1-sstep(P.ftL[1]+0.09,P.ftL[1]+0.11,y));
+    if(m.dom[v]===bHead||m.dom[v]===bNeck){ const h=(w?headRegionsW:headRegions)([x-m.hc[0],y-m.hc[1],z-m.hc[2]]); r1=h[1];r2=h[2];r3=h[3]; }
+    m.reg[v*4]=r0;m.reg[v*4+1]=r1;m.reg[v*4+2]=r2;m.reg[v*4+3]=r3; }
+  m.ver++; }
+const GRAB=new Set(['db','bar','handle','rope','kb','vdb','wheel','ez']), MHHAIR={m:{hair:{},g:'m'},w:{hair:{},g:'w'}};
+function bodyMH(J,m,ex){
+  const P=m.P,R=m.R, up=nrm(sub(J.S,J.H)); let f=sub(J.f,mul(up,dot(J.f,up))); if(len(f)<0.1) f=[0,1,0]; f=nrm(f);
+  const X=crs(up,f);
+  /* Seiten zuordnen: welche J-Seite liegt auf der Ruhe-Seite x<0 ('L')? */
+  const flip=J.shL&&J.shR?dot(sub(J.shL,J.shR),X)>0:false, js=sd=>flip?(sd==='L'?'R':'L'):sd;
+  const M={};
+  M.pelvis=xform(R.pelvis,frameXY(J.H,up,J['hp'+js('R')]&&J['hp'+js('L')]?sub(J['hp'+js('R')],J['hp'+js('L')]):X));
+  M.chest=xform(R.chest,frameXY(J.S,up,J['sh'+js('R')]&&J['sh'+js('L')]?sub(J['sh'+js('R')],J['sh'+js('L')]):X));
+  M.abd=xblend(M.pelvis,M.chest,0.5);
+  const hdT=J.hd||add(J.S,mul(up,0.25)), hu=nrm(sub(hdT,J.S)), hdP=add(J.S,mul(hu,m.hb));
+  const Hf=fr2(add(hdP,mul(hu,-0.1)),add(hdP,mul(hu,0.1)),f); Hf.o=hdP; M.head=xform(R.head,Hf);
+  const nkT=xp(M.chest,P.nk), hbT=xp(M.head,P.hb); M.neck=xform(R.neck,fr2(nkT,hbT,f),len(sub(hbT,nkT))/len(sub(P.hb,P.nk)));
+  const grab=GRAB.has(ex&&ex.prop)||/pull|chin|dip|hang|captain|lat|muscle|row|press|fly|curl/i.test(ex&&ex.anim||''), c1=grab?1.25:0.25, c2=grab?1.35:0.3, ct=grab?0.55:0.15;
+  for(const sd of ['L','R']){ const s=js(sd), Sh=J['sh'+s],El=J['el'+s],Ha=J['ha'+s];
+    if(Sh&&El&&Ha){ const Fu=fr2(Sh,El,f); M['ua'+sd]=xform(R['ua'+sd],Fu,Fu.L/R['ua'+sd].L);
+      const Fa=fr2(El,Ha,f); M['fa1'+sd]=xform(R['fa1'+sd],Fa,Fa.L/R['fa1'+sd].L);
+      const HF=handFrame(J,s,f,up); if(HF){ J['th'+s]=HF.t; M['fa2'+sd]=xform(R['hf'+sd],{o:El,B:[HF.t,HF.d,HF.P]},Fa.L/R['hf'+sd].L); M['hand'+sd]=xform(R['hh'+sd],{o:Ha,B:[HF.t,HF.d,HF.P]}); }
+      else { M['fa2'+sd]=M['fa1'+sd]; M['hand'+sd]=M['fa1'+sd]; }
+      const h=restHand(P,sd), ax=mul(crs(h.d,h.P),-1);
+      const r1=xrot(P['kn1'+sd],ax,c1); M['f1'+sd]=xmul(M['hand'+sd],r1);
+      M['f2'+sd]=xmul(M['f1'+sd],xrot(P['kn2'+sd],ax,c2));
+      M['thumb'+sd]=xmul(M['hand'+sd],xrot(P['tb'+sd],mul(crs(h.t,h.P),-1),ct)); }
+    else for(const b of ['ua','fa1','fa2','hand','f1','f2','thumb']) M[b+sd]=M.chest;
+    const Hp=J['hp'+s],Kn=J['kn'+s],Ft=J['ft'+s],To=J['to'+s]||(Ft&&add(Ft,mul(f,0.15)));
+    if(Hp&&Kn&&Ft){ const Ft_=fr2(Hp,Kn,f),Fs=fr2(Kn,Ft,f); M['th'+sd]=xform(R['th'+sd],Ft_,Ft_.L/R['th'+sd].L); M['sh'+sd]=xform(R['sh'+sd],Fs,Fs.L/R['sh'+sd].L);
+      const Ff=fr2(Ft,To,[0,1,0]); Ff.o=Ft; M['ft'+sd]=xform(R['ft'+sd],Ff,Ff.L/R['ft'+sd].L); }
+    else for(const b of ['th','sh','ft']) M[b+sd]=M.pelvis; }
+  /* Haut verformen (Linear Blend Skinning) */
+  const BL=m.B.map(b=>M[b]), nv=m.p.length/3, p=m.p,n=m.n,cp=m.cp,cn=m.cn,bi=m.bi,bw=m.bw;
+  for(let v=0;v<nv;v++){ const x=p[v*3],y=p[v*3+1],z=p[v*3+2], nx=n[v*3],ny=n[v*3+1],nz=n[v*3+2]; let a0=0,a1=0,a2=0,b0=0,b1=0,b2=0;
+    for(let k=0;k<4;k++){ const w=bw[v*4+k]; if(w<=0) continue; const T=BL[bi[v*4+k]], r=T.R, q=T.Rn;
+      a0+=w*(r[0]*x+r[1]*y+r[2]*z+T.t[0]); a1+=w*(r[3]*x+r[4]*y+r[5]*z+T.t[1]); a2+=w*(r[6]*x+r[7]*y+r[8]*z+T.t[2]);
+      b0+=w*(q[0]*nx+q[1]*ny+q[2]*nz); b1+=w*(q[3]*nx+q[4]*ny+q[5]*nz); b2+=w*(q[6]*nx+q[7]*ny+q[8]*nz); }
+    cp[v*3]=a0;cp[v*3+1]=a1;cp[v*3+2]=a2; const l=Math.hypot(b0,b1,b2)||1; cn[v*3]=b0/l;cn[v*3+1]=b1/l;cn[v*3+2]=b2/l; }
+  m.pver++;
+  const out=[{m,M:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],N:[1,0,0,0,1,0,0,0,1],c:SKIN,sp:0.34,sh:34}];
+  /* Frisur (gleiche Formen wie bisher, auf die Kopfmitte gesetzt) */
+  { const keep=MESH; MESH=MHHAIR[m.g]; const hm=hairMesh(LOOK.hair); MESH=keep; const hc=xp(M.head,m.hc);
+    if(hm) out.push(part(hm,hc,Hf.B[0],Hf.B[1],Hf.B[2],[1.13,1.2,1.12],[0,0.012,0.004],{c:HAIR,sp:LOOK.hair==='slick'?0.7:0.3,sh:LOOK.hair==='slick'?60:24})); }
+  /* Augen */
+  for(const sd of ['L','R']){ const e=xp(M.head,P['eye'+sd]), z=Hf.B[2];
+    out.push(part('s',e,Hf.B[0],Hf.B[1],z,[0.0118,0.0105,0.0105],[0,0,0],{c:[0.86,0.83,0.8],sp:0.6,sh:70}));
+    out.push(part('s',e,Hf.B[0],Hf.B[1],z,[0.0058,0.0058,0.003],[0,0,0.0095],{c:[0.1,0.06,0.035],sp:1.0,sh:120})); }
+  /* Schuhe */
+  for(const sd of ['L','R']){ const s=js(sd), Ft=J['ft'+s]; if(!Ft) continue; const To=J['to'+s]||add(Ft,mul(f,0.15));
+    const Fo=frame(add(Ft,mul(nrm(sub(To,Ft)),-0.06)),add(To,mul(nrm(sub(To,Ft)),0.03)),[0,1,0]);
+    out.push(part('s',Fo.a,Fo.x,Fo.y,Fo.z,[0.056,Fo.L/2*1.02,0.05],[0,Fo.L/2,0.012],{c:SHOE,sp:0.35,sh:40}));
+    out.push(part('b',Fo.a,Fo.x,Fo.y,Fo.z,[0.11,Fo.L*0.98,0.02],[0,Fo.L/2,-0.03],{c:SOLE,sp:0.1})); }
+  return out; }
+function body(J,ex){
+  const G=LOOK.g==='w'?'w':'m';
+  if(G==='m'&&!NOMH){ if(MHB.m) return bodyMH(J,MHB.m,ex); mhLoad('m'); } if(!MESHES[G]){ if(G==='w') MESHES.w=buildMeshesW(); else buildMeshes(); } MESH=MESHES[G];
   const out=[], up=nrm(sub(J.S,J.H)); let f=sub(J.f,mul(up,dot(J.f,up))); if(len(f)<0.1) f=[0,1,0]; f=nrm(f); const x=crs(up,f), Lt=len(sub(J.S,J.H));
   const skin={c:SKIN,sp:0.34,sh:34};
   out.push(part(MESH.torso,J.H,x,up,f,[1,Lt/0.5,1],[0,0,0],skin));
@@ -4727,11 +4839,11 @@ function handProps(tp,ex,J,p){
 }
 
 /* ---------- Szene & Kamera ---------- */
-let NOFL=false;
+let NOFL=false, NOMH=/[?&]alt3d/.test(location.search);
 function scene(ex,ph){
   const tp=T[ex.anim], p=poseAt(tp,ph), J=joints(tp,ex,p); J.grip=gripOf(ex);
   HOT=hlOf(ex); HOT2=secOf(ex);
-  const items=body(J).concat(handProps(tp,ex,J,p));
+  const items=body(J,ex).concat(handProps(tp,ex,J,p));
   if(!scene.cache||scene.cache.id!==ex.id){ const JA=joints(tp,ex,poseAt(tp,0)); scene.cache={id:ex.id,eq:equipment(tp,ex,JA),fit:fit(tp,ex)}; }
   const sh=[];for(const k of ['ftL','ftR']) if(J[k]) sh.push([J[k][0],J[k][2],0.16,Math.max(0,1-J[k][1]*3)]);
   sh.push([J.H[0],J.H[2],0.35,Math.max(0,0.8-J.H[1]*0.7)]);
