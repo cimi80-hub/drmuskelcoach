@@ -209,6 +209,34 @@ body.v-heute .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 .mmi{display:flex;align-items:center;gap:12px;background:none;border:0;padding:14px 6px;font-size:17px;color:var(--txt);text-align:left;border-radius:14px}
 .mmi span{width:40px;height:40px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
 .mmi:disabled{opacity:.35}.mmi:active{background:var(--card2)}
+
+/* KI-Vollbild */
+.aiv{position:fixed;inset:0;z-index:70;background:#111316;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);animation:aivIn .2s ease}
+@keyframes aivIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.aivh{display:flex;align-items:center;padding:8px 10px}.aivb{background:none;border:0;color:#fff;font-size:34px;width:48px;padding:0}.aivr{width:48px}
+.aivt{flex:1;text-align:center}.aivt b{display:block;font-size:20px;font-weight:800;background:linear-gradient(90deg,#d4ff3a,#22d3a5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.aipill{display:inline-block;margin-top:6px;padding:4px 14px;border-radius:99px;font-size:13.5px;border:2px solid transparent;background:linear-gradient(#111316,#111316) padding-box,conic-gradient(from 180deg,#4f8cff,#22d3a5,#d4ff3a,#ffb020,#ff5fc2,#b46bff,#4f8cff) border-box}
+.camf{position:relative;flex:1;margin:6px 4px 0;border-radius:22px;overflow:hidden;border:3px solid transparent;background:linear-gradient(#000,#000) padding-box,linear-gradient(160deg,#4f8cff,#b46bff 60%,#22d3a5) border-box}
+.camf video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.camg{position:absolute;inset:12% 8%;border:2px dashed rgba(255,255,255,.35);border-radius:50%}
+.camhint{position:absolute;left:0;right:0;top:12px;text-align:center;margin:0;font-size:14px;color:#fff;text-shadow:0 1px 4px #000}
+.camauto{position:absolute;left:12px;bottom:12px;padding:7px 16px;border-radius:99px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.5);font-size:15px}
+.aiv.flash .camf:after{content:"";position:absolute;inset:0;background:#fff;animation:fl .18s}
+@keyframes fl{from{opacity:1}to{opacity:0}}
+.camb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px 16px 14px}
+.camgal{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px}.camgal span{font-size:30px}.camgal.on{color:#ffd84a}
+.shut{width:78px;height:78px;border-radius:50%;background:#fff;border:5px solid #111316;box-shadow:0 0 0 3px #fff;padding:0}.shut:active{transform:scale(.92)}
+.avm,.atm{flex:1;display:flex;flex-direction:column;padding:16px 22px;overflow:auto}
+#avT{background:transparent;border:0;font-size:22px;line-height:1.35;padding:6px 0;resize:none;outline:none;color:#fff;min-height:120px}
+.avex{margin-top:auto;color:#cfd3da;font-size:16.5px}.avex ul{margin:6px 0 0;padding-left:22px}.avex li{margin:5px 0}
+.avb{display:flex;flex-direction:column;align-items:center;padding:14px 0 18px}.avb p{margin:10px 0 0;font-size:17px}
+.avmic{width:84px;height:84px;border-radius:50%;border:0;background:linear-gradient(135deg,#ff5c78,#e3192b);font-size:34px;box-shadow:0 8px 26px rgba(227,25,43,.45);padding:0}
+.avmic.rec{animation:pulse 1.1s infinite}
+.atm label{font-size:17px;color:#fff;margin:6px 0 10px}
+#atT{font-size:18px;min-height:150px;background:linear-gradient(135deg,rgba(212,255,58,.14),rgba(34,211,165,.1));border:1px solid rgba(198,255,61,.3);border-radius:16px;padding:14px}
+.aigo{align-self:center;margin:26px 0 10px;padding:15px 34px;border-radius:99px;font-size:18px;font-weight:700;color:#111;border:3px solid transparent;background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from 180deg,#4f8cff,#22d3a5,#d4ff3a,#ffb020,#ff5fc2,#b46bff,#4f8cff) border-box}
+.mp-dish2{padding:4px 2px 12px}.mp-dish2 small{color:var(--acc);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.8px}.mp-dish2 b{display:block;font-size:21px}
+.mp-q{font-style:italic;color:#e5e7eb!important}.mp-spin{animation:spin 1.6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -380,18 +408,56 @@ $('#sheetBg').onclick=closeSheet;
 function dayLabel(d){ if(d===F.today()) return t('today'); if(d===F.addDays(F.today(),-1)) return F.lang==='en'?'Yesterday':'Gestern'; const [y,m,dd]=d.split('-'); return new Date(y,m-1,dd).toLocaleDateString(F.lang==='en'?'en-GB':'de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}); }
 $('#dPrev').onclick=()=>{day=F.addDays(day,-1);renderDay();};
 $('#dNext').onclick=()=>{day=F.addDays(day,1);renderDay();};
+
+/* ===== KI-Vollbild: Kamera · Stimme · Text ===== */
+let aivStream=null, aivRec=null;
+function aivClose(){ try{ aivStream&&aivStream.getTracks().forEach(t=>t.stop()); }catch(e){} aivStream=null; try{ aivRec&&aivRec.abort(); }catch(e){} aivRec=null; const v=$('#aiv'); if(v) v.remove(); document.body.style.overflow=''; }
+function aivOpen(cls,inner){ aivClose(); closeSheet(); const d=document.createElement('div'); d.id='aiv'; d.className='aiv '+cls;
+  d.innerHTML=`<div class="aivh"><button class="aivb" id="aivBack" aria-label="Zurück">‹</button><div class="aivt"><b>Dr. Muskel Coach</b><span class="aipill">✦ KI · ${mealName($('#addMeal').value)}</span></div><span class="aivr" id="aivR"></span></div>${inner}`;
+  document.body.appendChild(d); document.body.style.overflow='hidden'; $('#aivBack').onclick=aivClose; return d; }
+async function aiCamera(m){ $('#addMeal').value=m; const L=F.lang==='en';
+  aivOpen('cam',`<div class="camf"><video id="camV" autoplay playsinline muted></video><div class="camg"></div><p class="camhint" id="camH">${L?'Put the whole plate in the frame':'Ganzen Teller mittig ins Bild'}</p><span class="camauto">Auto</span></div>
+    <div class="camb"><button class="camgal" id="camGal"><span>🖼️</span>${L?'Gallery':'Fotogalerie'}</button><button class="shut" id="camShot" aria-label="Foto aufnehmen"></button><button class="camgal" id="camTorch" hidden><span>🔦</span>${L?'Light':'Licht'}</button></div>
+    <input type="file" id="camFile" accept="image/*" hidden><input type="file" id="camNative" accept="image/*" capture="environment" hidden>`);
+  $('#camGal').onclick=()=>$('#camFile').click();
+  $('#camFile').onchange=$('#camNative').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f){ aivClose(); mealPhotoRun(f); } };
+  try{ aivStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false});
+    const v=$('#camV'); if(!v){ aivClose(); return; } v.srcObject=aivStream; await v.play().catch(()=>{});
+    const tr=aivStream.getVideoTracks()[0]; try{ if(tr.getCapabilities&&tr.getCapabilities().torch){ const tb=$('#camTorch'); tb.hidden=false; let on=false; tb.onclick=async()=>{ on=!on; try{ await tr.applyConstraints({advanced:[{torch:on}]}); tb.classList.toggle('on',on); }catch(e){} }; } }catch(e){}
+    $('#camShot').onclick=()=>{ const w=v.videoWidth, h=v.videoHeight; if(!w) return; const k=Math.min(1,1024/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height); const img=c.toDataURL('image/jpeg',0.82); $('#aiv').classList.add('flash'); setTimeout(()=>{ aivClose(); mealAnalyze({img}); },180); };
+  }catch(e){ $('#camH').textContent=L?'Camera not available here – take a photo with the camera app instead.':'Live-Kamera hier nicht verfügbar – nimm das Foto mit der Kamera-App auf.'; $('#camShot').onclick=()=>$('#camNative').click(); }
+}
+function aiVoice(m){ $('#addMeal').value=m; const L=F.lang==='en';
+  aivOpen('voice',`<div class="avm"><textarea id="avT" rows="4" placeholder="${L?'Your words appear here …':'Hier erscheint, was du sagst …'}"></textarea>
+    <div class="avex" id="avEx"><p>${L?'Tell me about your meal, e.g.:':'Erzähl von deinem Essen, z. B.:'}</p><ul><li>Käse-Schinken-Sandwich, 20 g Butter, ein Glas Orangensaft</li><li>350 g Tomatensuppe mit Reis</li><li>${L?'A product of a specific brand':'Ein Produkt einer bestimmten Marke'}</li></ul></div>
+    <button class="aigo" id="avGo" hidden>✦ ${L?'Check calories':'Kalorien überprüfen'}</button></div>
+    <div class="avb"><button class="avmic" id="avMic" aria-label="Aufnahme"><span>🎙️</span></button><p id="avL">${L?'Start recording':'Aufnahme starten'}</p></div>`);
+  const T=$('#avT'), go=$('#avGo'), lbl=$('#avL'), mic=$('#avMic'); let on=false, base='';
+  const upd=()=>{ go.hidden=!T.value.trim(); $('#avEx').hidden=!!T.value.trim(); };
+  T.oninput=upd; go.onclick=()=>{ const v=T.value.trim(); if(!v) return; aivClose(); mealAnalyze({text:v}); };
+  const kb=msg=>{ lbl.textContent=msg; try{ T.focus(); }catch(e){} };
+  mic.onclick=()=>{ if(!SR){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); return; }
+    if(on){ try{ aivRec.stop(); }catch(e){} return; }
+    try{ aivRec=new SR(); }catch(e){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); return; }
+    aivRec.lang=L?'en-US':'de-DE'; aivRec.interimResults=true; aivRec.continuous=true; base=T.value?T.value.trim()+' ':''; let fin='';
+    aivRec.onresult=e=>{ let tmp=''; for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal) fin+=e.results[i][0].transcript+' '; else tmp+=e.results[i][0].transcript; } T.value=(base+fin+tmp).trim(); upd(); };
+    aivRec.onerror=e=>{ if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')) kb(L?'Microphone not allowed – use 🎙️ on the keyboard':'Mikrofon nicht erlaubt – nutze 🎙️ auf der Tastatur'); };
+    aivRec.onend=()=>{ on=false; mic.classList.remove('rec'); if(lbl.textContent===(L?'Stop recording':'Aufnahme beenden')) lbl.textContent=T.value.trim()?(L?'Record more':'Weiter aufnehmen'):(L?'Start recording':'Aufnahme starten'); upd(); };
+    try{ aivRec.start(); on=true; mic.classList.add('rec'); lbl.textContent=L?'Stop recording':'Aufnahme beenden'; try{ ttsEl&&ttsEl.pause(); }catch(e){} }catch(e){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); } };
+}
+function aiText(m){ $('#addMeal').value=m; const L=F.lang==='en';
+  aivOpen('text',`<div class="atm"><label>${L?'Describe your meal':'Beschreibe deine Mahlzeit'}</label><textarea id="atT" rows="5" placeholder="${L?'e.g. tomato soup with rice, a glass of juice, 40 g oats':'z. B. Tomatensuppe mit Reis, ein Glas Saft, 40 Gramm Haferflocken'}"></textarea><button class="aigo" id="atGo">✦ ${L?'Check calories':'Kalorien überprüfen'}</button></div>`);
+  setTimeout(()=>{ try{ $('#atT').focus(); }catch(e){} },200);
+  $('#atGo').onclick=()=>{ const v=$('#atT').value.trim(); if(!v){ $('#atT').focus(); return; } aivClose(); mealAnalyze({text:v}); };
+}
+
 let mealHint=null;
 function aiSheet(m){ $('#addMeal').value=m;
   openSheet(`<div class="ais"><div class="aih"><b>${F.lang==='en'?'Add a meal with AI:':'Mahlzeit mit KI hinzufügen:'}</b><button class="aix" id="aiX" aria-label="Schließen">✕</button></div>
     <div class="aio"><button id="aiVoice"><i><span>🎙️</span></i><b>${F.lang==='en'?'Voice':'Stimme'}</b></button><button id="aiPhoto"><i><span>📷</span></i><b>Foto</b></button><button id="aiText"><i><span>📝</span></i><b>Text</b></button></div>
     <p class="aim">${mealName(m)} · ${F.lang==='en'?'the AI recognises food and amounts':'die KI erkennt Lebensmittel und Mengen'}</p></div>`);
   $('#aiX').onclick=closeSheet;
-  $('#aiPhoto').onclick=()=>mealPhotoStart();
-  $('#aiVoice').onclick=()=>{ closeSheet(); mealHint=m; show('coach'); setTimeout(()=>$('#micBtn').click(),250); };
-  $('#aiText').onclick=()=>{ openSheet(`<h2>📝 ${mealName(m)}</h2><p class="small mut">${F.lang==='en'?'Type what you ate – with amounts if you know them.':'Schreib, was du gegessen hast – gern mit Mengen.'}</p>
-      <textarea id="aiTxt" rows="3" placeholder="z. B. 2 Brötchen mit Butter und Käse, 1 Kaffee mit Milch"></textarea><button class="pri mp-big" id="aiGo">✦ ${F.lang==='en'?'Recognise':'Erkennen'}</button>`);
-    setTimeout(()=>$('#aiTxt').focus(),150);
-    $('#aiGo').onclick=()=>{ const v=$('#aiTxt').value.trim(); if(!v) return; closeSheet(); mealHint=m; show('coach'); $('#cIn').value=v; sendCoach(); }; };
+  $('#aiPhoto').onclick=()=>aiCamera(m); $('#aiVoice').onclick=()=>aiVoice(m); $('#aiText').onclick=()=>aiText(m);
 }
 const MEAL_TIME={fruehstueck:'08:00',mittag:'13:00',snack:'16:00',abend:'19:00'};
 const nid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -637,30 +703,44 @@ async function mpImage(file){
   const w=src.width, h=src.height, k=Math.min(1,1024/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
   c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.82);
 }
+const MP_STOP=new Set(['gekocht','gebraten','gegrillt','gedunstet','gedünstet','gebacken','roh','frisch','mit','und','ohne','von','der','die','das','cooked','fried','grilled','baked','raw','with','and','klein','gross','groß','scheibe','scheiben','stuck','stück','portion']);
+function mpToks(t){ return F.norm(String(t||'')).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!MP_STOP.has(w)); }
 function mpMatch(it){
-  let best=null; try{ const r=F.search(it.name)||[]; const en=it.en?(F.search(it.en)||[]):[];
-    for(const x of [...r.slice(0,4),...en.slice(0,2)]){ const f=x&&x.food||x; if(!f||f.kcal==null) continue;
-      if(it.kcal100==null||Math.abs(f.kcal-it.kcal100)<=Math.max(60,it.kcal100*0.4)){ best=f; break; } } }catch(e){}
+  let best=null; try{ const want=mpToks(it.name), wantEn=mpToks(it.en);
+    const r=F.search(it.name)||[]; const en=it.en?(F.search(it.en)||[]):[];
+    for(const x of [...r.slice(0,6),...en.slice(0,3)]){ const f=x&&x.food||x; if(!f||f.kcal==null) continue;
+      const nm=F.norm((f.n||'')+' '+(f.en||'')); const hit=t=>t.length&&t.filter(w=>nm.includes(w)).length/t.length;
+      const okName=Math.max(hit(want)||0,hit(wantEn)||0)>=0.75;
+      const okKcal=it.kcal100==null||Math.abs(f.kcal-it.kcal100)<=Math.max(50,it.kcal100*0.35);
+      if(okName&&okKcal){ best=f; break; } } }catch(e){}
   if(best) return {food:best,db:true};
   const id='ai:'+F.norm(it.name).replace(/\s+/g,'-').slice(0,40);
   return {food:{id,n:it.name,en:it.en||null,src:'ai',q:'ai',unit:'g',cat:'O',kcal:it.kcal100,p:it.p100,c:it.c100,f:it.f100},db:false};
 }
+window.mpMatch=mpMatch;
 async function mealPhotoRun(file){
   let img; try{ img=await mpImage(file); }catch(e){ toast('Foto konnte nicht geöffnet werden'); return; }
-  openSheet(`<div class="mp-scan"><img src="${img}" alt=""><div class="mp-beam"></div></div><h2 style="text-align:center;margin:14px 0 4px">Analysiere deinen Teller …</h2><p class="small mut" style="text-align:center" id="mpSt">Erkenne Lebensmittel und schätze Mengen</p>`);
-  const msgs=['Erkenne Lebensmittel …','Schätze die Gramm …','Suche Nährwerte in der Datenbank …']; let mi=0; const tick=setInterval(()=>{ const el=$('#mpSt'); if(el) el.textContent=msgs[++mi%msgs.length]; },2200);
-  let j=null; try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img:img.split(',')[1],mime:'image/jpeg',lang:F.lang==='en'?'en':'de'}),signal:AbortSignal.timeout(60000)}); j=await r.json().catch(()=>null); }catch(e){ j={ok:false,error:'net'}; }
+  mealAnalyze({img});
+}
+async function mealAnalyze({img,text}){
+  const L=F.lang==='en';
+  openSheet(img?`<div class="mp-scan"><img src="${img}" alt=""><div class="mp-beam"></div></div><h2 style="text-align:center;margin:14px 0 4px">${L?'Analysing your plate …':'Analysiere deinen Teller …'}</h2><p class="small mut" style="text-align:center" id="mpSt"></p>`
+    :`<div class="mp-hero"><div class="mp-ic mp-spin">✦</div><h2>${L?'Checking calories …':'Prüfe Kalorien …'}</h2><p class="mp-q">„${esc(text)}“</p><p class="small mut" id="mpSt"></p></div>`);
+  const msgs=img?['Erkenne Lebensmittel …','Schätze die Gramm …','Suche Nährwerte in der Datenbank …']:['Verstehe deine Beschreibung …','Schätze die Mengen …','Suche Nährwerte in der Datenbank …']; let mi=0; const st=()=>{ const el=$('#mpSt'); if(el) el.textContent=msgs[mi++%msgs.length]; }; st(); const tick=setInterval(st,2200);
+  const body=img?{img:img.split(',')[1],mime:'image/jpeg'}:{text};
+  let j=null; try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,lang:L?'en':'de'}),signal:AbortSignal.timeout(60000)}); j=await r.json().catch(()=>null); }catch(e){ j={ok:false,error:'net'}; }
   clearInterval(tick);
+  if((!j||!j.ok)&&text){ closeSheet(); show('coach'); $('#cIn').value=text; sendCoach(); return; } // Ersatz: Offline-Erkennung
   if(!j||!j.ok){ const why={limit:'Du hast gerade viele Fotos gescannt – bitte warte etwas.',daily:'Das Tageskontingent der Foto-KI ist aufgebraucht – morgen geht es wieder.',off:'Die Foto-KI ist gerade nicht eingerichtet.',net:'Keine Verbindung – bitte Internet prüfen.',img:'Das Foto konnte nicht verarbeitet werden.'}[j&&j.error]||'Die Foto-KI antwortet gerade nicht. Versuch es gleich noch einmal.';
     openSheet(`<div class="mp-hero"><div class="mp-ic">😕</div><h2>Hat nicht geklappt</h2><p>${why}</p></div><button class="pri mp-big" id="mpAgain">📷 Nochmal versuchen</button><button class="mp-sec" id="mpManual">🔍 Lebensmittel suchen</button>`);
-    $('#mpAgain').onclick=mealPhotoStart; $('#mpManual').onclick=()=>{ closeSheet(); show('suche'); setTimeout(()=>$('#q').focus(),60); }; return; }
-  if(!j.items.length){ openSheet(`<div class="mp-hero"><div class="mp-ic">🤔</div><h2>Kein Essen erkannt</h2><p>${esc(j.note||'Auf dem Foto war kein Essen zu erkennen.')}</p></div><button class="pri mp-big" id="mpAgain">📷 Neues Foto</button>`); $('#mpAgain').onclick=mealPhotoStart; return; }
+    $('#mpAgain').onclick=()=>aiCamera($('#addMeal').value); $('#mpManual').onclick=()=>{ closeSheet(); show('suche'); setTimeout(()=>$('#q').focus(),60); }; return; }
+  if(!j.items.length){ openSheet(`<div class="mp-hero"><div class="mp-ic">🤔</div><h2>${img?'Kein Essen erkannt':'Nichts erkannt'}</h2><p>${esc(j.note||(img?'Auf dem Foto war kein Essen zu erkennen.':'Beschreib dein Essen etwas genauer.'))}</p></div><button class="pri mp-big" id="mpAgain">${img?'📷 Neues Foto':'📝 Nochmal'}</button>`); $('#mpAgain').onclick=()=>img?aiCamera($('#addMeal').value):aiText($('#addMeal').value); return; }
   mealPhotoReview(img,j);
 }
 function mealPhotoReview(img,j){
   const items=j.items.map((it,i)=>{ const m=mpMatch(it); return {name:it.name,food:m.food,db:m.db,grams:it.grams,conf:it.conf,col:MP_COL[i%MP_COL.length]}; });
   const meal0=$('#addMeal').value||F.parseMeal('').meal;
-  openSheet(`<div class="mp-photo"><img src="${img}" alt=""><div class="mp-dish"><small>Erkannt</small><b>${esc(j.dish||'Deine Mahlzeit')}</b></div></div>
+  openSheet(`${img?`<div class="mp-photo"><img src="${img}" alt=""><div class="mp-dish"><small>Erkannt</small><b>${esc(j.dish||'Deine Mahlzeit')}</b></div></div>`:`<div class="mp-dish2"><small>✦ Erkannt</small><b>${esc(j.dish||'Deine Mahlzeit')}</b></div>`}
     <div class="mp-tot" id="mpTot"></div>
     <div id="mpRows"></div>
     <button class="mp-sec" id="mpAddRow">＋ Fehlt etwas? Lebensmittel ergänzen</button>
