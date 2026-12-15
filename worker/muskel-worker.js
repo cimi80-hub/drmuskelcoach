@@ -864,7 +864,7 @@ Reply ONLY with JSON in exactly this format:
 {"dish":"short dish name","items":[{"name":"German name incl. preparation","en":"english name","grams":180,"kcal100":158,"p100":5.8,"c100":30.9,"f100":0.9,"conf":0.8}],"note":"short hint or empty"}
 If no food is visible: {"dish":"","items":[],"note":"No food detected"}`
 };
-async function geminiVision(env, sys, img, mime, key) {
+async function geminiVision(env, sys, userParts, key) {
   const first = env.GEMINI_MODEL || AI_MODELS[0];
   const models = [first, ...AI_MODELS.filter((m) => m !== first)];
   let last = 'none';
@@ -875,7 +875,7 @@ async function geminiVision(env, sys, img, mime, key) {
         method: 'POST', signal: ctl.signal,
         headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] },
-          contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: img } }, { text: 'Analysiere diese Mahlzeit. / Analyse this meal.' }] }],
+          contents: [{ role: 'user', parts: userParts }],
           generationConfig: { maxOutputTokens: 4096, temperature: 0.2, responseMimeType: 'application/json' } })
       });
       const d = await r.json().catch(() => ({}));
@@ -901,20 +901,30 @@ async function mealPhotoHandler(req, env) {
   if (req.method !== 'POST') return json(req, env, { ok: false, error: 'method' }, 405);
   if (!keys.length) return json(req, env, { ok: false, error: 'off' }, 503);
   let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
-  const img = String(b.img || '').replace(/^data:image\/\w+;base64,/, '');
-  const mime = /^image\/(jpeg|png|webp)$/.test(b.mime) ? b.mime : 'image/jpeg';
-  if (img.length < 2000 || img.length > 1600000 || !/^[A-Za-z0-9+/=]+$/.test(img)) return json(req, env, { ok: false, error: 'img' }, 400);
   const lang = b.lang === 'en' ? 'en' : 'de';
+  const txt = clean(b.text, 600);
+  let userParts, sys;
+  if (txt) {
+    sys = MEAL_SYS[lang].replace(lang === 'en' ? 'analysing a photo of a meal' : 'analysierst ein Foto einer Mahlzeit', lang === 'en' ? 'analysing a written or spoken description of a meal' : 'analysierst eine geschriebene oder gesprochene Beschreibung einer Mahlzeit')
+      + (lang === 'en' ? '\nIf no amount is given, assume a typical single portion. Split composite foods (e.g. a sandwich) into their parts only if that improves accuracy.' : '\nWenn keine Menge genannt ist, nimm eine typische Einzelportion an. Zusammengesetzte Speisen (z. B. Sandwich) nur aufteilen, wenn es genauer wird. Marken und Produkte so genau wie möglich benennen.');
+    userParts = [{ text: (lang === 'en' ? 'Meal description: ' : 'Beschreibung der Mahlzeit: ') + txt }];
+  } else {
+    const img = String(b.img || '').replace(/^data:image\/\w+;base64,/, '');
+    const mime = /^image\/(jpeg|png|webp)$/.test(b.mime) ? b.mime : 'image/jpeg';
+    if (img.length < 2000 || img.length > 1600000 || !/^[A-Za-z0-9+/=]+$/.test(img)) return json(req, env, { ok: false, error: 'img' }, 400);
+    sys = MEAL_SYS[lang]; userParts = [{ inline_data: { mime_type: mime, data: img } }, { text: 'Analysiere diese Mahlzeit. / Analyse this meal.' }];
+  }
   const db = env.DB, now = Date.now(), k = await clientKey(req, env), cap = aiCap(env);
-  if (await countSince(db, k, 'meal', now - 3600e3) >= 15 || await countSince(db, k, 'meal', now - 86400e3) >= 40) return json(req, env, { ok: false, error: 'limit' }, 429);
+  const kind = txt ? 'mealt' : 'meal', lim = txt ? [30, 100] : [15, 40];
+  if (await countSince(db, k, kind, now - 3600e3) >= lim[0] || await countSince(db, k, kind, now - 86400e3) >= lim[1]) return json(req, env, { ok: false, error: 'limit' }, 429);
   const usable = []; for (const x of keys) if (await aiUsed(db, x.slot) < cap) usable.push(x);
   if (!usable.length) return json(req, env, { ok: false, error: 'daily' }, 429);
-  await db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, 'meal', now).run();
+  await db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, kind, now).run();
   let last = '';
   for (const x of usable) {
     await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
     try {
-      const { o, model } = await geminiVision(env, MEAL_SYS[lang], img, mime, x.key);
+      const { o, model } = await geminiVision(env, sys, userParts, x.key);
       const items = o.items.slice(0, 12).map((it) => ({
         name: clean(it.name, 80), en: clean(it.en, 80), grams: Math.round(mnum(it.grams, 1, 2000) || 100),
         kcal100: mnum(it.kcal100, 0, 900), p100: mnum(it.p100, 0, 100), c100: mnum(it.c100, 0, 100), f100: mnum(it.f100, 0, 100), conf: mnum(it.conf, 0, 1)
