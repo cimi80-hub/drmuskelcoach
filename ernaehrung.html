@@ -1341,7 +1341,7 @@ try{ const q=new URLSearchParams(location.search).get('fsdev'); if(q==='1') loca
 if(!window.FOODSCAN_AI) window.FOODSCAN_AI='https://muskel-coach-fs-ai.cimi80.workers.dev'; // nur Master/Testcodes; normale Nutzer bleiben offline
 function fsDev(){ return !!(window.FOODSCAN_BETA||localStorage.getItem('dmc_fs_dev')==='1'); }
 const REFDB='dmc-fs-ref';
-function refDb(){ return new Promise((res,rej)=>{ const r=indexedDB.open(REFDB,1); r.onupgradeneeded=()=>r.result.createObjectStore('ref',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function refDb(){ return new Promise((res,rej)=>{ const r=indexedDB.open(REFDB); r.onupgradeneeded=()=>r.result.createObjectStore('ref',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function refAll(){ const db=await refDb(); return new Promise(r=>{ const q=db.transaction('ref').objectStore('ref').getAll(); q.onsuccess=()=>r(q.result||[]); }); }
 async function refPut(o){ const db=await refDb(); return new Promise(r=>{ const t=db.transaction('ref','readwrite'); t.objectStore('ref').put(o); t.oncomplete=()=>r(); }); }
 async function refDel(id){ const db=await refDb(); return new Promise(r=>{ const t=db.transaction('ref','readwrite'); t.objectStore('ref').delete(id); t.oncomplete=()=>r(); }); }

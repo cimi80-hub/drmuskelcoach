@@ -47,20 +47,37 @@
   }
 
   // ---------------- IndexedDB ----------------
-  function openDB(name, stores) {
+  // Öffnet die Datenbank in ihrer vorhandenen Version (z. B. nach dem Domain-Umzug höher als 1)
+  // und legt fehlende Tabellen bei Bedarf mit einer neuen Version an – nie wieder „lower version“-Fehler.
+  function openDB(name, stores, ver) {
     return new Promise((res, rej) => {
-      const r = indexedDB.open(name, 1);
+      const r = ver ? indexedDB.open(name, ver) : indexedDB.open(name);
       r.onupgradeneeded = () => {
         const db = r.result;
         for (const [s, opt] of Object.entries(stores)) {
-          if (!db.objectStoreNames.contains(s)) {
-            const os = db.createObjectStore(s, opt.keyPath ? { keyPath: opt.keyPath } : undefined);
-            (opt.idx || []).forEach((i) => os.createIndex(i, i));
-          }
+          const os = db.objectStoreNames.contains(s) ? r.transaction.objectStore(s) : db.createObjectStore(s, opt.keyPath ? { keyPath: opt.keyPath } : undefined);
+          (opt.idx || []).forEach((i) => { if (!os.indexNames.contains(i)) os.createIndex(i, i); });
         }
       };
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
+      r.onsuccess = () => {
+        const db = r.result;
+        let missing = false;
+        try {
+          for (const [s, opt] of Object.entries(stores)) {
+            if (!db.objectStoreNames.contains(s)) { missing = true; break; }
+            if ((opt.idx || []).length) { const t = db.transaction(s, 'readonly').objectStore(s); if ((opt.idx || []).some((i) => !t.indexNames.contains(i))) { missing = true; break; } }
+          }
+        } catch (e) { missing = true; }
+        if (missing && !ver) { const v = db.version + 1; db.close(); openDB(name, stores, v).then(res, rej); return; }
+        db.onversionchange = () => db.close();
+        res(db);
+      };
+      r.onerror = () => {
+        const e = r.error;
+        if (ver && e && e.name === 'VersionError') { openDB(name, stores).then(res, rej); return; }
+        rej(e);
+      };
+      r.onblocked = () => {};
     });
   }
   function tx(db, store, mode, fn) {
