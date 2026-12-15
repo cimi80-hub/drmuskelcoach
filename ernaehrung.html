@@ -1615,7 +1615,7 @@ $('#micBtn').onclick=()=>{
   // Nach 2 Fehlversuchen auf dem iPhone: direkt Tastatur-Diktat (lange drücken = nochmal direkt probieren)
   if(isIOS&&+(localStorage.getItem('dmc_food_micfail')||0)>=2&&!$('#micBtn')._force){ micKb(); return; }
   $('#micBtn')._force=false;
-  try{ speechSynthesis && speechSynthesis.cancel(); }catch(e){}
+  try{ speechSynthesis && speechSynthesis.cancel(); }catch(e){} try{ ttsEl&&ttsEl.pause(); ttsSeq++; }catch(e){}
   let final='', got=false, err='', tm=0;
   try{ rec=new SR(); }catch(e){ micKb(); return; }
   rec.lang=F.lang==='en'?'en-US':'de-DE'; rec.interimResults=true; rec.continuous=false;
@@ -1636,11 +1636,29 @@ $('#micBtn').onclick=()=>{
   tm=setTimeout(()=>{ if(recOn&&!got){ try{ rec.stop(); }catch(e){} } },8000);
 };
 (()=>{ const m=$('#micBtn'); let t=0; m.addEventListener('touchstart',()=>{ t=setTimeout(()=>{ m._force=true; localStorage.removeItem('dmc_food_micfail'); toast('Direkte Spracherkennung – tippe jetzt auf 🎙️'); },1500); },{passive:true}); ['touchend','touchcancel','touchmove'].forEach(ev=>m.addEventListener(ev,()=>clearTimeout(t),{passive:true})); })();
-$('#ttsBtn').onclick=()=>{tts=!tts;localStorage.setItem('dmc_food_tts',tts?'1':'0');$('#ttsBtn').textContent=tts?'🔊':'🔇';toast(tts?'Sprachausgabe an':'Sprachausgabe aus');};
+$('#ttsBtn').onclick=()=>{tts=!tts;localStorage.setItem('dmc_food_tts',tts?'1':'0');$('#ttsBtn').textContent=tts?'🔊':'🔇';toast(tts?'Sprachausgabe an':'Sprachausgabe aus'); if(tts) speak(F.lang==='en'?'Voice output is on.':'Sprachausgabe ist an.'); else { try{ ttsEl&&ttsEl.pause(); speechSynthesis.cancel(); }catch(e){} } };
 $('#ttsBtn').textContent=tts?'🔊':'🔇';
 function bestVoice(){ const vs=speechSynthesis.getVoices(), L=F.lang==='en'?'en':'de'; const c=vs.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(L));
   return c.find(v=>/premium|enhanced|neural|natural/i.test(v.name))||c.find(v=>/anna|helena|petra|markus|google deutsch|katja|conrad|daniel|serena|samantha/i.test(v.name))||c[0]; }
-function speak(txt){ if(!tts||!window.speechSynthesis) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt.replace(/kcal/g,'Kalorien').replace(/ g /g,' Gramm ')); const v=bestVoice(); if(v) u.voice=v; u.lang=F.lang==='en'?'en-GB':'de-DE'; u.rate=1.02; u.pitch=1; speechSynthesis.speak(u); }
+/* Sprachausgabe: Coach-Stimme vom Server (Mia/Luna/Leon/Alex wie im Training) – läuft auch im Lautlos-Modus;
+   Ersatz: Handy-Stimme. iPhone braucht einmal einen Fingertipp, damit Ton abgespielt werden darf. */
+const TTS_API='https://muskel-coach-server.cimi80.workers.dev/tts';
+let ttsEl=null, ttsSeq=0, ttsSrvFail=0;
+function ttsKick(){ try{ if(!ttsEl){ ttsEl=new Audio(); ttsEl.setAttribute('playsinline',''); }
+    if(!ttsEl._ok){ ttsEl.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; const pr=ttsEl.play(); if(pr&&pr.then) pr.then(()=>{ ttsEl._ok=1; }).catch(()=>{}); } }catch(e){}
+  try{ const ss=window.speechSynthesis; if(ss&&!ttsKick.ss){ ttsKick.ss=1; const u=new SpeechSynthesisUtterance(' '); u.volume=0; ss.speak(u); } }catch(e){} }
+document.addEventListener('touchend',ttsKick,{passive:true}); document.addEventListener('click',ttsKick);
+function speakLocal(txt){ if(!window.speechSynthesis) return; try{ speechSynthesis.cancel(); setTimeout(()=>{ try{ speechSynthesis.resume(); const u=new SpeechSynthesisUtterance(txt.replace(/kcal/g,'Kalorien').replace(/ g /g,' Gramm ')); const v=bestVoice(); if(v){ u.voice=v; u.lang=v.lang; } else u.lang=F.lang==='en'?'en-GB':'de-DE'; u.rate=1.02; speechSynthesis.speak(u); }catch(e){} },120); }catch(e){} }
+async function speak(txt){ if(!tts||!txt) return; const my=++ttsSeq; const say=String(txt).replace(/[*_#•✓✔︎✅⚠️ⓘ]/g,' ').replace(/\s+/g,' ').trim().slice(0,600); if(!say) return;
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  if(Date.now()>ttsSrvFail){ const ac=new AbortController(), to=setTimeout(()=>ac.abort(),9000);
+    try{ let voice='mia'; try{ const v=localStorage.getItem('mc_vc_persona'); if(['mia','luna','leon','alex'].includes(v)) voice=v; }catch(e){}
+      const r=await fetch(TTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:say,voice,lang:F.lang==='en'?'en':'de',mood:'info',rate:1}),signal:ac.signal});
+      if(!r.ok) throw new Error('tts '+r.status); const blob=await r.blob(); if(!blob.size) throw new Error('leer'); if(my!==ttsSeq) return;
+      if(!ttsEl){ ttsEl=new Audio(); ttsEl.setAttribute('playsinline',''); } const url=URL.createObjectURL(blob); try{ if(ttsEl._url) URL.revokeObjectURL(ttsEl._url); }catch(e){} ttsEl._url=url; ttsEl.src=url;
+      await ttsEl.play(); return; }
+    catch(e){ if(!(e&&e.name==='NotAllowedError')) ttsSrvFail=Date.now()+5*60e3; } finally{ clearTimeout(to); } }
+  if(my===ttsSeq) speakLocal(say); }
 
 // ---------- VERLAUF ----------
 let range=7;
