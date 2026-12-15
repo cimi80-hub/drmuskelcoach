@@ -799,6 +799,7 @@
   .recempty .recico{font-size:30px;text-align:center;margin-bottom:6px;filter:drop-shadow(0 4px 10px rgba(255,190,0,.35))}
   .recgo{display:block;width:100%;margin-top:12px;padding:12px;border-radius:12px;background:var(--acc);color:#111;font-weight:800;font-size:15px}
   .hero .hfig.h3d{display:flex;align-items:center;justify-content:center;height:168px;position:relative;overflow:visible}
+  .hero .hfig.hvid video{position:relative;width:118px;height:168px;object-fit:cover;object-position:50% 25%;border-radius:16px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.5)}
   .hero .hfig.h3d::before{content:'';position:absolute;inset:8% 4%;background:radial-gradient(circle,rgba(255,59,48,.28),transparent 65%);filter:blur(6px)}
   .hero .hfig.h3d img{position:relative;width:168px;height:168px;margin:0 -28px;transform-origin:50% 80%;object-fit:contain;animation:heroBreath 3.2s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
   @keyframes heroBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
@@ -4228,7 +4229,10 @@ function heroLoop(){
 const HERO3={id:'_hero',noeq:1,anim:'flexF',prop:'',hl:['bicep','delt','chest','abs'],prim:'',sec:'',g:[]};
 function heroKey(){ return 'h|'+(typeof curLookIdx==='function'?curLookIdx():0)+'|'+APP_VERSION; }
 function heroShow(u){ const el=$('heroFig'); if(!el||!u) return; el.classList.add('h3d'); el.innerHTML=`<img src="${u}" alt="">`; }
-function hero3D(){ try{ const c=JSON.parse(localStorage.getItem('mc_hero')||'null'); if(c&&c.k===heroKey()){ heroShow(c.u); return; } }catch(e){}
+const HERO_VIDS=['kh-curls','lh-curls','hammer-curls','schulterdruecken-kh','seitheben'];
+function heroVid(){ const el=$('heroFig'); if(!el) return false; const d=new Date(), id=HERO_VIDS[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%HERO_VIDS.length];
+  if(!hasVid(id)) return false; el.classList.add('h3d','hvid'); el.innerHTML=`<video src="videos/${id}.mp4" poster="videos/${id}.jpg" autoplay muted loop playsinline preload="metadata"></video>`; return true; }
+function hero3D(){ if(heroVid()) return; try{ const c=JSON.parse(localStorage.getItem('mc_hero')||'null'); if(c&&c.k===heroKey()){ heroShow(c.u); return; } }catch(e){}
   if(typeof G3==='undefined'||hero3D.busy) return; hero3D.busy=true;
   setTimeout(()=>{ try{ if(G3.busy&&G3.busy()){ hero3D.busy=false; setTimeout(hero3D,1500); return; } delete G3.TH['_hero']; G3.thumbs([HERO3],()=>{ hero3D.busy=false; const u=G3.TH['_hero']; if(!u) return; heroShow(u); try{ localStorage.setItem('mc_hero',JSON.stringify({k:heroKey(),u})); }catch(e){} }); }catch(e){ hero3D.busy=false; } },400); }
 function saleLeft(){ const ms=(typeof SALE_END!=='undefined'?SALE_END.getTime():0)-Date.now(); if(ms<=0) return ''; const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4);
@@ -5174,7 +5178,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-15e';
+const APP_VERSION='2026-12-15f';
 const RELEASE='2026-12-14';
 const CHANGES=[
   ['🖼️','Neue Übungsbilder & sortierte Listen','Alle Übungen zeigen jetzt das Bild aus dem Video – in der Liste, im Plan und im Training (dort läuft das Video direkt mit). Pro Muskelgruppe stehen die Hauptübungen jetzt oben. Coach ist ab sofort der Video-Athlet, eine Trainerin folgt.'],
