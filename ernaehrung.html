@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ernährung – Dr. Muskel Coach (Test)</title>
+<title>Ernährung – Dr. Muskel Coach</title>
 <style>
 :root{--bg:#0b0b0d;--card:#17171b;--card2:#202026;--line:#2c2c34;--txt:#f4f4f6;--mut:#9a9aa6;--red:#e3192b;--red2:#ff3b4b;--ok:#22c55e;--warn:#f59e0b;--p:#3b82f6;--c:#f59e0b;--f:#ec4899;--water:#38bdf8;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -114,12 +114,71 @@ svg text{fill:var(--mut);font-size:10px}
 .stat{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .stat div{background:var(--card2);border-radius:12px;padding:10px}
 .stat b{display:block;font-size:18px}
+
+/* ===== Neues Design: mehr Farbe & Pep ===== */
+:root{--bg:#0a0c10;--card:#14171d;--card2:#1d2129;--line:#272c36;--acc:#c6ff3d;--acc2:#22d3a5;--red:#ff3b5c;--red2:#ff5c78;--p:#4f8cff;--c:#ffb020;--f:#ff5fc2;--water:#38bdf8;--r:20px}
+body{background:radial-gradient(120% 60% at 0% 0%,rgba(198,255,61,.08),transparent 55%),radial-gradient(90% 50% at 100% 10%,rgba(79,140,255,.10),transparent 60%),var(--bg);background-attachment:fixed}
+header{background:rgba(10,12,16,.82)}
+header .ttl b{font-size:19px;font-weight:800;background:linear-gradient(90deg,#d4ff3a,#22d3a5);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.3px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#v-heute>.card:first-of-type{background:radial-gradient(120% 90% at 0% 0%,rgba(198,255,61,.16),transparent 60%),radial-gradient(100% 80% at 100% 100%,rgba(34,211,165,.12),transparent 60%),var(--card);border-color:rgba(198,255,61,.22)}
+.ring .c b{font-size:28px;font-weight:800}
+.bar{height:10px;background:rgba(255,255,255,.07)}
+#bP{background:linear-gradient(90deg,#4f8cff,#7fb0ff)!important}#bC{background:linear-gradient(90deg,#ffb020,#ffd36b)!important}#bF{background:linear-gradient(90deg,#ff5fc2,#ff9bd9)!important}
+.macro .lbl span:first-child{font-weight:600}
+button.pri,.pri{background:linear-gradient(135deg,#d4ff3a,#8be04e);border:0;color:#10160a;font-weight:800;box-shadow:0 6px 18px rgba(198,255,61,.25)}
+input:focus,select:focus,textarea:focus{outline-color:var(--acc)}
+.datebar b{font-size:18px;font-weight:800}
+.datebar button{border-radius:50%;width:38px;height:38px;padding:0}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.qcta{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:14px 16px;border-radius:18px;border:0;color:#10160a;background:linear-gradient(120deg,#d4ff3a 0%,#7be36a 55%,#22d3a5 100%);box-shadow:0 10px 28px rgba(150,255,80,.22)}
+.qcta span{grid-row:1/3;font-size:30px}.qcta b{font-size:17px;font-weight:800}.qcta small{font-size:12.5px;opacity:.75;font-weight:600}
+.qb{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;font-size:12.5px;font-weight:600;border-radius:16px;background:var(--card)}
+.qb span{font-size:21px}
+.meal{padding:12px 14px;border-left:4px solid var(--mc)}
+.meal .hd{gap:10px}
+.meal .mi{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px;background:color-mix(in srgb,var(--mc) 18%,transparent);flex:none}
+.meal .mt{flex:1;min-width:0}.meal .mt b{display:block;font-size:16px}.meal .mt small{color:var(--mut);font-size:12px}
+.meal .mk{font-weight:800;font-size:17px;white-space:nowrap}.meal .mk small{font-weight:500;color:var(--mut);font-size:12px}
+.meal .madd{width:36px;height:36px;border-radius:50%;padding:0;font-size:20px;font-weight:700;background:var(--mc);border:0;color:#0b0d10;flex:none;box-shadow:0 4px 14px color-mix(in srgb,var(--mc) 40%,transparent)}
+.meal .mcopy{background:none;border:0;color:var(--mut);font-size:13px;padding:8px 0 0}
+.entry .kc{color:var(--mc)}
+.water i{border-color:var(--water);border-radius:5px 5px 9px 9px}.water i.on{background:linear-gradient(180deg,#7dd3fc,#0ea5e9)}
+nav.tabs{background:rgba(14,16,21,.94)}
+nav.tabs button.on{color:var(--acc)}
+nav.tabs button.mic .i{background:linear-gradient(135deg,#d4ff3a,#22d3a5);color:#0b0d10;box-shadow:0 6px 20px rgba(198,255,61,.35)}
+.chip.on,.seg button.on{background:var(--acc);border-color:var(--acc);color:#10160a;font-weight:700}
+.msg.me{background:linear-gradient(135deg,#d4ff3a,#8be04e);color:#10160a}
+.micbig{background:linear-gradient(135deg,#d4ff3a,#22d3a5);color:#0b0d10;box-shadow:0 8px 26px rgba(198,255,61,.35)}
+.actions button{border-radius:14px}
+#aPhoto{background:linear-gradient(135deg,rgba(212,255,58,.2),rgba(34,211,165,.15));border-color:rgba(198,255,61,.4)}
+.sheet{background:#13161c;border-radius:24px 24px 0 0}
+/* Teller-Foto */
+.mp-hero{text-align:center;padding:6px 4px 10px}.mp-hero .mp-ic{font-size:44px;width:76px;height:76px;margin:4px auto 6px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(212,255,58,.25),rgba(34,211,165,.2))}
+.mp-hero h2{font-size:22px;margin:4px 0}.mp-hero p{color:var(--mut);font-size:14.5px;margin:4px 0 6px}
+.mp-big{width:100%;padding:16px;font-size:17px;border-radius:16px;margin:6px 0}
+.mp-sec{width:100%;padding:13px;border-radius:14px;margin:4px 0}
+.mp-tips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}.mp-tips span{font-size:12px;padding:5px 10px;border-radius:99px;background:var(--card2);color:var(--mut)}
+.mp-more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.mp-more button{font-size:13.5px;padding:11px 6px}
+.mp-scan{position:relative;border-radius:20px;overflow:hidden;margin-top:4px}.mp-scan img{width:100%;max-height:46vh;object-fit:cover;display:block;filter:saturate(1.1)}
+.mp-beam{position:absolute;left:0;right:0;height:30%;background:linear-gradient(180deg,transparent,rgba(198,255,61,.45),transparent);animation:mpb 1.6s ease-in-out infinite alternate;mix-blend-mode:screen}
+@keyframes mpb{from{top:-30%}to{top:100%}}
+.mp-photo{position:relative;border-radius:20px;overflow:hidden;margin:2px 0 10px}.mp-photo img{width:100%;height:190px;object-fit:cover;display:block}
+.mp-dish{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 10px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.85))}.mp-dish small{color:var(--acc);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.8px}.mp-dish b{display:block;font-size:19px}
+.mp-tot{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:6px;margin-bottom:10px}.mp-tot>div{background:var(--card2);border-radius:14px;padding:9px 6px;text-align:center}.mp-tot b{display:block;font-size:16px}.mp-tot small{font-size:11px;color:var(--mut)}
+.mp-k{background:linear-gradient(135deg,#d4ff3a,#22d3a5)!important;color:#10160a}.mp-k small{color:#10160a!important;opacity:.7}.mp-m.p b{color:#7fb0ff}.mp-m.c b{color:#ffc552}.mp-m.f b{color:#ff8fd2}
+.mp-row{background:var(--card2);border-radius:16px;padding:10px 12px;margin-bottom:8px;border-left:4px solid var(--c)}
+.mp-r1{display:flex;align-items:center;gap:8px}.mp-r1>i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}.mp-nm{flex:1;min-width:0}.mp-nm b{display:block;font-size:15px}.mp-nm small{color:var(--mut);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-x{background:none;border:0;color:var(--mut);padding:4px 6px}
+.mp-r2{display:flex;align-items:center;gap:6px;margin-top:8px}.mp-r2 button{width:40px;height:40px;padding:0;border-radius:12px;font-size:20px;font-weight:700}
+.mp-r2 label{display:flex;align-items:center;gap:4px;margin:0;color:var(--txt)}.mp-r2 input{width:74px;text-align:center;font-size:17px;font-weight:700;padding:8px 4px}.mp-r2 em{margin-left:auto;font-style:normal;font-weight:800;color:var(--c)}
+.mp-save{display:flex;gap:8px;margin-top:10px;position:sticky;bottom:0;background:#13161c;padding:8px 0}.mp-save select{flex:1}.mp-save button{flex:1.3;padding:14px}
 </style>
 </head>
 <body>
 <header>
   <a class="back" href="index.html" data-t="back">‹ Training</a>
-  <div class="ttl"><b data-t="title">Ernährung</b><small>Dr. Muskel Coach <span class="badge red">TEST</span></small></div>
+  <div class="ttl"><b data-t="title">Ernährung</b><small>Dr. Muskel Coach</small></div>
   <button class="sm ghost" id="ttsBtn" title="Sprachausgabe">🔊</button>
 </header>
 
@@ -135,7 +194,7 @@ svg text{fill:var(--mut);font-size:10px}
     </div>
     <div class="card">
       <div class="ringwrap">
-        <div class="ring"><svg viewBox="0 0 120 120" width="118" height="118"><circle cx="60" cy="60" r="52" fill="none" stroke="#202026" stroke-width="12"/><circle id="ringArc" cx="60" cy="60" r="52" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 60 60)"/></svg>
+        <div class="ring"><svg viewBox="0 0 120 120" width="118" height="118"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4ff3a"/><stop offset="1" stop-color="#22d3a5"/></linearGradient><linearGradient id="rgo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb020"/><stop offset="1" stop-color="#ff3b5c"/></linearGradient></defs><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="12"/><circle id="ringArc" cx="60" cy="60" r="52" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 60 60)"/></svg>
           <div class="c"><b id="kRest">–</b><span id="kRestLbl">kcal übrig</span></div></div>
         <div class="sp">
           <div class="small mut"><span id="kEat">0</span> <span data-t="eaten">gegessen</span> · <span data-t="goal">Ziel</span> <span id="kGoal">–</span></div>
@@ -145,6 +204,10 @@ svg text{fill:var(--mut);font-size:10px}
         </div>
       </div>
       <div class="small mut" id="unkNote" style="margin-top:8px"></div>
+    </div>
+    <div class="quick">
+      <button class="qcta" id="qPhoto"><span>📸</span><b>Teller scannen</b><small>Foto → Kalorien automatisch</small></button>
+      <button class="qb" id="qSearch"><span>🔍</span>Suchen</button><button class="qb" id="qCode"><span>▦</span>Barcode</button><button class="qb" id="qVoice"><span>🎙️</span>Sprechen</button>
     </div>
     <div id="meals"></div>
     <div class="card">
@@ -299,22 +362,24 @@ $('#sheetBg').onclick=closeSheet;
 function dayLabel(d){ if(d===F.today()) return t('today'); if(d===F.addDays(F.today(),-1)) return F.lang==='en'?'Yesterday':'Gestern'; const [y,m,dd]=d.split('-'); return new Date(y,m-1,dd).toLocaleDateString(F.lang==='en'?'en-GB':'de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}); }
 $('#dPrev').onclick=()=>{day=F.addDays(day,-1);renderDay();};
 $('#dNext').onclick=()=>{day=F.addDays(day,1);renderDay();};
+const MEAL_IC={fruehstueck:'🍳',mittag:'🍝',abend:'🍲',snack:'🍎'}, MEAL_COL={fruehstueck:'#ffb020',mittag:'#22d3a5',abend:'#4f8cff',snack:'#ff5fc2'};
 async function renderDay(){
   $('#dLabel').textContent=dayLabel(day);
   const [list,g,w]=await Promise.all([F.getDay(day),F.getGoals(),F.getWater(day)]);
   const s=F.sumEntries(list), rest=g.kcal-s.kcal;
   $('#kRest').textContent=fmt(Math.abs(rest)); $('#kRestLbl').textContent=rest>=0?t('left'):t('over');
   $('#kEat').textContent=fmt(s.kcal)+' kcal'; $('#kGoal').textContent=fmt(g.kcal);
-  const frac=Math.min(1,s.kcal/g.kcal), C=2*Math.PI*52; const arc=$('#ringArc'); arc.setAttribute('stroke-dasharray',`${frac*C} ${C}`); arc.setAttribute('stroke',rest<0?'var(--warn)':'var(--red)');
+  const frac=Math.min(1,s.kcal/g.kcal), C=2*Math.PI*52; const arc=$('#ringArc'); arc.setAttribute('stroke-dasharray',`${frac*C} ${C}`); arc.setAttribute('stroke',rest<0?'url(#rgo)':'url(#rg)');
   for(const [k,id] of [['p','P'],['c','C'],['f','F']]){ $('#m'+id).textContent=`${fmt(s[k])} / ${fmt(g[k])} g`; $('#b'+id).style.width=Math.min(100,s[k]/g[k]*100)+'%'; }
-  const unk=Object.keys(s.unknown); $('#unkNote').textContent=unk.length?'ⓘ Bei manchen Einträgen sind Werte unbekannt – Summen können höher liegen.':'';
+  const unk=Object.keys(s.unknown).filter(k=>['kcal','p','c','f'].includes(k)); $('#unkNote').textContent=unk.length?'ⓘ Bei manchen Einträgen sind Werte unbekannt – Summen können höher liegen.':'';
   const box=$('#meals'); box.innerHTML='';
   for(const m of F.MEALS){
     const es=list.filter(e=>e.meal===m).sort((a,b)=>a.ts-b.ts); const sm=F.sumEntries(es);
     const div=document.createElement('div'); div.className='card meal';
-    div.innerHTML=`<div class="hd"><b>${mealName(m)}</b><span class="mut small">${fmt(sm.kcal)} kcal</span></div>
+    div.style.setProperty('--mc',MEAL_COL[m]||'#c6ff3d');
+    div.innerHTML=`<div class="hd"><span class="mi">${MEAL_IC[m]||'🍽️'}</span><div class="mt"><b>${mealName(m)}</b><small>${es.length?es.length+(es.length===1?' Eintrag':' Einträge'):'Noch nichts eingetragen'}</small></div><span class="mk">${fmt(sm.kcal)}<small> kcal</small></span><button class="madd" data-add="${m}" aria-label="${t('add')}">＋</button></div>
       <div>${es.map(e=>{const n=F.entryNutr(e);return `<div class="entry" data-id="${e.id}"><div class="nm"><div>${esc(F.lang==='en'&&e.en?e.en:e.name)}${e.q==='est'?' <span class="badge est">≈</span>':''}</div><div class="small mut">${amt(e,e.grams)}${e.label&&!/^[\d.,]+\s?(g|ml|kg|l|cl)$/.test(e.label)?' · '+esc(e.label):''} · E ${fmt(n.p)} · K ${fmt(n.c)} · F ${fmt(n.f)}</div></div><div class="kc">${fmt(n.kcal)}</div></div>`}).join('')}</div>
-      <div class="row" style="margin-top:8px"><button class="sm" data-add="${m}">${t('add')}</button><button class="sm ghost" data-copy="${m}">⧉ ${t('yesterday')}</button></div>`;
+      ${es.length?'':`<button class="mcopy" data-copy="${m}">⧉ ${t('yesterday')}</button>`}`;
     box.appendChild(div);
   }
   $$('[data-add]',box).forEach(b=>b.onclick=()=>{$('#addMeal').value=b.dataset.add;show('suche');setTimeout(()=>$('#q').focus(),50);});
@@ -478,9 +543,75 @@ async function allowNutritionPhoto() {
   toast('Foto-Scan ist vorübergehend offline.');
   return false;
 }
-$('#aPhoto').onclick=fsStart;
-async function fsStart(){
-  if (!await allowNutritionPhoto()) return;
+$('#aPhoto').onclick=()=>mealPhotoStart();
+$('#qPhoto').onclick=()=>mealPhotoStart(); $('#qSearch').onclick=()=>{ show('suche'); setTimeout(()=>$('#q').focus(),60); }; $('#qCode').onclick=()=>$('#aScan').click(); $('#qVoice').onclick=()=>show('coach');
+/* ===== TELLER-FOTO (KI): Foto → Gerichte + Gramm → prüfen → ins Tagebuch ===== */
+const MP_API='https://muskel-coach-server.cimi80.workers.dev/meal-photo';
+const MP_COL=['#ff3b5c','#ffb020','#22d3a5','#4f8cff','#b46bff','#ff7a1a','#14c8e0','#ff5fc2'];
+function mealPhotoStart(){
+  openSheet(`<div class="mp-hero"><div class="mp-ic">📸</div><h2>Teller scannen</h2><p>Fotografiere dein Essen – die KI erkennt jedes Lebensmittel und schätzt die Gramm. Du prüfst kurz und trägst mit einem Tipp ein.</p></div>
+    <input type="file" id="mpCam" accept="image/*" capture="environment" hidden><input type="file" id="mpGal" accept="image/*" hidden><input type="file" id="ocrFile" accept="image/*" capture="environment" hidden>
+    <button class="pri mp-big" id="mpCamB">📷 Foto aufnehmen</button>
+    <button class="mp-sec" id="mpGalB">🖼️ Aus Galerie wählen</button>
+    <div class="mp-tips"><span>💡 Von schräg oben</span><span>☀️ Gutes Licht</span><span>🍽️ Ganzer Teller im Bild</span></div>
+    <div class="mp-more"><button id="packageOpen">📦 Verpackung scannen</button><button id="ocrBtn">📄 Nährwerttabelle</button></div>
+    ${fsDev()?'<button id="mpOld" class="small" style="width:100%;margin-top:8px">🧪 Alter Offline-Scan (Entwickler)</button>':''}`);
+  $('#mpCamB').onclick=()=>$('#mpCam').click(); $('#mpGalB').onclick=()=>$('#mpGal').click();
+  $('#mpCam').onchange=$('#mpGal').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) mealPhotoRun(f); };
+  $('#packageOpen').onclick=packageStart; $('#ocrBtn').onclick=()=>$('#ocrFile').click(); $('#ocrFile').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) ocrRun(f); };
+  if($('#mpOld')) $('#mpOld').onclick=fsStartOld;
+}
+async function mpImage(file){
+  let src; try{ src=await createImageBitmap(file,{imageOrientation:'from-image'}); }catch(e){ src=await new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=no; im.src=URL.createObjectURL(file); }); }
+  const w=src.width, h=src.height, k=Math.min(1,1024/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.82);
+}
+function mpMatch(it){
+  let best=null; try{ const r=F.search(it.name)||[]; const en=it.en?(F.search(it.en)||[]):[];
+    for(const x of [...r.slice(0,4),...en.slice(0,2)]){ const f=x&&x.food||x; if(!f||f.kcal==null) continue;
+      if(it.kcal100==null||Math.abs(f.kcal-it.kcal100)<=Math.max(60,it.kcal100*0.4)){ best=f; break; } } }catch(e){}
+  if(best) return {food:best,db:true};
+  const id='ai:'+F.norm(it.name).replace(/\s+/g,'-').slice(0,40);
+  return {food:{id,n:it.name,en:it.en||null,src:'ai',q:'ai',unit:'g',cat:'O',kcal:it.kcal100,p:it.p100,c:it.c100,f:it.f100},db:false};
+}
+async function mealPhotoRun(file){
+  let img; try{ img=await mpImage(file); }catch(e){ toast('Foto konnte nicht geöffnet werden'); return; }
+  openSheet(`<div class="mp-scan"><img src="${img}" alt=""><div class="mp-beam"></div></div><h2 style="text-align:center;margin:14px 0 4px">Analysiere deinen Teller …</h2><p class="small mut" style="text-align:center" id="mpSt">Erkenne Lebensmittel und schätze Mengen</p>`);
+  const msgs=['Erkenne Lebensmittel …','Schätze die Gramm …','Suche Nährwerte in der Datenbank …']; let mi=0; const tick=setInterval(()=>{ const el=$('#mpSt'); if(el) el.textContent=msgs[++mi%msgs.length]; },2200);
+  let j=null; try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img:img.split(',')[1],mime:'image/jpeg',lang:F.lang==='en'?'en':'de'}),signal:AbortSignal.timeout(60000)}); j=await r.json().catch(()=>null); }catch(e){ j={ok:false,error:'net'}; }
+  clearInterval(tick);
+  if(!j||!j.ok){ const why={limit:'Du hast gerade viele Fotos gescannt – bitte warte etwas.',daily:'Das Tageskontingent der Foto-KI ist aufgebraucht – morgen geht es wieder.',off:'Die Foto-KI ist gerade nicht eingerichtet.',net:'Keine Verbindung – bitte Internet prüfen.',img:'Das Foto konnte nicht verarbeitet werden.'}[j&&j.error]||'Die Foto-KI antwortet gerade nicht. Versuch es gleich noch einmal.';
+    openSheet(`<div class="mp-hero"><div class="mp-ic">😕</div><h2>Hat nicht geklappt</h2><p>${why}</p></div><button class="pri mp-big" id="mpAgain">📷 Nochmal versuchen</button><button class="mp-sec" id="mpManual">🔍 Lebensmittel suchen</button>`);
+    $('#mpAgain').onclick=mealPhotoStart; $('#mpManual').onclick=()=>{ closeSheet(); show('suche'); setTimeout(()=>$('#q').focus(),60); }; return; }
+  if(!j.items.length){ openSheet(`<div class="mp-hero"><div class="mp-ic">🤔</div><h2>Kein Essen erkannt</h2><p>${esc(j.note||'Auf dem Foto war kein Essen zu erkennen.')}</p></div><button class="pri mp-big" id="mpAgain">📷 Neues Foto</button>`); $('#mpAgain').onclick=mealPhotoStart; return; }
+  mealPhotoReview(img,j);
+}
+function mealPhotoReview(img,j){
+  const items=j.items.map((it,i)=>{ const m=mpMatch(it); return {name:it.name,food:m.food,db:m.db,grams:it.grams,conf:it.conf,col:MP_COL[i%MP_COL.length]}; });
+  const meal0=$('#addMeal').value||F.parseMeal('').meal;
+  openSheet(`<div class="mp-photo"><img src="${img}" alt=""><div class="mp-dish"><small>Erkannt</small><b>${esc(j.dish||'Deine Mahlzeit')}</b></div></div>
+    <div class="mp-tot" id="mpTot"></div>
+    <div id="mpRows"></div>
+    <button class="mp-sec" id="mpAddRow">＋ Fehlt etwas? Lebensmittel ergänzen</button>
+    <div class="mp-save"><select id="mpMeal">${F.MEALS.map(m=>`<option value="${m}" ${m===meal0?'selected':''}>${mealName(m)}</option>`).join('')}</select><button class="pri" id="mpSave">✓ Eintragen</button></div>
+    <p class="small mut" style="text-align:center;margin-top:8px">Mengen sind KI-Schätzungen – tippe auf ± oder die Zahl, um zu korrigieren.</p>`);
+  const draw=()=>{ let t={kcal:0,p:0,c:0,f:0};
+    $('#mpRows').innerHTML=items.map((x,i)=>{ const n=F.nutrients(x.food,x.grams); for(const k in t) t[k]+=n[k]||0;
+      return `<div class="mp-row" style="--c:${x.col}"><div class="mp-r1"><i></i><div class="mp-nm"><b>${esc(x.name)}</b><small>${x.db?esc(x.food.n):'KI-Schätzwerte'}${x.conf!=null&&x.conf<0.5?' · unsicher':''}</small></div><button class="mp-x" data-x="${i}" aria-label="Entfernen">✕</button></div>
+        <div class="mp-r2"><button data-d="${i}" data-v="-10">−</button><label><input type="number" inputmode="numeric" data-g="${i}" value="${Math.round(x.grams)}"><span>g</span></label><button data-d="${i}" data-v="10">+</button><em>${fmt(n.kcal||0)} kcal</em></div></div>`; }).join('');
+    $('#mpTot').innerHTML=`<div class="mp-k"><b>${fmt(t.kcal)}</b><small>kcal</small></div><div class="mp-m p"><b>${fmt(t.p)} g</b><small>Eiweiß</small></div><div class="mp-m c"><b>${fmt(t.c)} g</b><small>Kohlenh.</small></div><div class="mp-m f"><b>${fmt(t.f)} g</b><small>Fett</small></div>`;
+    $$('#mpRows [data-d]').forEach(b=>b.onclick=()=>{ const x=items[+b.dataset.d]; x.grams=Math.max(0,Math.round(x.grams+ +b.dataset.v)); draw(); });
+    $$('#mpRows [data-g]').forEach(inp=>inp.onchange=()=>{ items[+inp.dataset.g].grams=Math.max(0,+inp.value||0); draw(); });
+    $$('#mpRows [data-x]').forEach(b=>b.onclick=()=>{ items.splice(+b.dataset.x,1); draw(); });
+    $('#mpSave').disabled=!items.some(x=>x.grams>0);
+  };
+  draw();
+  $('#mpAddRow').onclick=()=>{ const q=prompt('Was fehlt? (z. B. Ketchup, 1 Scheibe Brot)'); if(!q) return; const r=(F.search(q)||[])[0]; const f=r&&(r.food||r); if(!f){ toast('Nichts gefunden'); return; } const p=F.defaultPortion(f); items.push({name:f.n,food:f,db:true,grams:p&&p.g||100,col:MP_COL[items.length%MP_COL.length]}); draw(); };
+  $('#mpSave').onclick=async()=>{ const meal=$('#mpMeal').value; let n=0,k=0;
+    for(const x of items) if(x.grams>0){ await F.addEntry({food:x.db?Object.assign({},x.food,{n:x.name}):x.food,grams:x.grams,meal,date:day,label:'Teller-Foto'}); n++; k+=F.nutrients(x.food,x.grams).kcal||0; }
+    closeSheet(); toast(`✓ ${n} Lebensmittel · ${fmt(k)} kcal eingetragen`); if($('#v-heute').classList.contains('on')) renderDay(); };
+}
+async function fsStartOld(){
   const cached=window.FoodScan&&await fsWithin(FoodScan.isCached(),300,false);
   const mb=cached?'':'<br><span class="small">Bildmodell beim ersten Start ca. 85 MB</span>';
   openSheet(`<h2 style="margin:0 0 4px">📸 Foto-Scan <span class="fsest">Schätzung</span></h2>
@@ -1324,7 +1455,7 @@ async function readBarcodePhoto(input,status){
   }
 }
 async function scanSheet(){
-  const camera = await nutritionCameraEnabled('barcode');
+  const camera = true;
   openSheet(`<h2>Barcode</h2>${camera?`<div class="scanframe"><video id="scanVideo" playsinline muted autoplay></video></div><div class="small mut" id="scanSt" style="margin:8px 0">Kamera wird gestartet …</div>
     <label for="scanPhoto">Barcode fotografieren</label><input id="scanPhoto" type="file" accept="image/*" capture="environment">`:'<p class="mut">Kamera ist vorübergehend offline.</p>'}
     <label for="eanIn">oder Barcode eintippen</label><div class="row"><input id="eanIn" inputmode="numeric" placeholder="z. B. 4001686301265"><button class="pri" id="eanGo">OK</button></div>`);

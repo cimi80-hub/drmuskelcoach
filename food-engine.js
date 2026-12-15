@@ -662,7 +662,7 @@
   const DEFAULT_GOALS = { kcal: 2200, p: 150, c: 230, f: 70, water: 2500 };
   // Bedarf aus dem Rechner „Mein Bedarf“ der Haupt-App (index.html schreibt mc_bedarf)
   function appBedarf() { try { const b = JSON.parse(localStorage.getItem('mc_bedarf') || 'null'); if (b && b.kcal > 800) return { kcal: b.kcal, p: b.p, c: b.c, f: b.f, water: b.water || DEFAULT_GOALS.water, src: 'app' }; } catch (e) { /* ignore */ } return null; }
-  async function getGoals() { const own = await kvGet('goals', null); if (own && own.src !== 'app') return Object.assign({}, DEFAULT_GOALS, own); return Object.assign({}, DEFAULT_GOALS, appBedarf() || {}); }
+  async function getGoals() { const own = await kvGet('goals', null); if (own && own.src !== 'app') return Object.assign({}, DEFAULT_GOALS, own); const ab = appBedarf(); if (ab) return Object.assign({}, DEFAULT_GOALS, ab); try { const pr = findProfile(); if (pr && pr.from === 'mc_prof') { const g = calcGoals(pr); return Object.assign({}, DEFAULT_GOALS, { kcal: g.kcal, p: g.p, c: g.c, f: g.f, water: g.water, src: 'app' }); } } catch (e) { /* ignore */ } return Object.assign({}, DEFAULT_GOALS); }
   const setGoals = (g) => kvSet('goals', g);
   function calcGoals({ kg, cm, age, sex, activity = 1.45, aim = 'aufbau', proteinPerKg = 2 }) {
     const bmr = 10 * kg + 6.25 * cm - 5 * age + (sex === 'w' ? -161 : 5); // Mifflin-St Jeor
