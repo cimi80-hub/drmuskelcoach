@@ -1137,11 +1137,11 @@ const MC=(function(){ const H='1o8nfmawtnm', TRIAL=14, D=864e5;
     let u=k==='master'?0:base+YEAR*D; if(k!=='master'&&months>=1&&months<=12){ const d=new Date(base); d.setMonth(d.getMonth()+months); u=d.getTime(); }
     try{ localStorage.setItem('mc_unlock',H); localStorage.setItem('mc_unlock_kind',k); if(u) localStorage.setItem('mc_unlock_until',String(u)); else localStorage.removeItem('mc_unlock_until'); localStorage.removeItem('mc_renew_pop'); localStorage.removeItem('mc_exp_seen'); }catch(e){}
     try{ document.cookie='mc_uu='+(u||'')+';max-age='+(u?315360000:0)+';path=/;SameSite=Lax'; }catch(e){} return u; };
-  const idbPut=v=>{ try{ const r=indexedDB.open('mc_meta',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>{ try{ r.result.transaction('kv','readwrite').objectStore('kv').put(v,'trial'); }catch(e){} }; }catch(e){} };
+  const idbPut=v=>{ try{ const r=indexedDB.open('mc_meta'); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>{ try{ r.result.transaction('kv','readwrite').objectStore('kv').put(v,'trial'); }catch(e){} }; }catch(e){} };
   o.persist=(v,idb)=>{ try{ localStorage.setItem('mc_trial',String(v)); }catch(e){} try{ document.cookie='mc_trial='+v+';max-age=315360000;path=/;SameSite=Lax'; }catch(e){} if(idb) idbPut(v); };
   o.persist(st,false);
   // Datenbank kann einen früheren Start kennen (z. B. wenn nur ein Teil gelöscht wurde)
-  try{ const r=indexedDB.open('mc_meta',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  try{ const r=indexedDB.open('mc_meta'); r.onupgradeneeded=()=>r.result.createObjectStore('kv');
     r.onsuccess=()=>{ try{ const q=r.result.transaction('kv').objectStore('kv').get('trial'); q.onsuccess=()=>{ const v=+q.result||0;
       if(!v||v>st){ idbPut(st); return; }
       if(v<st){ o.persist(v,false); const nl=Math.max(0,TRIAL-Math.floor((Date.now()-v)/D)); if(!unlocked&&(nl>0)!==(left>0)) location.reload(); } }; }catch(e){} }; }catch(e){}
@@ -4872,7 +4872,7 @@ try{ applyLook(curLookIdx(),false); }catch(e){ console.warn('Look',e); }
 ['touchstart','touchmove','scroll','wheel'].forEach(t=>addEventListener(t,()=>{ window.__mcTouch=performance.now(); },{passive:true,capture:true}));
 /* Vorschaubilder im Handy speichern (IndexedDB) – dann muss nicht bei jedem Start neu gezeichnet werden */
 const TH_DB={ key:()=> 'th|'+curLookIdx()+'|'+(typeof APP_VERSION!=='undefined'?APP_VERSION:''),
-  open(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open('mc_thumbs',1); r.onupgradeneeded=()=>r.result.createObjectStore('t'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); },
+  open(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open('mc_thumbs'); r.onupgradeneeded=()=>r.result.createObjectStore('t'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); },
   async load(){ try{ const db=await this.open(); return await new Promise(res=>{ const q=db.transaction('t').objectStore('t').get(this.key()); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }); }catch(e){ return null; } },
   async save(obj){ try{ const db=await this.open(); const tx=db.transaction('t','readwrite'), st=tx.objectStore('t'); st.clear(); st.put(obj,this.key()); }catch(e){} } };
 function swapThumbs(){ /* Bilder direkt austauschen statt die ganze Liste neu aufzubauen */
@@ -4897,7 +4897,7 @@ const fd1=v=>String(Math.round(v*10)/10).replace('.',',');
 const round25=v=>Math.round(v/2.5)*2.5;
 
 /* ---------- Fotos (IndexedDB) ---------- */
-function idb(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open('mc_photos',1);
+function idb(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open('mc_photos');
   r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);}catch(e){rej(e);} }); }
 async function photoAll(){ try{ const db=await idb(); return await new Promise(res=>{ const q=db.transaction('p').objectStore('p').getAll(); q.onsuccess=()=>res((q.result||[]).sort((a,b)=>a.date<b.date?-1:1)); q.onerror=()=>res([]); }); }catch(e){ return []; } }
 async function photoPut(o){ const db=await idb(); return new Promise(res=>{ const t=db.transaction('p','readwrite'); t.objectStore('p').put(o); t.oncomplete=()=>res(); t.onerror=()=>res(); }); }
@@ -5193,7 +5193,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-15l';
+const APP_VERSION='2026-12-15m';
 const RELEASE='2026-12-14';
 const CHANGES=[
   ['📸','Ernährung neu: Teller scannen','Foto vom Teller machen – die KI erkennt jedes Lebensmittel, schätzt die Gramm und rechnet die Kalorien aus. Dazu ein frisches, farbiges Design.'],
