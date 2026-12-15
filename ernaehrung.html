@@ -1790,11 +1790,30 @@ async function sendCoach(){
   if(!r){ // Fallback: als Mahlzeit interpretieren
     const p=F.parseMeal(txt); if(p.items.some(i=>i.food)) r=await F.answer('gegessen: '+txt);
   }
+  if(!r||r.kind==='unknown'){ const a=await foodAI(txt); if(a){ bubble(a,'co'); speak(a); return; } }
   if(!r){ bubble('Das habe ich nicht verstanden. Sag z. B. „200 g Skyr und eine Banane“ oder „Wie viel Eiweiß hat Thunfisch?“','co'); return; }
   bubble(r.text,'co'); speak(r.text);
   if(r.kind==='confirm') reviewCard(r.pending);
   if(r.kind==='saved'||r.kind==='water') renderDay();
 }
+/* KI-Ersatz (Gemini über den eigenen Server, gleiche Schlüssel wie der Trainings-Coach):
+   nur wenn die Offline-Datenbank keine Antwort hat – max. 25 KI-Fragen pro Tag und Nutzer. */
+const FOOD_AI_URL='https://muskel-coach-server.cimi80.workers.dev/ask', FOOD_AI_MAX=25; let foodHist=[];
+function foodAIUsed(){ try{ const o=JSON.parse(localStorage.getItem('dmc_food_ai')||'{}'); return o.d===new Date().toDateString()?(+o.n||0):0; }catch(e){ return 0; } }
+function foodAICount(){ try{ localStorage.setItem('dmc_food_ai',JSON.stringify({d:new Date().toDateString(),n:foodAIUsed()+1})); }catch(e){} }
+async function foodAICtx(){ const a=[]; try{ const g=await F.getGoals(), s=F.sumEntries(await F.getDay(F.today()));
+    a.push('heute gegessen '+Math.round(s.kcal||0)+' von '+Math.round(g.kcal||0)+' kcal, Eiweiß '+Math.round(s.p||0)+' von '+Math.round(g.p||0)+' g, Kohlenhydrate '+Math.round(s.c||0)+' g, Fett '+Math.round(s.f||0)+' g'); }catch(e){}
+  try{ const p=F.findProfile&&F.findProfile(); if(p){ if(+p.kg) a.push(p.kg+' kg'); if(p.aim) a.push('Ziel: '+p.aim); } }catch(e){} return a.join(', '); }
+async function foodAI(q){ const L=F.lang==='en';
+  if(navigator.onLine===false) return null;
+  if(foodAIUsed()>=FOOD_AI_MAX) return L?'You have used today\'s 25 AI questions. Tomorrow I can look things up online again – until then I answer from the offline database.':'Du hast heute schon 25 KI-Fragen gestellt. Morgen kann ich wieder online nachschauen – bis dahin antworte ich aus der Offline-Datenbank.';
+  const wait=bubble(L?'💭 Thinking …':'💭 Ich überlege …','co');
+  try{ const r=await fetch(FOOD_AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:q.slice(0,500),lang:L?'en':'de',mode:'food',hist:foodHist.slice(-6),ctx:await foodAICtx()}),signal:AbortSignal.timeout(30000)});
+    const j=await r.json().catch(()=>({})); wait.remove();
+    if(j.ok&&j.a){ foodAICount(); foodHist.push({r:'u',t:q},{r:'a',t:j.a}); return j.a; }
+    if(j.error==='limit_food'){ try{ localStorage.setItem('dmc_food_ai',JSON.stringify({d:new Date().toDateString(),n:FOOD_AI_MAX})); }catch(e){} return L?'Today\'s 25 AI questions are used up – tomorrow it works again.':'Die 25 KI-Fragen für heute sind aufgebraucht – morgen geht es wieder.'; }
+    return null;   // KI aus/aufgebraucht/Fehler → normale Offline-Antwort
+  }catch(e){ wait.remove(); return null; } }
 function reviewCard(p){
   const box=document.createElement('div'); box.className='card review';
   const draw=()=>{ let tk=0,tp=0;
