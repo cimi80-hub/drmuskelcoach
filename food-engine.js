@@ -132,6 +132,20 @@
       indexFood(f);
     }
   }
+  // Rezept-Datenbank (rezepte.json): ganze Gerichte, als Lebensmittel je 100 g suchbar
+  const recipes = [];
+  function loadRecipes(d) {
+    sources.rz = d.meta; recipes.length = 0; recCats = d.meta.cats || {};
+    for (const r of d.recipes || []) {
+      recipes.push(r);
+      const pg = r.portionG || 100; const f = { id: 'rz:' + r.id, n: r.de, en: r.en, src: 'rz', q: 'recipe', unit: 'g', cat: 'O', rz: r.id,
+        alias: 'rezept ' + (r.tags || []).join(' '), portion: { g: pg, label: '1 Portion' } };
+      ['kcal', 'p', 'c', 'f', 'sug', 'fib', 'salt'].forEach((k) => { f[k] = r.per[k] == null ? null : round(r.per[k] * 100 / pg, 1); });
+      f.kj = f.kcal == null ? null : Math.round(f.kcal * 4.184); f.sat = null;
+      indexFood(f);
+    }
+  }
+  let recCats = {};
   function loadEst(d) {
     sources.est = d.meta;
     for (const r of d.rows) indexFood(Object.assign({ src: 'est', q: 'est', unit: 'g' }, r));
@@ -216,6 +230,7 @@
       await cachedFetch('restaurants.json', loadRest, true);
       await cachedFetch('foods_turkish.json', loadTurkish, true);
       await cachedFetch('off-de.json', loadOFF, true);
+      await cachedFetch('rezepte.json', loadRecipes, true);
       (await tx(pubDB, 'offcache', 'readonly', (s) => s.getAll()) || []).forEach(indexFood);
       (await tx(perDB, 'custom', 'readonly', (s) => s.getAll()) || []).forEach(indexFood);
       usage = await kvGet('usage', {});
@@ -679,7 +694,7 @@
   const DEFAULT_GOALS = { kcal: 2200, p: 150, c: 230, f: 70, water: 2500 };
   // Bedarf aus dem Rechner „Mein Bedarf“ der Haupt-App (index.html schreibt mc_bedarf)
   function appBedarf() { try { const b = JSON.parse(localStorage.getItem('mc_bedarf') || 'null'); if (b && b.kcal > 800) return { kcal: b.kcal, p: b.p, c: b.c, f: b.f, water: b.water || DEFAULT_GOALS.water, src: 'app' }; } catch (e) { /* ignore */ } return null; }
-  async function getGoals() { const own = await kvGet('goals', null); if (own && own.src !== 'app') return Object.assign({}, DEFAULT_GOALS, own); const ab = appBedarf(); if (ab) return Object.assign({}, DEFAULT_GOALS, ab); try { const pr = findProfile(); if (pr && pr.from === 'mc_prof') { const g = calcGoals(pr); return Object.assign({}, DEFAULT_GOALS, { kcal: g.kcal, p: g.p, c: g.c, f: g.f, water: g.water, src: 'app' }); } } catch (e) { /* ignore */ } return Object.assign({}, DEFAULT_GOALS); }
+  async function getGoals() { const own = await kvGet('goals', null); const ab = appBedarf(); if (ab) return Object.assign({}, DEFAULT_GOALS, ab); try { const pr = findProfile(); if (pr && pr.from === 'mc_prof') { const g = calcGoals(pr); return Object.assign({}, DEFAULT_GOALS, { kcal: g.kcal, p: g.p, c: g.c, f: g.f, water: g.water, src: 'app' }); } } catch (e) { /* ignore */ } if (own && own.src !== 'app') return Object.assign({}, DEFAULT_GOALS, own); return Object.assign({}, DEFAULT_GOALS); }
   const setGoals = (g) => kvSet('goals', g);
   function calcGoals({ kg, cm, age, sex, activity = 1.45, aim = 'aufbau', proteinPerKg = 2 }) {
     const bmr = 10 * kg + 6.25 * cm - 5 * age + (sex === 'w' ? -161 : 5); // Mifflin-St Jeor
@@ -948,6 +963,7 @@
   const api = {
     VERSION, MEALS, MEAL_DE, MEAL_EN, base: './', lang: 'de', ready: false,
     init, search, getFood: (id) => byId.get(id), byEan: (c) => byEan.get(String(c)), count: () => foods.length,
+    recipes: () => recipes, recipeCats: () => recCats,
     countBy: () => foods.reduce((a, f) => { a[f.src] = (a[f.src] || 0) + 1; return a; }, {}),
     catName: (c) => catNames[c] || (c === 'TR' ? 'Türkische Küche' : c === 'FF' ? 'Restaurant & Fast Food' : c === 'O' ? 'Markenprodukte' : c === 'Z' ? 'Imbiss & Fast Food (Schätzwerte)' : c),
     sources, norm, nutrients, portionsFor, defaultPortion, parseMeal, answer, getPending: () => pending, clearPending: () => { pending = null; },
