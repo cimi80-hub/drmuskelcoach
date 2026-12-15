@@ -36,6 +36,30 @@ input,select,textarea{font:inherit;color:var(--txt);background:var(--card2);bord
 input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-offset:0}
 label{font-size:13px;color:var(--mut);display:block;margin:8px 0 4px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.rz-seg{display:flex;gap:22px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}.rz-seg::-webkit-scrollbar{display:none}
+.rz-seg button{background:none;border:0;padding:4px 0;font-size:19px;font-weight:600;color:var(--mut);white-space:nowrap;border-radius:0}
+.rz-seg button.on{color:var(--txt)}
+.rz-h{display:flex;align-items:baseline;margin:16px 2px 10px}.rz-h h3{flex:1;font-size:19px}.rz-h a{color:#60a5fa;font-size:15px;cursor:pointer}
+.rz-img{position:relative;border-radius:18px;overflow:hidden;background:var(--card2);aspect-ratio:1/1}
+.rz-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rz-img .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;text-shadow:0 6px 18px rgba(0,0,0,.35)}
+.rz-img .heart{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;border:0;padding:0}
+.rz-img .heart.on{color:var(--red2)}
+.rz-img .pill{position:absolute;right:10px;bottom:10px;background:rgba(15,15,18,.86);color:#fff;border-radius:99px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.rz-img .tag{position:absolute;left:10px;top:10px;background:#fde2cf;color:#3b2516;border-radius:10px;padding:3px 9px;font-size:12px;font-weight:600}
+.rz-hero .rz-img{aspect-ratio:4/3}.rz-hero .rz-img .ph{font-size:110px}.rz-hero .pill{font-size:15px;padding:7px 14px}
+.rz-hero .nm{display:flex;gap:10px;margin:10px 2px 4px;font-size:19px}.rz-hero .nm b{flex:1;font-weight:500}
+.rz-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none;margin:0 -14px;padding-left:14px;padding-right:14px}.rz-row::-webkit-scrollbar{display:none}
+.rz-card{flex:0 0 46%;scroll-snap-align:start;cursor:pointer}
+.rz-card .t{font-size:15px;margin:7px 2px 0;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rz-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rz-grid .rz-card{flex:none}
+.rz-det .rz-img{aspect-ratio:4/3;margin:-4px -4px 12px}.rz-det .rz-img .ph{font-size:100px}
+.rz-mac{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:10px 0}
+.rz-mac div{background:var(--card2);border-radius:12px;padding:8px 2px}.rz-mac b{display:block;font-size:17px}.rz-mac span{font-size:11px;color:var(--mut)}
+.rz-ing{display:flex;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.rz-ing span:first-child{width:76px;color:var(--mut);flex:none}
+.rz-step{display:flex;gap:10px;margin:10px 0;font-size:15px}.rz-step i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.rz-serv{display:flex;align-items:center;gap:10px}.rz-serv button{width:36px;height:36px;padding:0;border-radius:50%}
+.rz-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.rz-chips span{font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:3px 9px;color:var(--mut)}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;background:rgba(17,17,20,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;background:none;border:0;border-radius:0;color:var(--mut);padding:9px 0 8px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button .i{font-size:21px;line-height:1}
@@ -296,7 +320,7 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 <header>
   <a class="back" href="index.html" data-t="back">‹ Training</a>
   <div class="ttl"><b data-t="title">Ernährung</b><small>Dr. Muskel Coach</small></div>
-  <button class="sm ghost" id="ttsBtn" title="Sprachausgabe">🔊</button>
+  <button class="sm ghost" id="ttsBtn" title="Sprachausgabe">🔊</button><button class="sm ghost" id="setBtn" title="Einstellungen">⚙️</button>
 </header>
 
 <main>
@@ -355,36 +379,19 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
     </div>
   </section>
 
-  <!-- ZIELE -->
+  <!-- REZEPTE -->
+  <section class="view" id="v-rezepte">
+    <div class="rz-seg" id="rzSeg"><button data-s="alle" class="on" data-t="all">Alle</button><button data-s="suche" data-t="search">Suchen</button><button data-s="favs" data-t="favs">Favoriten</button><button data-s="eigene" data-t="mine">Eigene</button><button data-s="neu" id="rzNew">＋ Rezept</button></div>
+    <div id="rzBody"></div>
+  </section>
+
+  <!-- EINSTELLUNGEN (früher Ziele) -->
   <section class="view" id="v-ziele">
     <div class="card">
       <h2 style="margin-top:0" data-t="goals">Tagesziele</h2>
-      <div class="grid2">
-        <div><label>Kalorien (kcal)</label><input id="gK" type="number" inputmode="numeric"></div>
-        <div><label>Wasser (ml)</label><input id="gW" type="number" inputmode="numeric"></div>
-        <div><label>Eiweiß (g)</label><input id="gP" type="number" inputmode="numeric"></div>
-        <div><label>Kohlenhydrate (g)</label><input id="gC" type="number" inputmode="numeric"></div>
-        <div><label>Fett (g)</label><input id="gF" type="number" inputmode="numeric"></div>
-      </div>
-      <button class="pri" style="width:100%;margin-top:12px" id="gSave" data-t="save">Speichern</button>
-      <button class="sm ghost" style="width:100%;margin-top:6px" id="gReset">↺ Ziele aus „Mein Bedarf“ übernehmen</button>
-    </div>
-    <div class="card">
-      <h3 data-t="calc">Ziele berechnen</h3>
-      <div class="small mut" id="profNote" style="margin-top:4px"></div>
-      <div class="grid3">
-        <div><label>Gewicht kg</label><input id="pKg" type="number" inputmode="decimal"></div>
-        <div><label>Größe cm</label><input id="pCm" type="number" inputmode="numeric"></div>
-        <div><label>Alter</label><input id="pAge" type="number" inputmode="numeric"></div>
-      </div>
-      <div class="grid2">
-        <div><label>Geschlecht</label><select id="pSex"><option value="m">Mann</option><option value="w">Frau</option></select></div>
-        <div><label>Eiweiß g/kg</label><input id="pPk" type="number" step="0.1" value="2"></div>
-        <div><label>Aktivität</label><select id="pAct"><option value="1.3">wenig (Büro, kaum Schritte)</option><option value="1.45" selected>mittel (3× Training)</option><option value="1.6">hoch (Training + aktiver Job)</option><option value="1.75">sehr hoch</option></select></div>
-        <div><label>Ziel</label><select id="pAim"><option value="aufbau">Muskelaufbau (+300)</option><option value="halten">Halten</option><option value="abnehmen">Abnehmen (−450)</option></select></div>
-      </div>
-      <div class="row" style="margin-top:12px"><button id="pFind" class="sp">Profil übernehmen</button><button class="pri sp" id="pCalc">Berechnen</button></div>
-      <div class="small mut" id="pOut" style="margin-top:8px"></div>
+      <div class="small mut" id="profNote"></div>
+      <div class="rz-mac" id="goalShow"></div>
+      <a class="btn" href="index.html#bedarf" style="display:block;text-align:center;text-decoration:none;margin-top:6px" id="goalEdit">Profil / Mein Bedarf öffnen</a>
     </div>
     <div class="card">
       <h3>Sprache / Language</h3>
@@ -405,7 +412,7 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
   <button data-v="suche"><span class="i">🔍</span><span data-t="search">Suchen</span></button>
   <button data-v="coach" class="mic"><span class="i">🎙️</span><span>Coach</span></button>
   <button data-v="verlauf"><span class="i">📈</span><span data-t="history">Verlauf</span></button>
-  <button data-v="ziele"><span class="i">🎯</span><span data-t="goalsTab">Ziele</span></button>
+  <button data-v="rezepte"><span class="i">📖</span><span data-t="recipesTab">Rezepte</span></button>
 </nav>
 
 <div class="sheet-bg" id="sheetBg"></div>
@@ -435,8 +442,8 @@ let day = F.today(), filter = 'alle', tts = localStorage.getItem('dmc_food_tts')
 
 // ---------- Texte DE/EN ----------
 const T = {
- de:{back:'‹ Training',title:'Ernährung',eaten:'gegessen',goal:'Ziel',protein:'Eiweiß',carbs:'Kohlenhydrate',fat:'Fett',water:'Wasser',copyDay:'Ganzen Vortag kopieren',addTo:'Hinzufügen zu:',scan:'Barcode',online:'Online',own:'Eigenes',recipe:'Rezept',coachTitle:'Ernährungs-Coach',coachHint:'Sag oder schreib, was du gegessen hast – oder frag nach Nährwerten.',week:'Woche',month:'Monat',kcalChart:'Kalorien pro Tag',weight:'Gewichtsverlauf',save:'Speichern',goals:'Tagesziele',calc:'Ziele berechnen',data:'Daten & Quellen',today:'Heute',search:'Suchen',history:'Verlauf',goalsTab:'Ziele',left:'kcal übrig',over:'kcal zu viel',add:'+ Hinzufügen',yesterday:'Vom Vortag',all:'Alle',favs:'Favoriten',recent:'Zuletzt',frequent:'Häufig',mine:'Eigene'},
- en:{back:'‹ Training',title:'Nutrition',eaten:'eaten',goal:'goal',protein:'Protein',carbs:'Carbs',fat:'Fat',water:'Water',copyDay:'Copy previous day',addTo:'Add to:',scan:'Barcode',online:'Online',own:'Custom',recipe:'Recipe',coachTitle:'Nutrition coach',coachHint:'Say or type what you ate – or ask about nutrients (German works best).',week:'Week',month:'Month',kcalChart:'Calories per day',weight:'Body weight',save:'Save',goals:'Daily goals',calc:'Calculate goals',data:'Data & sources',today:'Today',search:'Search',history:'History',goalsTab:'Goals',left:'kcal left',over:'kcal over',add:'+ Add',yesterday:'From yesterday',all:'All',favs:'Favourites',recent:'Recent',frequent:'Frequent',mine:'Custom'}};
+ de:{back:'‹ Training',title:'Ernährung',eaten:'gegessen',goal:'Ziel',protein:'Eiweiß',carbs:'Kohlenhydrate',fat:'Fett',water:'Wasser',copyDay:'Ganzen Vortag kopieren',addTo:'Hinzufügen zu:',scan:'Barcode',online:'Online',own:'Eigenes',recipe:'Rezept',coachTitle:'Ernährungs-Coach',coachHint:'Sag oder schreib, was du gegessen hast – oder frag nach Nährwerten.',week:'Woche',month:'Monat',kcalChart:'Kalorien pro Tag',weight:'Gewichtsverlauf',save:'Speichern',goals:'Tagesziele',calc:'Ziele berechnen',data:'Daten & Quellen',today:'Heute',search:'Suchen',history:'Verlauf',goalsTab:'Ziele',recipesTab:'Rezepte',left:'kcal übrig',over:'kcal zu viel',add:'+ Hinzufügen',yesterday:'Vom Vortag',all:'Alle',favs:'Favoriten',recent:'Zuletzt',frequent:'Häufig',mine:'Eigene'},
+ en:{back:'‹ Training',title:'Nutrition',eaten:'eaten',goal:'goal',protein:'Protein',carbs:'Carbs',fat:'Fat',water:'Water',copyDay:'Copy previous day',addTo:'Add to:',scan:'Barcode',online:'Online',own:'Custom',recipe:'Recipe',coachTitle:'Nutrition coach',coachHint:'Say or type what you ate – or ask about nutrients (German works best).',week:'Week',month:'Month',kcalChart:'Calories per day',weight:'Body weight',save:'Save',goals:'Daily goals',calc:'Calculate goals',data:'Data & sources',today:'Today',search:'Search',history:'History',goalsTab:'Goals',recipesTab:'Recipes',left:'kcal left',over:'kcal over',add:'+ Add',yesterday:'From yesterday',all:'All',favs:'Favourites',recent:'Recent',frequent:'Frequent',mine:'Custom'}};
 const t = (k) => (T[F.lang]||T.de)[k] || T.de[k] || k;
 const mealName = (m) => (F.lang==='en'?F.MEAL_EN:F.MEAL_DE)[m];
 const fname = (f) => (F.lang==='en' && f.en) ? f.en : f.n;
@@ -447,7 +454,7 @@ function qBadge(f){ if(f.src==='usda') return '<span class="badge ref">USDA-Refe
 
 // ---------- Navigation ----------
 function show(v){ document.body.classList.toggle('v-heute',v==='heute'); document.body.classList.toggle('v-suche',v==='suche'); if(v==='suche'){ try{ sDayUpd(); renderResults(); }catch(e){} } $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v)); $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); window.scrollTo(0,0);
-  if(v==='heute') renderDay(); if(v==='suche') { renderResults(); } if(v==='verlauf') renderHistory(); if(v==='ziele') renderGoals(); }
+  if(v==='heute') renderDay(); if(v==='suche') { renderResults(); } if(v==='verlauf') renderHistory(); if(v==='ziele') renderGoals(); if(v==='rezepte') renderRz(); }
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 // ---------- Sheet ----------
@@ -673,6 +680,7 @@ function sourceText(f){
   if(f.src==='usda') return `Quelle: USDA FoodData Central${f.dataType?' ('+esc(f.dataType)+')':''} · FDC-ID ${esc(String(f.id).slice(4))}${f.updated?' · Stand '+esc(f.updated):''} · US-Referenzwert, gemeinfrei (CC0). Name auf Englisch; Salz aus Natrium berechnet (× 2,5).`;
   if(f.src==='chain') return `<b>Herstellerangabe</b> ${esc(f.brand)} · Stand ${esc(f.updated||'')}<br>Quelle: ${esc(f.source||'')}${isP(f)?'<br>Der Hersteller nennt kein Portionsgewicht – Werte gelten je Portion.':''}`;
   if(f.src==='tr') return `<b>Schätzwert (rezeptbasiert)</b>${f.region?' · Region: '+esc(f.region):''}${f.prep?' · '+(f.prep==='restoran'?'Restaurant-Variante':'hausgemacht'):''}<br>${esc(f.source||'')}${f.recipe?'<br>Standardrezept: '+esc(f.recipe):''}`;
+  if(f.src==='rz') return `<b>Rezept</b> von Dr. Muskel Coach – Nährwerte berechnet aus BLS-4.0-Zutaten.<br><a href="#rezepte" onclick="window.__rzOpen&&window.__rzOpen('${esc(f.rz)}');return false" style="color:#60a5fa">Rezept ansehen ›</a>`;
   if(f.src==='recipe') return `Eigenes Rezept: ${(f.ings||[]).map(i=>`${fmt(i[1])} g ${esc(i[2])}`).join(', ')}`;
   return 'Eigenes Lebensmittel (nur auf deinem Gerät gespeichert).';
 }
@@ -740,6 +748,96 @@ function recipeSheet(){
   $('#rSave').onclick=async()=>{const n=$('#rN').value.trim(); if(!n||!ings.length){toast('Name und mind. 1 Zutat');return;}
     const r=F.buildRecipe(n,ings,parseFloat($('#rS').value)||1); const saved=await F.saveCustom(r); toast('Rezept gespeichert'); foodSheet(saved); };
 }
+
+// ---------- REZEPTE (Fitatu-Stil) ----------
+const RZ={seg:'alle',q:'',favs:new Set((()=>{try{return JSON.parse(localStorage.getItem('dmc_rz_favs')||'[]')}catch(e){return []}})())};
+const rzL=()=>F.lang==='en';
+const rzName=(r)=>rzL()?r.en:r.de;
+const rzSaveFavs=()=>{try{localStorage.setItem('dmc_rz_favs',JSON.stringify([...RZ.favs]))}catch(e){}};
+const RZ_TAG={de:{'high-protein':'High Protein','low-carb':'Low Carb','vegetarisch':'Vegetarisch','vegan':'Vegan','meal-prep':'Meal Prep','schnell':'Schnell','glutenfrei':'Glutenfrei','türkisch':'Türkisch'},en:{'high-protein':'High protein','low-carb':'Low carb','vegetarisch':'Vegetarian','vegan':'Vegan','meal-prep':'Meal prep','schnell':'Quick','glutenfrei':'Gluten-free','türkisch':'Turkish'}};
+const rzTag=(t)=>(RZ_TAG[rzL()?'en':'de'][t]||t);
+function rzImg(r,{tag}={}){
+  return `<div class="rz-img" style="background:radial-gradient(circle at 30% 25%,${r.color}cc,${r.color}55 45%,#141418 100%)"><div class="ph">${r.emoji}</div>${r.imgOk?`<img src="${esc(r.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+   ${tag?`<span class="tag">${esc(tag)}</span>`:''}<button class="heart ${RZ.favs.has(r.id)?'on':''}" data-fav="${esc(r.id)}" aria-label="Favorit">${RZ.favs.has(r.id)?'♥':'♡'}</button>
+   <span class="pill">${fmt(r.per.kcal)} kcal &nbsp;🕒 ${r.min} min.</span></div>`;
+}
+const rzCard=(r,tag)=>`<div class="rz-card" data-rz="${esc(r.id)}">${rzImg(r,{tag})}<div class="t">${esc(rzName(r))}</div></div>`;
+function rzBind(root){
+  $$('[data-fav]',root).forEach(b=>b.onclick=(ev)=>{ev.stopPropagation(); const id=b.dataset.fav; RZ.favs.has(id)?RZ.favs.delete(id):RZ.favs.add(id); rzSaveFavs(); const on=RZ.favs.has(id); $$(`[data-fav="${id}"]`).forEach(x=>{x.classList.toggle('on',on);x.textContent=on?'♥':'♡';}); if(RZ.seg==='favs') renderRz(); });
+  $$('[data-rz]',root).forEach(c=>c.onclick=()=>rzDetail(c.dataset.rz));
+  $$('[data-more]',root).forEach(a=>a.onclick=()=>{RZ.seg='suche';RZ.q='';RZ.cat=a.dataset.more;rzSegUpd();renderRz();});
+}
+function rzSegUpd(){ $$('#rzSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===RZ.seg)); }
+async function rzRecommend(list){
+  // Empfehlung: passt zur Tageszeit und zu den noch offenen Kalorien
+  const h=new Date().getHours(); const cat=h<11?'fruehstueck':h<15?'mittag':h<18?'snack':'abend';
+  let left=600; try{ const g=await F.getGoals(); const t=F.sumEntries(await F.getDay(F.today())); left=Math.max(150,g.kcal-t.kcal); }catch(e){}
+  const pool=list.filter(r=>r.cat===cat||(cat==='abend'&&r.cat==='meal')||(cat==='mittag'&&r.cat==='meal')); const fit=pool.filter(r=>r.per.kcal<=left*0.9);
+  const arr=(fit.length?fit:pool.length?pool:list); const d=Math.floor(Date.now()/864e5); return arr[d%arr.length];
+}
+async function renderRz(){
+  const box=$('#rzBody'); const L=rzL(); const list=F.recipes(); const cats=F.recipeCats();
+  if(!list.length){ box.innerHTML=`<div class="card mut">${L?'Loading recipes …':'Rezepte werden geladen …'}</div>`; return; }
+  if(RZ.seg==='alle'){
+    const rec=await rzRecommend(list);
+    const rows=[['high-protein',L?'High protein':'High Protein',list.filter(r=>r.tags.includes('high-protein'))]].concat(Object.keys(cats).map(c=>[c,cats[c][L?'en':'de'],list.filter(r=>r.cat===c)]))
+      .concat([['vegetarisch',L?'Vegetarian':'Vegetarisch',list.filter(r=>r.tags.includes('vegetarisch'))],['türkisch',L?'Turkish & lean':'Türkisch & fit',list.filter(r=>r.tags.includes('türkisch'))]]).filter(x=>x[2].length);
+    box.innerHTML=`<div class="rz-h"><h3>${L?'Recommended recipe':'Empfohlenes Rezept'}</h3></div>
+      <div class="rz-hero" data-rz="${esc(rec.id)}">${rzImg(rec)}<div class="nm"><b>${esc(rzName(rec))}</b><span class="small mut">${fmt(rec.per.p)} g ${L?'protein':'Eiweiß'}</span></div></div>
+      ${rows.map(([k,ttl,arr])=>`<div class="rz-h"><h3>${esc(ttl)}</h3><a data-more="${esc(k)}">${L?'All':'Alle'}</a></div><div class="rz-row">${arr.map(r=>rzCard(r,k==='high-protein'?null:(r.tags.includes('high-protein')?'High Protein':null))).join('')}</div>`).join('')}
+      <div class="small mut" style="margin:18px 2px 6px">${L?'Nutrition per serving, calculated from the German food database BLS 4.0.':'Nährwerte pro Portion, berechnet aus dem Bundeslebensmittelschlüssel (BLS 4.0).'}</div>`;
+  } else if(RZ.seg==='suche'||RZ.seg==='favs'){
+    let arr=list;
+    if(RZ.seg==='favs') arr=list.filter(r=>RZ.favs.has(r.id));
+    else { const q=F.norm(RZ.q); const c=RZ.cat;
+      if(c) arr=arr.filter(r=>r.cat===c||r.tags.includes(c));
+      if(q) arr=arr.filter(r=>F.norm([r.de,r.en,r.tags.join(' '),r.ings.map(i=>i.de+' '+i.en).join(' ')].join(' ')).includes(q)); }
+    const head=RZ.seg==='suche'?`<input id="rzQ" placeholder="${L?'Search recipes or ingredients …':'Rezept oder Zutat suchen …'}" value="${esc(RZ.q)}" style="margin-bottom:10px">
+      <div class="rz-chips" id="rzCats" style="margin-bottom:12px">${[['',L?'All':'Alle']].concat(Object.keys(cats).map(c=>[c,cats[c][L?'en':'de']])).concat(['high-protein','low-carb','vegetarisch','vegan','schnell'].map(t=>[t,rzTag(t)])).map(([k,n])=>`<span data-c="${esc(k)}" style="cursor:pointer;${(RZ.cat||'')===k?'background:var(--red);color:#fff;border-color:var(--red)':''}">${esc(n)}</span>`).join('')}</div>`:'';
+    box.innerHTML=head+(arr.length?`<div class="rz-grid">${arr.map(r=>rzCard(r)).join('')}</div>`:`<div class="card mut">${RZ.seg==='favs'?(L?'Tap ♡ on a recipe to save it here.':'Tippe bei einem Rezept auf ♡, um es hier zu speichern.'):(L?'No recipe found.':'Kein Rezept gefunden.')}</div>`);
+    const qi=$('#rzQ'); if(qi){ qi.oninput=()=>{RZ.q=qi.value; const pos=qi.selectionStart; renderRz(); const n=$('#rzQ'); n.focus(); try{n.setSelectionRange(pos,pos);}catch(e){} }; }
+    $$('#rzCats [data-c]').forEach(s=>s.onclick=()=>{RZ.cat=s.dataset.c||null;renderRz();});
+  } else if(RZ.seg==='eigene'){
+    const own=F.listCustom().filter(f=>f.src==='recipe');
+    box.innerHTML=`<button class="pri" style="width:100%;margin-bottom:12px" id="rzOwnNew">＋ ${L?'Create own recipe':'Eigenes Rezept erstellen'}</button>`+(own.length?`<div class="card">${own.map(f=>`<div class="entry" data-fid="${esc(f.id)}"><div class="nm"><div>${esc(f.n)}</div><div class="small mut">${fmt(F.nutrients(f,f.portion.g).kcal)} kcal / ${L?'serving':'Portion'}</div></div><span class="mut">›</span></div>`).join('')}</div>`:`<div class="card mut">${L?'Your own recipes appear here.':'Hier erscheinen deine eigenen Rezepte.'}</div>`);
+    $('#rzOwnNew').onclick=()=>recipeSheet(); $$('[data-fid]',box).forEach(e=>e.onclick=()=>foodSheet(F.getFood(e.dataset.fid)));
+  }
+  rzBind(box);
+}
+$('#rzSeg').onclick=(e)=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.s==='neu'){ recipeSheet(); return; } RZ.seg=b.dataset.s; if(RZ.seg!=='suche') RZ.cat=null; rzSegUpd(); renderRz(); };
+function rzDetail(id){
+  const r=F.recipes().find(x=>x.id===id); if(!r) return; const L=rzL(); let serv=r.serv, eat=1;
+  const draw=()=>{
+    const k=serv/r.serv;
+    $('#rzIngs').innerHTML=r.ings.map(i=>`<div class="rz-ing"><span>${i.g?fmt(i.g*k)+' g':''}</span><span>${esc(L?i.en:i.de)}</span></div>`).join('');
+    $('#rzServ').textContent=serv; $('#rzEatN').textContent=fmt(eat,1).replace('.0','');
+    const n=r.per; $('#rzEatK').textContent=`${fmt(n.kcal*eat)} kcal · ${fmt(r.portionG*eat)} g`;
+  };
+  openSheet(`<div class="rz-det">${rzImg(r)}
+    <h2 style="margin:0 0 4px">${esc(rzName(r))}</h2>
+    <div class="rz-chips"><span>🕒 ${r.min} min</span><span>🍽️ ${r.serv} ${L?(r.serv>1?'servings':'serving'):(r.serv>1?'Portionen':'Portion')}</span>${r.tags.map(t=>`<span>${esc(rzTag(t))}</span>`).join('')}</div>
+    <div class="small mut" style="margin-top:8px">${L?'Per serving':'Pro Portion'} (${fmt(r.portionG)} g)</div>
+    <div class="rz-mac"><div><b>${fmt(r.per.kcal)}</b><span>kcal</span></div><div><b style="color:var(--p)">${fmt(r.per.p)}</b><span>${L?'Protein':'Eiweiß'} g</span></div><div><b style="color:var(--c)">${fmt(r.per.c)}</b><span>${L?'Carbs':'KH'} g</span></div><div><b style="color:var(--f)">${fmt(r.per.f)}</b><span>${L?'Fat':'Fett'} g</span></div></div>
+    <div class="row" style="margin-top:14px"><h3 class="sp">${L?'Ingredients':'Zutaten'}</h3><div class="rz-serv"><button id="rzSm">−</button><b id="rzServ"></b><button id="rzSp">＋</button></div></div>
+    <div id="rzIngs" style="margin-top:8px"></div>
+    <h3 style="margin-top:16px">${L?'Preparation':'Zubereitung'}</h3>
+    ${(r.steps[L?'en':'de']||[]).map((s,i)=>`<div class="rz-step"><i>${i+1}</i><div>${esc(s)}</div></div>`).join('')}
+    <div class="card" style="margin-top:14px;background:var(--card2)">
+      <div class="row"><b class="sp">${L?'I eat':'Ich esse'}</b><div class="rz-serv"><button id="rzEm">−</button><b id="rzEatN"></b><button id="rzEp">＋</button></div></div>
+      <div class="small mut" id="rzEatK" style="margin:4px 0 8px"></div>
+      <div class="grid2"><select id="rzMeal">${F.MEALS.map(m=>`<option value="${m}" ${m===$('#addMeal').value?'selected':''}>${mealName(m)}</option>`).join('')}</select><button class="pri" id="rzAdd">✓ ${L?'Add to diary':'Eintragen'}</button></div>
+    </div>
+    <button class="sm ghost" style="width:100%;margin-top:6px" id="rzFavB">${RZ.favs.has(r.id)?'♥':'♡'} ${L?'Favourite':'Favorit'}</button>
+  </div>`);
+  draw(); rzBind($('#sheetBody'));
+  $('#rzSm').onclick=()=>{serv=Math.max(1,serv-1);draw();}; $('#rzSp').onclick=()=>{serv=Math.min(20,serv+1);draw();};
+  $('#rzEm').onclick=()=>{eat=Math.max(.5,eat-.5);draw();}; $('#rzEp').onclick=()=>{eat=Math.min(6,eat+.5);draw();};
+  $('#rzFavB').onclick=()=>{ RZ.favs.has(r.id)?RZ.favs.delete(r.id):RZ.favs.add(r.id); rzSaveFavs(); $('#rzFavB').textContent=`${RZ.favs.has(r.id)?'♥':'♡'} ${L?'Favourite':'Favorit'}`; };
+  $('#rzAdd').onclick=async()=>{ const f=F.getFood('rz:'+r.id); if(!f){toast('Fehler');return;}
+    await F.addEntry({food:f,grams:r.portionG*eat,meal:$('#rzMeal').value,date:day,label:'📖'}); closeSheet();
+    toast(`✓ ${rzName(r)} · ${fmt(r.per.kcal*eat)} kcal`); };
+}
+window.__rzOpen=(id)=>{ closeSheet(); setTimeout(()=>rzDetail(id),250); };
 
 // ---------- FOTO-SCAN (KI auf dem Gerät) ----------
 const FS_COL=['#e11d2e','#ffb020','#22c55e','#3b82f6','#a855f7','#14b8a6'];
@@ -1913,20 +2011,14 @@ $('#wAdd').onclick=async()=>{const v=parseFloat(String($('#wKg').value).replace(
 
 // ---------- ZIELE ----------
 async function renderGoals(){
-  const g=await F.getGoals(); $('#profNote').textContent=g.src==='app'?'Ziele kommen aus „Mein Bedarf“ im Dr. Muskel Coach. Eigene Werte speichern überschreibt sie.':''; $('#gK').value=g.kcal; $('#gP').value=g.p; $('#gC').value=g.c; $('#gF').value=g.f; $('#gW').value=g.water;
-  const ws=await F.getWeights(); if(ws.length&&!$('#pKg').value) $('#pKg').value=ws.at(-1).kg;
-  const pr=await F.kvGet('profile',null); if(pr){ $('#pKg').value=$('#pKg').value||pr.kg; $('#pCm').value=pr.cm; $('#pAge').value=pr.age; $('#pSex').value=pr.sex; $('#pAct').value=pr.activity; $('#pAim').value=pr.aim; $('#pPk').value=pr.proteinPerKg; }
-  const c=F.countBy(); $('#dbInfo').innerHTML=`Offline verfügbar: <b>${fmt(F.count())}</b> Lebensmittel<br>· BLS 4.0 (Referenzwerte): ${fmt(c.bls||0)}<br>· Restaurant- & Fastfood-Ketten (Herstellerangaben): ${fmt(c.chain||0)}<br>· Türkische Gerichte (Rezept-Schätzungen): ${fmt(c.tr||0)}<br>· Imbiss-Schätzwerte: ${fmt(c.est||0)}<br>· Markenprodukte (Open Food Facts): ${fmt(c.off||0)}<br>· Eigene Lebensmittel/Rezepte: ${fmt((c.user||0)+(c.recipe||0))}`;
+  const g=await F.getGoals(); const L=F.lang==='en';
+  $('#profNote').textContent=g.src==='app'?(L?'Your daily goals come automatically from your profile (“My needs”).':'Deine Tagesziele kommen automatisch aus deinem Profil („Mein Bedarf“).'):(L?'No profile yet – fill in “My needs” in the training app and your goals update automatically.':'Noch kein Profil – fülle „Mein Bedarf“ in der Trainings-App aus, dann passen sich die Ziele automatisch an.');
+  $('#goalShow').innerHTML=[['kcal',g.kcal,'kcal'],[L?'Protein':'Eiweiß',g.p,'g'],[L?'Carbs':'KH',g.c,'g'],[L?'Fat':'Fett',g.f,'g']].map(x=>`<div><b>${fmt(x[1])}</b><span>${x[2]} ${x[0]==='kcal'?'':esc(x[0])}</span></div>`).join('');
+  $('#goalEdit').textContent=L?'Open profile / My needs':'Profil / Mein Bedarf öffnen';
+  const c=F.countBy(); $('#dbInfo').innerHTML=`Offline verfügbar: <b>${fmt(F.count())}</b> Lebensmittel<br>· BLS 4.0 (Referenzwerte): ${fmt(c.bls||0)}<br>· Restaurant- & Fastfood-Ketten (Herstellerangaben): ${fmt(c.chain||0)}<br>· Türkische Gerichte (Rezept-Schätzungen): ${fmt(c.tr||0)}<br>· Imbiss-Schätzwerte: ${fmt(c.est||0)}<br>· Kochrezepte (Rezepte-Tab): ${fmt(c.rz||0)}<br>· Markenprodukte (Open Food Facts): ${fmt(c.off||0)}<br>· Eigene Lebensmittel/Rezepte: ${fmt((c.user||0)+(c.recipe||0))}`;
   $('#lic').innerHTML=`<b>Quellen & Lizenzen</b><br>Bundeslebensmittelschlüssel (BLS) 4.0 © Max Rubner-Institut 2025 – frei nutzbar, auch für Apps.<br>Markenprodukte: Open Food Facts, Open Database License (ODbL) – © Open Food Facts contributors, openfoodfacts.org.<br>Online-Suche: Open Food Facts (ODbL, © Open Food Facts contributors, live über unseren Server) und USDA FoodData Central (gemeinfrei, CC0) – nur bei englischen Suchbegriffen.<br>Türkische Küche: rezeptbasierte Schätzungen aus BLS-Zutaten (kein TürKomp).<br>Restaurantketten: offizielle Nährwertangaben von KFC Deutschland (10/2026), Subway Deutschland (03/2026) und McDonald's Deutschland (10/2026). Marken gehören den jeweiligen Inhabern.<br>Schätzwerte (≈) wurden aus BLS-Zutaten berechnet und sind als solche markiert.<br>Deine Einträge bleiben nur auf diesem Gerät.<br>Engine v${F.VERSION}`;
-  $('#lang').value=F.lang;
 }
-$('#gSave').onclick=async()=>{const n=(id)=>Math.round(parseFloat($('#'+id).value)||0); await F.setGoals({kcal:n('gK'),p:n('gP'),c:n('gC'),f:n('gF'),water:n('gW')}); toast('Ziele gespeichert');};
-$('#gReset').onclick=async()=>{await F.setGoals({src:'app'});renderGoals();toast(F.appBedarf()?'Ziele aus „Mein Bedarf“ übernommen':'Noch kein Profil unter „Mein Bedarf“ ausgefüllt');};
-$('#pFind').onclick=()=>{const p=F.findProfile(); if(p&&p.aim) $('#pAim').value=p.aim; if(!p){$('#profNote').textContent='Kein Profil im Dr. Muskel Coach gefunden – bitte Werte eintragen.';return;} $('#pKg').value=p.kg;$('#pCm').value=p.cm;$('#pAge').value=p.age;$('#pSex').value=p.sex;$('#profNote').textContent='Profilwerte übernommen ✓';};
-$('#pCalc').onclick=async()=>{const pr={kg:parseFloat($('#pKg').value),cm:parseFloat($('#pCm').value),age:parseFloat($('#pAge').value)||30,sex:$('#pSex').value,activity:parseFloat($('#pAct').value),aim:$('#pAim').value,proteinPerKg:parseFloat($('#pPk').value)||2};
-  if(!(pr.kg>30&&pr.cm>120)){toast('Gewicht und Größe eintragen');return;} await F.kvSet('profile',pr); const g=F.calcGoals(pr);
-  $('#gK').value=g.kcal;$('#gP').value=g.p;$('#gC').value=g.c;$('#gF').value=g.f;$('#gW').value=g.water;
-  $('#pOut').textContent=`Grundumsatz ≈ ${fmt(g.bmr)} kcal · Gesamtumsatz ≈ ${fmt(g.tdee)} kcal (Mifflin-St Jeor). Werte oben eingetragen – zum Übernehmen „Speichern“ tippen.`;};
+$('#setBtn').onclick=()=>show('ziele');
 $('#lang').onchange=async(e)=>{await F.setLang(e.target.value);applyLang();$('#addMeal').innerHTML=F.MEALS.map(m=>`<option value="${m}">${mealName(m)}</option>`).join('');renderFilters();renderGoals();};
 $('#exp').onclick=async()=>{const d=await F.exportData(); const b=new Blob([JSON.stringify(d)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`dr-muskel-coach-ernaehrung-${F.today()}.json`; a.click();};
 $('#imp').onclick=()=>$('#impFile').click();
@@ -1935,7 +2027,7 @@ $('#impFile').onchange=async(e)=>{try{const d=JSON.parse(await e.target.files[0]
 // ---------- Start ----------
 F.init({base:'./'}).then(()=>{
   $('#loader').remove(); applyLang(); renderFilters(); $('#addMeal').value=F.parseMeal('').meal;
-  const h=location.hash.replace('#',''); show(['heute','suche','coach','verlauf','ziele'].includes(h)?h:'heute');
+  const h=location.hash.replace('#',''); show(['heute','suche','coach','verlauf','ziele','rezepte'].includes(h)?h:'heute');
   if(F.lang==='en') $('#addMeal').innerHTML=F.MEALS.map(m=>`<option value="${m}">${mealName(m)}</option>`).join('');
 }).catch(e=>{ $('#loader').innerHTML='Datenbank konnte nicht geladen werden.<br><small>'+esc(e.message)+'</small><br><br>Liegt <b>lebensmittel-bls.json</b> im selben Ordner wie diese Seite?'; });
 if(window.speechSynthesis) speechSynthesis.onvoiceschanged=()=>{};
