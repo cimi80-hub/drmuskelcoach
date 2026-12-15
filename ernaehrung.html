@@ -197,6 +197,13 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .mbar span{display:block;font-size:13px;white-space:nowrap}.mbar span b{font-size:15px}.mbar small{color:var(--mut);font-size:12px;white-space:nowrap}
 body:not(.v-heute) .mbar{display:none}
 body.v-heute .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
+
+.ais{padding:2px 2px 6px}.aih{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.aih b{font-size:19px}.aix{background:none;border:0;font-size:22px;color:var(--txt);padding:4px 8px}
+.aio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.aio button{background:none;border:0;display:flex;align-items:center;gap:10px;padding:4px;color:var(--txt)}
+.aio i{width:58px;height:58px;border-radius:50%;padding:3px;background:conic-gradient(from 200deg,#d4ff3a,#22d3a5,#4f8cff,#b46bff,#ff5fc2,#ffb020,#d4ff3a);flex:none;display:block}
+.aio i span{width:100%;height:100%;border-radius:50%;background:#0b0d10;display:flex;align-items:center;justify-content:center;font-size:24px;font-style:normal}
+.aio b{font-size:16px;font-weight:600}
+.aim{text-align:center;color:var(--mut);font-size:13px;margin:18px 0 4px}
 </style>
 </head>
 <body>
@@ -368,6 +375,19 @@ $('#sheetBg').onclick=closeSheet;
 function dayLabel(d){ if(d===F.today()) return t('today'); if(d===F.addDays(F.today(),-1)) return F.lang==='en'?'Yesterday':'Gestern'; const [y,m,dd]=d.split('-'); return new Date(y,m-1,dd).toLocaleDateString(F.lang==='en'?'en-GB':'de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}); }
 $('#dPrev').onclick=()=>{day=F.addDays(day,-1);renderDay();};
 $('#dNext').onclick=()=>{day=F.addDays(day,1);renderDay();};
+let mealHint=null;
+function aiSheet(m){ $('#addMeal').value=m;
+  openSheet(`<div class="ais"><div class="aih"><b>${F.lang==='en'?'Add a meal with AI:':'Mahlzeit mit KI hinzufügen:'}</b><button class="aix" id="aiX" aria-label="Schließen">✕</button></div>
+    <div class="aio"><button id="aiVoice"><i><span>🎙️</span></i><b>${F.lang==='en'?'Voice':'Stimme'}</b></button><button id="aiPhoto"><i><span>📷</span></i><b>Foto</b></button><button id="aiText"><i><span>📝</span></i><b>Text</b></button></div>
+    <p class="aim">${mealName(m)} · ${F.lang==='en'?'the AI recognises food and amounts':'die KI erkennt Lebensmittel und Mengen'}</p></div>`);
+  $('#aiX').onclick=closeSheet;
+  $('#aiPhoto').onclick=()=>mealPhotoStart();
+  $('#aiVoice').onclick=()=>{ closeSheet(); mealHint=m; show('coach'); setTimeout(()=>$('#micBtn').click(),250); };
+  $('#aiText').onclick=()=>{ openSheet(`<h2>📝 ${mealName(m)}</h2><p class="small mut">${F.lang==='en'?'Type what you ate – with amounts if you know them.':'Schreib, was du gegessen hast – gern mit Mengen.'}</p>
+      <textarea id="aiTxt" rows="3" placeholder="z. B. 2 Brötchen mit Butter und Käse, 1 Kaffee mit Milch"></textarea><button class="pri mp-big" id="aiGo">✦ ${F.lang==='en'?'Recognise':'Erkennen'}</button>`);
+    setTimeout(()=>$('#aiTxt').focus(),150);
+    $('#aiGo').onclick=()=>{ const v=$('#aiTxt').value.trim(); if(!v) return; closeSheet(); mealHint=m; show('coach'); $('#cIn').value=v; sendCoach(); }; };
+}
 const MEAL_TIME={fruehstueck:'08:00',mittag:'13:00',snack:'16:00',abend:'19:00'};
 function mealMenu(m){ openSheet(`<h2>${mealName(m)}</h2>
   <button class="mp-sec" id="mmCopy">⧉ ${F.lang==='en'?'Copy from yesterday':'Vom Vortag kopieren'}</button>
@@ -406,7 +426,7 @@ async function renderDay(){
     box.appendChild(div);
   }
   $$('[data-add]',box).forEach(b=>b.onclick=()=>{$('#addMeal').value=b.dataset.add;show('suche');setTimeout(()=>$('#q').focus(),50);});
-  $$('[data-ai]',box).forEach(b=>b.onclick=()=>{ $('#addMeal').value=b.dataset.ai; mealPhotoStart(); });
+  $$('[data-ai]',box).forEach(b=>b.onclick=()=>aiSheet(b.dataset.ai));
   $$('[data-menu]',box).forEach(b=>b.onclick=()=>mealMenu(b.dataset.menu));
   $$('[data-copy]',box).forEach(b=>b.onclick=async()=>{const n=await F.copyDay(F.addDays(day,-1),day,b.dataset.copy);toast(n?`${n} Einträge kopiert`:'Gestern war hier nichts eingetragen');renderDay();});
   $$('.entry',box).forEach(el=>el.onclick=()=>editEntry(list.find(e=>e.id===el.dataset.id)));
@@ -1552,7 +1572,8 @@ $('#cSend').onclick=sendCoach;
 $('#cIn').onkeydown=(e)=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendCoach();}};
 function bubble(txt,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=txt;$('#chat').prepend(d);return d;}
 async function sendCoach(){
-  const txt=$('#cIn').value.trim(); if(!txt) return; $('#cIn').value='';
+  let txt=$('#cIn').value.trim(); if(!txt) return; $('#cIn').value='';
+  if(mealHint){ if(!/fr(ü|ue)hst|mittag|abend|snack|breakfast|lunch|dinner/i.test(txt)) txt=mealName(mealHint)+': '+txt; mealHint=null; }
   bubble(txt,'me');
   let r=await F.answer(txt);
   if(!r){ // Fallback: als Mahlzeit interpretieren
