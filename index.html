@@ -4319,8 +4319,15 @@ function renderSummaryOld(){
 function openProfile(){ setView('prof'); }
 function closeProfile(){ renderSummary(); setView('home'); }
 function gymUrl(){ const g=(prof.gym||'').trim(); return g?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(g):''; }
-function openGym(){ const u=gymUrl(); if(u) window.open(u,'_blank','noopener'); else { setView('prof'); setTimeout(()=>{ const f=$('f_gym'); if(f){ f.scrollIntoView({behavior:'smooth',block:'center'}); f.focus(); } },150); } }
-function renderGymRow(){ const r=$('gymRow'); if(!r) return; r.innerHTML=(prof.gym||'').trim()?`<button type="button" class="gymbtn" onclick="openGym()">📍 ${LX('Auslastung in Google Maps ansehen','View busy times in Google Maps')}</button><small>${LX('Google Maps zeigt dort „Stoßzeiten“ und oft live, wie voll es gerade ist.','Google Maps shows “Popular times” there and often live how busy it is right now.')}</small>`:`<small>${LX('Trag dein Fitnessstudio mit Ort ein – dann siehst du mit einem Tipp, wie voll es gerade ist.','Enter your gym with its location – then one tap shows how busy it is right now.')}</small>`; }
+/* Studio-Auslastung: direkt in der Google-Maps-App öffnen (iPhone: comgooglemaps://, Android: App-Link); ohne App → Web */
+function openGym(){ const u=gymUrl(); if(u){ const g=(prof.gym||'').trim(), q=encodeURIComponent(g), ua=navigator.userAgent;
+    const ios=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), android=/Android/i.test(ua);
+    if(ios||android){ let left=false; const vis=()=>{ if(document.visibilityState==='hidden') left=true; }; document.addEventListener('visibilitychange',vis);
+      if(ios) location.href='comgooglemaps://?q='+q; else location.href='intent://maps.google.com/maps?q='+q+'#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url='+encodeURIComponent(u)+';end';
+      setTimeout(()=>{ document.removeEventListener('visibilitychange',vis); if(!left&&document.visibilityState==='visible'){ toast2(LX('Google-Maps-App nicht gefunden – öffne die Webseite.','Google Maps app not found – opening the website.')); window.open(u,'_blank','noopener'); } },1600);
+      return; }
+    window.open(u,'_blank','noopener'); } else { setView('prof'); setTimeout(()=>{ const f=$('f_gym'); if(f){ f.scrollIntoView({behavior:'smooth',block:'center'}); f.focus(); } },150); } }
+function renderGymRow(){ const r=$('gymRow'); if(!r) return; r.innerHTML=(prof.gym||'').trim()?`<button type="button" class="gymbtn" onclick="openGym()">📍 ${LX('Auslastung in Google Maps ansehen','View busy times in Google Maps')}</button><small>${LX('Öffnet die Google-Maps-App direkt bei deinem Studio – dort siehst du „Stoßzeiten“ und oft live, wie voll es gerade ist. Wischen bringt dich zurück.','Opens the Google Maps app right at your gym – it shows “Popular times” and often live how busy it is. Swipe to come back.')}</small>`:`<small>${LX('Trag dein Fitnessstudio mit Ort ein – dann siehst du mit einem Tipp, wie voll es gerade ist.','Enter your gym with its location – then one tap shows how busy it is right now.')}</small>`; }
 function renderGymCard(){ const b=$('gymCard'); if(!b) return; const g=(prof.gym||'').trim();
   b.title=g?LX('Auslastung ansehen: ','View busy times: ')+g:LX('Studio auswählen','Choose gym');
   b.querySelector('b').textContent=LX('Wie voll ist dein Studio?','How busy is your gym?');
@@ -5220,7 +5227,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-15u';
+const APP_VERSION='2026-12-15v';
 const RELEASE='2026-12-14';
 const CHANGES=[
   ['📸','Ernährung neu: Teller scannen','Foto vom Teller machen – die KI erkennt jedes Lebensmittel, schätzt die Gramm und rechnet die Kalorien aus. Dazu ein frisches, farbiges Design.'],
