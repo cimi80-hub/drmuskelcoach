@@ -2594,6 +2594,7 @@ function coachF(){ try{ const c=localStorage.getItem('mc_coach'); if(c) return c
 const wVid=id=>coachF()&&VIDS_W.has(id);
 const vSrc=id=>(wVid(id)?'videos/w/':'videos/')+id+'.mp4';
 const vPost=id=>(wVid(id)?'videos/w/':'videos/')+id+'.jpg';
+const vErr=` onerror="if(this.src.indexOf('/videos/w/')>-1){this.poster=this.poster.replace('/videos/w/','/videos/');this.src=this.src.replace('/videos/w/','/videos/');}"`;
 const vThumb=id=>wVid(id)?'videos/w/t/'+id+'.webp':'videos/'+id+'.jpg';
 function setCoach(c){ try{ localStorage.setItem('mc_coach',c); }catch(e){} coachRefresh(); }
 function coachRefresh(){ for(const f of [()=>renderChips(),()=>renderGrid(),()=>heroVid(),()=>renderSettings(),()=>renderPlan()]){ try{ f(); }catch(e){} } }
@@ -2604,7 +2605,7 @@ function setVidMode(on){ const st=document.querySelector('#detail .stage'), v=st
   if(on){ v.play().catch(()=>{}); } else v.pause(); const b=$('vidTog'); if(b) b.textContent=on?'🧍 3D':'▶ Video'; }
 function vidMode(e){ const o=VIDS[e.id], st=document.querySelector('#detail .stage'); if(!o||!st) return;
   const w=document.createElement('div'); w.className='exvidw';
-  w.innerHTML=`<video class="exvid" src="${vSrc(e.id)}" poster="${vPost(e.id)}" autoplay muted loop playsinline preload="metadata"></video>${o.ki?`<span class="vidki">${LANG==='en'?'AI-generated video':'KI-generiertes Video'}</span>`:''}`;
+  w.innerHTML=`<video class="exvid" src="${vSrc(e.id)}" poster="${vPost(e.id)}"${vErr} autoplay muted loop playsinline preload="metadata"></video>${o.ki?`<span class="vidki">${LANG==='en'?'AI-generated video':'KI-generiertes Video'}</span>`:''}`;
   st.insertBefore(w,st.firstChild);
   const b=document.createElement('button'); b.type='button'; b.className='viewtog vidtog'; b.id='vidTog'; b.onclick=()=>setVidMode(!$('detail').classList.contains('vidon')); st.appendChild(b);
   let pref='1'; try{ pref=localStorage.getItem('mc_vidmode')||'1'; }catch(err){} setVidMode(pref!=='0'); }
@@ -3281,7 +3282,7 @@ function renderLive(){
     ${LIVE.test?'<div class="lvtest">👀 <b>Testlauf</b> – schau dir alles in Ruhe an, es wird nichts gespeichert.</div>':''}
     <div class="lvchips" id="lvChips">${LIVE.items.map((x,i)=>{const f=x.sets.every(s=>s.done); return `<button data-i="${i}" class="${i===LIVE.idx?'on':''} ${f?'fin':''} ${x.skip&&!f?'skip':''}">${f?'✓':x.skip?'–':i+1}</button>`}).join('')}</div>
     <div class="lvcard">
-      <div class="lvfig${hasVid(ex.id)?' lvvid':''}" id="lvFig">${hasVid(ex.id)?`<video src="${vSrc(ex.id)}" poster="${vPost(ex.id)}" autoplay muted loop playsinline preload="metadata"></video>`:figure(ex,.5)}</div>
+      <div class="lvfig${hasVid(ex.id)?' lvvid':''}" id="lvFig">${hasVid(ex.id)?`<video src="${vSrc(ex.id)}" poster="${vPost(ex.id)}"${vErr} autoplay muted loop playsinline preload="metadata"></video>`:figure(ex,.5)}</div>
       <div class="lvname"><small>Übung ${LIVE.idx+1} von ${LIVE.items.length}${it.ss&&LIVE.items[LIVE.idx+1]?` · <b class="sstag">🔗 Supersatz A</b> → ${esc((exById(LIVE.items[LIVE.idx+1].id)||{}).name||'')}`:(LIVE.idx>0&&LIVE.items[LIVE.idx-1].ss?` · <b class="sstag">🔗 Supersatz B</b>`:'')}</small><h3>${esc(ex.name)}</h3>
         <span class="tag p">🔥 ${esc(ex.prim)}</span> <button class="lvinfo" data-open="${ex.id}">ⓘ Anleitung</button></div>
       ${!walk&&optOn('avg')&&avgLine(it.id)?`<div class="lvlast lvavg">📊 ${avgLine(it.id)}</div>`:''}
@@ -4244,7 +4245,7 @@ function heroKey(){ return 'h|'+(typeof curLookIdx==='function'?curLookIdx():0)+
 function heroShow(u){ const el=$('heroFig'); if(!el||!u) return; el.classList.add('h3d'); el.innerHTML=`<img src="${u}" alt="">`; }
 const HERO_VIDS=['kh-curls','lh-curls','hammer-curls','schulterdruecken-kh','seitheben'];
 function heroVid(){ const el=$('heroFig'); if(!el) return false; const d=new Date(), id=HERO_VIDS[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%HERO_VIDS.length];
-  if(!hasVid(id)) return false; el.classList.add('h3d','hvid'); el.innerHTML=`<video src="${vSrc(id)}" poster="${vPost(id)}" autoplay muted loop playsinline preload="metadata"></video>`; return true; }
+  if(!hasVid(id)) return false; el.classList.add('h3d','hvid'); el.innerHTML=`<video src="${vSrc(id)}" poster="${vPost(id)}"${vErr} autoplay muted loop playsinline preload="metadata"></video>`; return true; }
 function hero3D(){ if(heroVid()) return; try{ const c=JSON.parse(localStorage.getItem('mc_hero')||'null'); if(c&&c.k===heroKey()){ heroShow(c.u); return; } }catch(e){}
   if(typeof G3==='undefined'||hero3D.busy) return; hero3D.busy=true;
   setTimeout(()=>{ try{ if(G3.busy&&G3.busy()){ hero3D.busy=false; setTimeout(hero3D,1500); return; } delete G3.TH['_hero']; G3.thumbs([HERO3],()=>{ hero3D.busy=false; const u=G3.TH['_hero']; if(!u) return; heroShow(u); try{ localStorage.setItem('mc_hero',JSON.stringify({k:heroKey(),u})); }catch(e){} }); }catch(e){ hero3D.busy=false; } },400); }
@@ -5191,7 +5192,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-15h';
+const APP_VERSION='2026-12-15i';
 const RELEASE='2026-12-14';
 const CHANGES=[
   ['👩','Jetzt auch mit Trainerin','Alle Übungen gibt es jetzt auch als Video mit einer Athletin. Frauen sehen sie automatisch, Männer den Athleten – wechseln kannst du jederzeit unter Profil › Mehr › Dein Coach.'],
