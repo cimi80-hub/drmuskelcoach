@@ -204,6 +204,11 @@ body.v-heute .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 .aio i span{width:100%;height:100%;border-radius:50%;background:#0b0d10;display:flex;align-items:center;justify-content:center;font-size:24px;font-style:normal}
 .aio b{font-size:16px;font-weight:600}
 .aim{text-align:center;color:var(--mut);font-size:13px;margin:18px 0 4px}
+
+.mmg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:4px}
+.mmi{display:flex;align-items:center;gap:12px;background:none;border:0;padding:14px 6px;font-size:17px;color:var(--txt);text-align:left;border-radius:14px}
+.mmi span{width:40px;height:40px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.mmi:disabled{opacity:.35}.mmi:active{background:var(--card2)}
 </style>
 </head>
 <body>
@@ -389,15 +394,36 @@ function aiSheet(m){ $('#addMeal').value=m;
     $('#aiGo').onclick=()=>{ const v=$('#aiTxt').value.trim(); if(!v) return; closeSheet(); mealHint=m; show('coach'); $('#cIn').value=v; sendCoach(); }; };
 }
 const MEAL_TIME={fruehstueck:'08:00',mittag:'13:00',snack:'16:00',abend:'19:00'};
-function mealMenu(m){ openSheet(`<h2>${mealName(m)}</h2>
-  <button class="mp-sec" id="mmCopy">⧉ ${F.lang==='en'?'Copy from yesterday':'Vom Vortag kopieren'}</button>
-  <button class="mp-sec" id="mmCode">▦ Barcode scannen</button>
-  <button class="mp-sec" id="mmVoice">🎙️ ${F.lang==='en'?'Say what you ate':'Per Sprache eintragen'}</button>
-  <button class="mp-sec" id="mmSearch">🔍 ${F.lang==='en'?'Search food':'Lebensmittel suchen'}</button>`);
-  $('#addMeal').value=m;
-  $('#mmCopy').onclick=async()=>{ closeSheet(); const n=await F.copyDay(F.addDays(day,-1),day,m); toast(n?`${n} Einträge kopiert`:'Gestern war hier nichts eingetragen'); renderDay(); };
-  $('#mmCode').onclick=()=>{ closeSheet(); $('#aScan').click(); }; $('#mmVoice').onclick=()=>{ closeSheet(); show('coach'); };
-  $('#mmSearch').onclick=()=>{ closeSheet(); show('suche'); setTimeout(()=>$('#q').focus(),60); }; }
+const nid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+async function copyEntries(list,date,meal){ let n=0; for(const e of list){ await F.updateEntry(Object.assign({},e,{id:nid(),date,meal:meal||e.meal,ts:Date.now()+n})); n++; } return n; }
+function dateMealPicker(title,btn,defDate,defMeal,cb,withMeal=true){
+  openSheet(`<h2>${title}</h2><label>${F.lang==='en'?'Date':'Datum'}</label><input type="date" id="dmD" value="${defDate}">
+    ${withMeal?`<label>${F.lang==='en'?'Meal':'Mahlzeit'}</label><select id="dmM">${F.MEALS.map(x=>`<option value="${x}" ${x===defMeal?'selected':''}>${mealName(x)}</option>`).join('')}</select>`:''}
+    <button class="pri mp-big" id="dmGo" style="margin-top:14px">${btn}</button>`);
+  $('#dmGo').onclick=async()=>{ const d=$('#dmD').value; if(!d) return; await cb(d,withMeal?$('#dmM').value:null); };
+}
+async function mealMenu(m){
+  const all=await F.getDay(day), es=all.filter(e=>e.meal===m), L=F.lang==='en';
+  const it=(id,ic,txt,dis)=>`<button class="mmi" id="${id}" ${dis?'disabled':''}><span>${ic}</span>${txt}</button>`;
+  openSheet(`<div class="aih"><b>${mealName(m)}</b><button class="aix" id="mmX" aria-label="Schließen">✕</button></div>
+    <div class="mmg">${it('mmTo','📤',L?'Copy to':'Kopieren nach',!es.length)}${it('mmFrom','📥',L?'Copy from':'Kopieren von')}
+    ${it('mmSave','💾',L?'Save as':'Sichern als',!es.length)}${it('mmShare','🔗',L?'Share':'Teilen',!es.length)}
+    ${it('mmDel','🗑️',L?'Delete':'Löschen',!es.length)}${it('mmDayCopy','📋',L?'Copy day':'Tag kopieren',!all.length)}
+    ${it('mmDayDel','🗑️',L?'Delete day':'Tag löschen',!all.length)}${it('mmSearch','🔍',L?'Search food':'Suchen')}</div>`);
+  $('#addMeal').value=m; $('#mmX').onclick=closeSheet;
+  $('#mmSearch').onclick=()=>{ closeSheet(); show('suche'); setTimeout(()=>$('#q').focus(),60); };
+  $('#mmTo').onclick=()=>dateMealPicker(`📤 ${mealName(m)} ${L?'copy to':'kopieren nach'}`,L?'Copy':'Kopieren',F.addDays(day,1),m,async(d,mm)=>{ const n=await copyEntries(es,d,mm); closeSheet(); toast(`✓ ${n} ${L?'entries copied':'Einträge kopiert'}`); renderDay(); });
+  $('#mmFrom').onclick=()=>dateMealPicker(`📥 ${L?'Copy into':'Kopieren in'} ${mealName(m)}`,L?'Copy here':'Hierher kopieren',F.addDays(day,-1),m,async(d,mm)=>{ const src=(await F.getDay(d)).filter(e=>e.meal===mm); if(!src.length){ toast(L?'Nothing there':'Dort ist nichts eingetragen'); return; } const n=await copyEntries(src,day,m); closeSheet(); toast(`✓ ${n} ${L?'entries copied':'Einträge kopiert'}`); renderDay(); });
+  $('#mmSave').onclick=()=>{ openSheet(`<h2>💾 ${L?'Save as meal':'Als Mahlzeit sichern'}</h2><p class="small mut">${L?'Saved meals appear under “Own” in the search and can be added with one tap.':'Gespeicherte Mahlzeiten findest du in der Suche unter „Eigene“ und trägst sie mit einem Tipp ein.'}</p>
+      <label>Name</label><input id="svN" value="${esc(mealName(m)+' '+new Date().toLocaleDateString('de-DE'))}"><button class="pri mp-big" id="svGo" style="margin-top:14px">${L?'Save':'Speichern'}</button>`);
+    $('#svGo').onclick=async()=>{ const n=$('#svN').value.trim(); if(!n) return; const ings=es.map(e=>({food:Object.assign({id:e.fid||nid(),n:e.name},e.n100),grams:e.grams})); const r=F.buildRecipe(n,ings,1); r.portion={g:Math.round(ings.reduce((a,i)=>a+i.grams,0)),label:'1 Mahlzeit'}; await F.saveCustom(r); closeSheet(); toast('✓ '+(L?'Saved':'Gesichert')+': '+n); }; };
+  $('#mmShare').onclick=async()=>{ const s=F.sumEntries(es); const txt=`${mealName(m)} – ${dayLabel(day)}\n`+es.map(e=>`• ${e.name}: ${amt(e,e.grams)} (${fmt(F.entryNutr(e).kcal)} kcal)`).join('\n')+`\n= ${fmt(s.kcal)} kcal · E ${fmt(s.p)} g · F ${fmt(s.f)} g · K ${fmt(s.c)} g\n— Dr. Muskel Coach`;
+    try{ if(navigator.share){ await navigator.share({text:txt}); closeSheet(); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+    try{ await navigator.clipboard.writeText(txt); closeSheet(); toast(L?'Copied to clipboard':'In die Zwischenablage kopiert'); }catch(e){ toast(L?'Sharing not available':'Teilen nicht möglich'); } };
+  $('#mmDel').onclick=async()=>{ if(!confirm(L?`Delete all ${es.length} entries of ${mealName(m)}?`:`Alle ${es.length} Einträge von ${mealName(m)} löschen?`)) return; for(const e of es) await F.removeEntry(e.id); closeSheet(); toast(L?'Deleted':'Gelöscht'); renderDay(); };
+  $('#mmDayCopy').onclick=()=>dateMealPicker(`📋 ${L?'Copy whole day to':'Ganzen Tag kopieren nach'}`,L?'Copy day':'Tag kopieren',F.addDays(day,1),null,async(d)=>{ const n=await copyEntries(all,d,null); closeSheet(); toast(`✓ ${n} ${L?'entries copied':'Einträge kopiert'}`); renderDay(); },false);
+  $('#mmDayDel').onclick=async()=>{ if(!confirm(L?`Delete all ${all.length} entries of this day?`:`Alle ${all.length} Einträge dieses Tages löschen?`)) return; for(const e of all) await F.removeEntry(e.id); closeSheet(); toast(L?'Day deleted':'Tag gelöscht'); renderDay(); };
+}
 const MEAL_IC={fruehstueck:'🍳',mittag:'🍝',abend:'🍲',snack:'🍎'}, MEAL_COL={fruehstueck:'#ffb020',mittag:'#22d3a5',abend:'#4f8cff',snack:'#ff5fc2'};
 async function renderDay(){
   $('#dLabel').textContent=dayLabel(day);
