@@ -844,6 +844,88 @@ async function askHandler(req, env) {
   return json(req, env, { ok: false, error: 'provider', detail: String(last).slice(0, 160) }, 502);
 }
 
+
+/* ===== Teller-Foto: Gerichte + Gramm schätzen (Gemini Vision, gleiche Gratis-Schlüssel wie der Coach) ===== */
+const MEAL_SYS = {
+  de: `Du bist ein erfahrener Ernährungsberater und analysierst ein Foto einer Mahlzeit.
+Erkenne jede sichtbare Lebensmittel-Komponente einzeln (auch Soßen, Dressings, Öl, Beilagen, Getränke im Bild).
+Schätze für jede Komponente die essbare Menge in Gramm, so wie sie auf dem Teller liegt (gekocht/zubereitet, nicht roh).
+Nutze Teller (meist 26–28 cm), Besteck, Schüsseln, Hände und Verpackungen als Größenvergleich. Lieber realistisch als vorsichtig.
+Gib zusätzlich typische Nährwerte pro 100 g der zubereiteten Komponente an.
+Antworte NUR mit JSON in genau diesem Format:
+{"dish":"kurzer Name des Gerichts","items":[{"name":"deutscher Name inkl. Zubereitung, z. B. Spaghetti gekocht","en":"english name","grams":180,"kcal100":158,"p100":5.8,"c100":30.9,"f100":0.9,"conf":0.8}],"note":"kurzer Hinweis oder leer"}
+Wenn kein Essen zu sehen ist: {"dish":"","items":[],"note":"Kein Essen erkannt"}`,
+  en: `You are an experienced nutritionist analysing a photo of a meal.
+Detect every visible food component separately (including sauces, dressings, oil, sides, drinks in the picture).
+Estimate the edible amount in grams of each component as served (cooked/prepared, not raw).
+Use the plate (usually 26–28 cm), cutlery, bowls, hands and packaging as size reference. Be realistic rather than cautious.
+Also give typical nutrition values per 100 g of the prepared component.
+Reply ONLY with JSON in exactly this format:
+{"dish":"short dish name","items":[{"name":"German name incl. preparation","en":"english name","grams":180,"kcal100":158,"p100":5.8,"c100":30.9,"f100":0.9,"conf":0.8}],"note":"short hint or empty"}
+If no food is visible: {"dish":"","items":[],"note":"No food detected"}`
+};
+async function geminiVision(env, sys, img, mime, key) {
+  const first = env.GEMINI_MODEL || AI_MODELS[0];
+  const models = [first, ...AI_MODELS.filter((m) => m !== first)];
+  let last = 'none';
+  for (const model of models) {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] },
+          contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: img } }, { text: 'Analysiere diese Mahlzeit. / Analyse this meal.' }] }],
+          generationConfig: { maxOutputTokens: 4096, temperature: 0.2, responseMimeType: 'application/json' } })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        last = model + ' ' + r.status + ' ' + String((d.error && (d.error.status || d.error.message)) || '').slice(0, 80);
+        if (r.status === 400 && /api key not valid/i.test(String(d.error && d.error.message))) break;
+        continue;
+      }
+      const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+      const t = parts.filter((p) => !p.thought).map((p) => p.text || '').join('').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+      let o = null; try { o = JSON.parse(t); } catch (e) { const m = t.match(/\{[\s\S]*\}/); if (m) { try { o = JSON.parse(m[0]); } catch (x) {} } }
+      if (o && Array.isArray(o.items)) return { o, model };
+      last = model + ' unlesbar';
+    } catch (e) { last = model + ' ' + (e.name === 'AbortError' ? 'timeout' : 'netz'); }
+    finally { clearTimeout(to); }
+  }
+  const err = new Error(last); err.code = 'provider'; throw err;
+}
+const mnum = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null; };
+async function mealPhotoHandler(req, env) {
+  const keys = await getAiKeys(env);
+  if (req.method === 'GET') return json(req, env, { ok: true, enabled: keys.length > 0 });
+  if (req.method !== 'POST') return json(req, env, { ok: false, error: 'method' }, 405);
+  if (!keys.length) return json(req, env, { ok: false, error: 'off' }, 503);
+  let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
+  const img = String(b.img || '').replace(/^data:image\/\w+;base64,/, '');
+  const mime = /^image\/(jpeg|png|webp)$/.test(b.mime) ? b.mime : 'image/jpeg';
+  if (img.length < 2000 || img.length > 1600000 || !/^[A-Za-z0-9+/=]+$/.test(img)) return json(req, env, { ok: false, error: 'img' }, 400);
+  const lang = b.lang === 'en' ? 'en' : 'de';
+  const db = env.DB, now = Date.now(), k = await clientKey(req, env), cap = aiCap(env);
+  if (await countSince(db, k, 'meal', now - 3600e3) >= 15 || await countSince(db, k, 'meal', now - 86400e3) >= 40) return json(req, env, { ok: false, error: 'limit' }, 429);
+  const usable = []; for (const x of keys) if (await aiUsed(db, x.slot) < cap) usable.push(x);
+  if (!usable.length) return json(req, env, { ok: false, error: 'daily' }, 429);
+  await db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, 'meal', now).run();
+  let last = '';
+  for (const x of usable) {
+    await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
+    try {
+      const { o, model } = await geminiVision(env, MEAL_SYS[lang], img, mime, x.key);
+      const items = o.items.slice(0, 12).map((it) => ({
+        name: clean(it.name, 80), en: clean(it.en, 80), grams: Math.round(mnum(it.grams, 1, 2000) || 100),
+        kcal100: mnum(it.kcal100, 0, 900), p100: mnum(it.p100, 0, 100), c100: mnum(it.c100, 0, 100), f100: mnum(it.f100, 0, 100), conf: mnum(it.conf, 0, 1)
+      })).filter((it) => it.name);
+      await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('meal-' + aiDay()).run();
+      return json(req, env, { ok: true, dish: clean(o.dish, 80), note: clean(o.note, 160), items, model });
+    } catch (e) { last = 'Schlüssel ' + x.slot + ': ' + e.message; }
+  }
+  return json(req, env, { ok: false, error: 'provider', detail: String(last).slice(0, 160) }, 502);
+}
+
 async function ttsHandler(req, env, ctx) {
   const enabled = !!env.AZURE_SPEECH_KEY;
   if (req.method === 'GET') return json(req, env, { ok: true, enabled, voices: Object.keys(TTS_VOICES.de),
@@ -981,6 +1063,11 @@ export default {
         const o = req.headers.get('Origin');
         if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
         return await askHandler(req, env);
+      }
+      if (url.pathname === '/meal-photo') {
+        const o = req.headers.get('Origin');
+        if (o && !origins(env).includes(o) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
+        return await mealPhotoHandler(req, env);
       }
       if (url.pathname === '/tts') {
         const o = req.headers.get('Origin');
