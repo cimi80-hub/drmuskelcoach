@@ -921,7 +921,7 @@
       <a class="qbtn q5" href="ernaehrung.html" style="text-decoration:none;color:inherit"><i>🍽️</i><b>Ernährung</b><span>33.000+ Lebensmittel, türkisch, Fastfood, Barcode</span></a>
       <button type="button" class="qbtn q3" id="coCard" onclick="coOpenSheet()"><i>🧠</i><b>Dein Personal Trainer</b></button>
       <button type="button" class="qbtn q4" id="gymCard" onclick="openGym()"><i>🏢</i><b>Wie voll ist dein Studio?</b></button>
-      <button type="button" class="qbtn q2" id="wnTile" onclick="showWhatsNew(true)"><i>🚀</i><b>Update 2.0 ist da!</b></button>
+      <button type="button" class="qbtn q2" id="wnTile" onclick="showWhatsNew(true)"><i>🚀</i><b>Update 3.4 ist da!</b></button>
       <button class="qbtn q3" data-go="prog"><i>📈</i><b>Fortschritt</b><span>Statistik, Körper, Abzeichen</span></button>
       <button class="qbtn q4" data-go="prof"><i>🥩</i><b>Mein Bedarf</b><span>Profil, Kalorien, Eiweiß</span></button>
     </div>
@@ -5227,7 +5227,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-15v';
+const APP_VERSION='2026-12-15w';
 const RELEASE='2026-12-14';
 const CHANGES=[
   ['📸','Ernährung neu: Teller scannen','Foto vom Teller machen – die KI erkennt jedes Lebensmittel, schätzt die Gramm und rechnet die Kalorien aus. Dazu ein frisches, farbiges Design.'],
@@ -5299,19 +5299,19 @@ const NEW_DAYS=5;
 const isFresh=(d)=>{ const until=addD(parseD(d||RELEASE),NEW_DAYS); return ymd(new Date())<=ymd(until); };
 const isNewEx=e=>!!(e&&e.neu&&isFresh(e.neuDate||RELEASE));
 const WN_SHOW=5; /* so viele Neuigkeiten sieht man sofort, der Rest per „weitere anzeigen“ */
-/* Update 2.0: im „Was ist neu“-Fenster nur die Highlights (CHANGES bleibt als Verlauf erhalten) */
-const WN_VER='2.0';
+/* Update 3.4: im „Was ist neu“-Fenster nur die Highlights (CHANGES bleibt als Verlauf erhalten) */
+const WN_VER='3.4';
+const WN_SUB=()=>LX('AI + Gym-Übungen + Ernährungs-Tracker – neueste echte KI 🤖','AI + gym exercises + nutrition tracker – latest real AI 🤖');
 const WN_HIGHLIGHTS=[
-  ['🍑',LX('Neu: Frauen-Training','New: women’s training'),LX('3 Tage, 2 Level, 5 Ziele – mit Po-Fokus, 23 neuen 3D-Übungen und automatischer Steigerung.','3 days, 2 levels, 5 goals – glute focus, 23 new 3D exercises and automatic progression.')],
-  ['🤖',LX('All-in-One mit KI','All-in-one with AI'),LX('Training, Ernährung, Coach und Community – alles in einer App, smart unterstützt von KI.','Training, nutrition, coach and community – all in one app, powered by AI.')],
-  ['💬',LX('Persönlicher KI-Chat','Personal AI chat'),LX('Dein Personal Trainer kennt deinen Plan, deine Rekorde und deine Ernährung – frag ihn alles, auch per Sprache.','Your personal trainer knows your plan, records and nutrition – ask anything, by voice too.')],
-  ['🍽️',LX('Food-Tracker','Food tracker'),LX('Über 33.000 Lebensmittel, Barcode-Scanner, Fastfood und türkische Küche – einfach sagen, was du gegessen hast.','33,000+ foods, barcode scanner, fast food and Turkish cuisine – just say what you ate.')],
-  ['👥',LX('Freunde & Gruppen','Friends & groups'),LX('Teilt eure Trainings und pusht euch gegenseitig: Rekorde, Wochen-Rangliste und Serien.','Share your workouts and push each other: records, weekly ranking and streaks.')],
-  ['🎬',LX('Übungen als Video','Exercises on video'),LX('Alle 129 Übungen mit echtem Video – und auf Wunsch die 3D-Ansicht mit leuchtenden Muskeln.','All 129 exercises with real video – plus an optional 3D view with glowing muscles.')],
+  ['🤖',LX('Echte KI – neueste Generation','Real AI – latest generation'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung, auch per Sprache.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition, by voice too.')],
+  ['🍽️',LX('KI-Ernährungs-Coach','AI nutrition coach'),LX('Über 33.000 Lebensmittel, Barcode- und Teller-Scan, Fastfood und türkische Küche – die KI kennt deine Tageswerte und sagt dir, was noch fehlt.','33,000+ foods, barcode and plate scan, fast food and Turkish cuisine – the AI knows your daily numbers and tells you what’s missing.')],
+  ['🎬',LX('Gym-Übungen als echtes Video','Gym exercises on real video'),LX('Alle 129 Übungen mit echtem Athleten oder Athletin – du wählst deinen Coach. Auf Wunsch 3D mit leuchtenden Muskeln.','All 129 exercises with a real male or female athlete – you pick your coach. Optional 3D with glowing muscles.')],
+  ['🍑',LX('Frauen-Training','Women’s training'),LX('3 Tage, 2 Level, 5 Ziele – mit Po-Fokus und automatischer Steigerung.','3 days, 2 levels, 5 goals – glute focus and automatic progression.')],
+  ['👥',LX('Freunde & Gruppen','Friends & groups'),LX('Teilt eure Trainings und Pläne und pusht euch gegenseitig: Rekorde, Wochen-Rangliste und Serien.','Share workouts and plans and push each other: records, weekly ranking and streaks.')],
 ];
 function whatsNewHTML(){
   return `<div class="wnbox wnfit wn2" style="--wf:15px;--wg:10px;--wl:3"><button class="wnx" id="wnX" aria-label="${LX('Schließen','Close')}">✕</button>
-    <div class="wnhd"><span>🚀</span><div><b>${LX('Update '+WN_VER+' ist da!','Update '+WN_VER+' is here!')}</b><small>${LX('Die Highlights auf einen Blick','The highlights at a glance')}</small></div></div>
+    <div class="wnhd"><span>🚀</span><div><b>${LX('Update '+WN_VER+' ist da!','Update '+WN_VER+' is here!')}</b><small>${WN_SUB()}</small></div></div>
     <ul>${WN_HIGHLIGHTS.map(c=>`<li class="isnew"><i>${c[0]}</i><div><b>${esc(c[1])} <em class="nbadge">${LX('NEU','NEW')}</em></b><small>${esc(c[2])}</small></div></li>`).join('')}</ul>
     <button class="savebtn" id="wnOk">${LX('Los geht’s 💪','Let’s go 💪')}</button></div>`; }
 function showWhatsNew(force){ let seen=''; try{ seen=localStorage.getItem('mc_seen_ver')||''; }catch(e){}
