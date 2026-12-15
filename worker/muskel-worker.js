@@ -720,6 +720,24 @@ Rules: no diagnoses and no dosing of medication, steroids, hormones or peptides 
 For pain, injuries, existing conditions or pregnancy: advise seeing a doctor.
 If a question has nothing to do with fitness, health or nutrition, politely say you only help with that.`
 };
+/* Ernährungs-Coach (ernaehrung.html): fragt die KI nur, wenn die Offline-Datenbank keine Antwort hat – max. 25 Fragen/Tag je Nutzer */
+const AI_FOOD_DAILY = 25;
+const AI_FOOD_SYSTEM = {
+  de: `Du bist der Ernährungs-Coach von „Dr. Muskel Coach“, ein freundlicher, lockerer Ernährungsberater in einer Fitness-App.
+Antworte auf Deutsch, kurz und praktisch: höchstens 4–5 Sätze, ohne Markdown, ohne Sternchen.
+Themen: Nährwerte von Lebensmitteln und Gerichten (Kalorien, Eiweiß, Kohlenhydrate, Fett pro 100 g oder pro Portion), Mahlzeiten- und Rezeptideen, Eiweißquellen, Abnehmen, Muskelaufbau-Ernährung, Trinken, gängige Nahrungsergänzung.
+Gib bei Nährwerten realistische Richtwerte und sag, dass es Schätzwerte sind. Nutze die Tageswerte des Nutzers für konkrete Vorschläge.
+Wenn der Nutzer etwas Gegessenes eintragen will, nenne die geschätzten Nährwerte und sag ihm, er soll es mit Menge eintippen (z. B. „200 g Skyr“) oder über die Suche hinzufügen.
+Regeln: Keine Diagnosen und keine Dosierungen von Medikamenten, Anabolika, Hormonen oder Peptiden – verweise dafür auf einen Arzt. Bei Allergien, Essstörungen, Vorerkrankungen oder Schwangerschaft: zum Arzt raten.
+Wenn eine Frage nichts mit Ernährung, Fitness oder Gesundheit zu tun hat, sag freundlich, dass du nur dabei hilfst.`,
+  en: `You are the nutrition coach of "Dr. Muskel Coach", a friendly, relaxed nutritionist in a fitness app.
+Answer in English, short and practical: at most 4–5 sentences, no markdown, no asterisks.
+Topics: nutrition facts of foods and dishes (calories, protein, carbs, fat per 100 g or per serving), meal and recipe ideas, protein sources, weight loss, muscle-building nutrition, hydration, common supplements.
+Give realistic estimates for nutrition facts and say they are estimates. Use the user's daily numbers for concrete suggestions.
+If the user wants to log something they ate, give the estimated values and tell them to type it with an amount (e.g. "200 g skyr") or add it via search.
+Rules: no diagnoses and no dosing of medication, steroids, hormones or peptides – refer to a doctor. For allergies, eating disorders, existing conditions or pregnancy: advise seeing a doctor.
+If a question has nothing to do with nutrition, fitness or health, politely say you only help with that.`
+};
 /* Schlüssel aus dem Entwicklermodus: verschlüsselt (AES-GCM, abgeleitet aus dem Server-Geheimnis SALT) in D1 */
 /* Mehrere Schlüssel (Slot 1 = Haupt, Slot 2 = Reserve). Ist Slot 1 am Tageslimit oder bei Google
    ohne Kontingent / abgelehnt, springt der Server automatisch auf Slot 2. */
@@ -819,7 +837,9 @@ async function askHandler(req, env) {
   const q = clean(b.q, 500); if (!q) return json(req, env, { ok: false, error: 'empty' }, 400);
   const lang = b.lang === 'en' ? 'en' : 'de';
   const db = env.DB, now = Date.now(), k = await clientKey(req, env), cap = aiCap(env);
+  const food = b.mode === 'food';   // Ernährungs-Coach: eigenes Tagesbudget je Nutzer
   if (await countSince(db, k, 'ai', now - 3600e3) >= 40 || await countSince(db, k, 'ai', now - 86400e3) >= 120) return json(req, env, { ok: false, error: 'limit' }, 429);
+  if (food && await countSince(db, k, 'aif', now - 86400e3) >= AI_FOOD_DAILY) return json(req, env, { ok: false, error: 'limit_food', max: AI_FOOD_DAILY }, 429);
   const usable = [];
   for (const x of keys) if (await aiUsed(db, x.slot) < cap) usable.push(x);
   if (!usable.length) return json(req, env, { ok: false, error: 'daily' }, 429);
@@ -828,9 +848,10 @@ async function askHandler(req, env) {
   while (contents.length && contents[0].role !== 'user') contents.shift();
   contents.push({ role: 'user', parts: [{ text: q }] });
   await db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, 'ai', now).run();
+  if (food) await db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, 'aif', now).run();
   // Voice-Gespräch: gesprochene, kurze Antworten; anonyme Profilwerte (ohne Namen) für persönliche Tipps
-  let sys = AI_SYSTEM[lang];
-  const ctx = clean(b.ctx, 200).replace(/[^\p{L}\p{N} ,.:;\/()%+-]/gu, '');
+  let sys = food ? AI_FOOD_SYSTEM[lang] : AI_SYSTEM[lang];
+  const ctx = clean(b.ctx, food ? 400 : 200).replace(/[^\p{L}\p{N} ,.:;\/()%+-]/gu, '');
   if (ctx) sys += lang === 'en' ? `\nUser profile (anonymous): ${ctx}. Use it for personal numbers.` : `\nProfil des Nutzers (anonym): ${ctx}. Nutze es für persönliche Zahlen.`;
   if (b.voice) sys += lang === 'en'
     ? '\nYou are talking by VOICE right now: answer naturally and conversationally in 1–3 short spoken sentences, no lists, no emojis, no special characters, no abbreviations. You may end with a short follow-up question.'
