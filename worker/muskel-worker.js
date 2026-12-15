@@ -848,21 +848,23 @@ async function askHandler(req, env) {
 /* ===== Teller-Foto: Gerichte + Gramm schätzen (Gemini Vision, gleiche Gratis-Schlüssel wie der Coach) ===== */
 const MEAL_SYS = {
   de: `Du bist ein erfahrener Ernährungsberater und analysierst ein Foto einer Mahlzeit.
-Erkenne jede sichtbare Lebensmittel-Komponente einzeln (auch Soßen, Dressings, Öl, Beilagen, Getränke im Bild).
-Schätze für jede Komponente die essbare Menge in Gramm, so wie sie auf dem Teller liegt (gekocht/zubereitet, nicht roh).
-Nutze Teller (meist 26–28 cm), Besteck, Schüsseln, Hände und Verpackungen als Größenvergleich. Lieber realistisch als vorsichtig.
-Gib zusätzlich typische Nährwerte pro 100 g der zubereiteten Komponente an.
+1. Bestimme zuerst das Gericht so genau wie möglich. Denke dabei ausdrücklich auch an internationale Küche (türkisch, arabisch, griechisch, italienisch, asiatisch, indisch …). Beispiele für leicht verwechselbare Gerichte: rote Linsensuppe (Mercimek Çorbası) vs. Kürbissuppe vs. Karottensuppe – achte auf Farbe, Textur, Beilagen (Zitrone, Pul Biber, Brot).
+2. Schätze die essbare Gesamtmenge in Gramm (zubereitet, nicht roh). Nutze Teller (meist 26–28 cm), Schüsseln (15–18 cm), Besteck, Hände und Verpackungen als Größenvergleich.
+3. Zerlege das Gericht in seine Zutaten mit geschätzten Gramm, die zusammen die Gesamtmenge ergeben – bei getrennten Komponenten (Fleisch, Reis, Salat) jede einzeln, bei Suppen/Eintöpfen/Aufläufen die typischen Rezept-Zutaten (inkl. Öl, Butter, Sahne, Brühe). Gewürze nur, wenn relevant.
+4. Gib typische Nährwerte pro 100 g jeder Zutat an.
+5. Beschreibe in 3–4 kurzen Zeilen, was du auf dem Bild siehst (Gefäß und geschätzte Größe, Farbe, Konsistenz, Beilagen).
 Antworte NUR mit JSON in genau diesem Format:
-{"dish":"kurzer Name des Gerichts","items":[{"name":"deutscher Name inkl. Zubereitung, z. B. Spaghetti gekocht","en":"english name","grams":180,"kcal100":158,"p100":5.8,"c100":30.9,"f100":0.9,"conf":0.8}],"note":"kurzer Hinweis oder leer"}
-Wenn kein Essen zu sehen ist: {"dish":"","items":[],"note":"Kein Essen erkannt"}`,
+{"dish":"Name des Gerichts (bei Landesküche Originalname, z. B. Mercimek Çorbası)","desc":["Zeile 1","Zeile 2","Zeile 3"],"items":[{"name":"deutscher Zutatenname inkl. Zubereitung","en":"english name","grams":120,"kcal100":116,"p100":9,"c100":20,"f100":0.4,"conf":0.8}],"note":"kurzer Hinweis oder leer"}
+Wenn kein Essen zu sehen ist: {"dish":"","desc":[],"items":[],"note":"Kein Essen erkannt"}`,
   en: `You are an experienced nutritionist analysing a photo of a meal.
-Detect every visible food component separately (including sauces, dressings, oil, sides, drinks in the picture).
-Estimate the edible amount in grams of each component as served (cooked/prepared, not raw).
-Use the plate (usually 26–28 cm), cutlery, bowls, hands and packaging as size reference. Be realistic rather than cautious.
-Also give typical nutrition values per 100 g of the prepared component.
+1. First identify the dish as precisely as possible. Explicitly consider international cuisine (Turkish, Arabic, Greek, Italian, Asian, Indian …). Easily confused dishes: red lentil soup (Mercimek Çorbası) vs. pumpkin soup vs. carrot soup – look at colour, texture and sides (lemon, chili flakes, bread).
+2. Estimate the edible total amount in grams (prepared, not raw). Use plates (usually 26–28 cm), bowls (15–18 cm), cutlery, hands and packaging as size reference.
+3. Break the dish down into its ingredients with estimated grams that add up to the total – separate components (meat, rice, salad) individually; for soups/stews/casseroles the typical recipe ingredients (incl. oil, butter, cream, stock). Spices only if relevant.
+4. Give typical nutrition values per 100 g of each ingredient.
+5. Describe in 3–4 short lines what you see (container and estimated size, colour, texture, sides).
 Reply ONLY with JSON in exactly this format:
-{"dish":"short dish name","items":[{"name":"German name incl. preparation","en":"english name","grams":180,"kcal100":158,"p100":5.8,"c100":30.9,"f100":0.9,"conf":0.8}],"note":"short hint or empty"}
-If no food is visible: {"dish":"","items":[],"note":"No food detected"}`
+{"dish":"dish name (original name for national dishes)","desc":["line 1","line 2","line 3"],"items":[{"name":"German ingredient name incl. preparation","en":"english name","grams":120,"kcal100":116,"p100":9,"c100":20,"f100":0.4,"conf":0.8}],"note":"short hint or empty"}
+If no food is visible: {"dish":"","desc":[],"items":[],"note":"No food detected"}`
 };
 async function geminiVision(env, sys, userParts, key) {
   const first = env.GEMINI_MODEL || AI_MODELS[0];
@@ -902,6 +904,7 @@ async function mealPhotoHandler(req, env) {
   if (!keys.length) return json(req, env, { ok: false, error: 'off' }, 503);
   let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
   const lang = b.lang === 'en' ? 'en' : 'de';
+  if (b.rate) { const n = Math.round(Number(b.rate)); if (n >= 1 && n <= 5) { await env.DB.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('meal-rate-' + n).run(); return json(req, env, { ok: true }); } return json(req, env, { ok: false, error: 'rate' }, 400); }
   const txt = clean(b.text, 600);
   let userParts, sys;
   if (txt) {
@@ -913,6 +916,8 @@ async function mealPhotoHandler(req, env) {
     const mime = /^image\/(jpeg|png|webp)$/.test(b.mime) ? b.mime : 'image/jpeg';
     if (img.length < 2000 || img.length > 1600000 || !/^[A-Za-z0-9+/=]+$/.test(img)) return json(req, env, { ok: false, error: 'img' }, 400);
     sys = MEAL_SYS[lang]; userParts = [{ inline_data: { mime_type: mime, data: img } }, { text: 'Analysiere diese Mahlzeit. / Analyse this meal.' }];
+    const hint = clean(b.hint, 300);
+    if (hint) userParts.push({ text: (lang === 'en' ? 'IMPORTANT – correction from the user (treat as true and recalculate dish, ingredients and amounts accordingly): ' : 'WICHTIG – Korrektur des Nutzers (gilt als richtig, berechne Gericht, Zutaten und Mengen danach neu): ') + hint });
   }
   const db = env.DB, now = Date.now(), k = await clientKey(req, env), cap = aiCap(env);
   const kind = txt ? 'mealt' : 'meal', lim = txt ? [30, 100] : [15, 40];
@@ -925,12 +930,13 @@ async function mealPhotoHandler(req, env) {
     await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
     try {
       const { o, model } = await geminiVision(env, sys, userParts, x.key);
-      const items = o.items.slice(0, 12).map((it) => ({
+      const items = o.items.slice(0, 16).map((it) => ({
         name: clean(it.name, 80), en: clean(it.en, 80), grams: Math.round(mnum(it.grams, 1, 2000) || 100),
         kcal100: mnum(it.kcal100, 0, 900), p100: mnum(it.p100, 0, 100), c100: mnum(it.c100, 0, 100), f100: mnum(it.f100, 0, 100), conf: mnum(it.conf, 0, 1)
       })).filter((it) => it.name);
       await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('meal-' + aiDay()).run();
-      return json(req, env, { ok: true, dish: clean(o.dish, 80), note: clean(o.note, 160), items, model });
+      const desc = (Array.isArray(o.desc) ? o.desc : []).slice(0, 5).map((x) => clean(x, 160)).filter(Boolean);
+      return json(req, env, { ok: true, dish: clean(o.dish, 80), desc, note: clean(o.note, 160), items, model });
     } catch (e) { last = 'Schlüssel ' + x.slot + ': ' + e.message; }
   }
   return json(req, env, { ok: false, error: 'provider', detail: String(last).slice(0, 160) }, 502);
