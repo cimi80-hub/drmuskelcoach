@@ -419,6 +419,8 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 <div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
+<script>/* Lite-Version: Ernährung gehört zur Vollversion → zurück zur App mit Hinweis */
+try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_upsell','nutrition'); location.replace('index.html'); } }catch(e){}</script>
 <script src="food-engine.js"></script>
 <script src="foodscan/foodscan-core.js" defer></script>
 <script src="foodscan/foodscan.js" defer></script>
