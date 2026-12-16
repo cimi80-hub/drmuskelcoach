@@ -146,7 +146,7 @@
 .tierb.full{border-color:#5b7a1f;background:#1b2611;color:var(--acc,#c6ff3d)}
 .tierb.trial{border-color:#8a6a1f;background:#2a2112;color:#ffd27a}.tierb.trial.hot{border-color:#a8452a;color:#ffb08a}
 .tierb.lite{border-color:#3a4652}
-body.hastier #demoPill{display:none!important}
+body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!important}
 /* Lite-Version */
 .litebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px;padding:10px 12px;border-radius:14px;background:rgba(198,255,61,.08);border:1px solid rgba(198,255,61,.3);font-size:13px;line-height:1.35}
 .litebar button{margin-left:auto;background:var(--acc,#c6ff3d);color:#111;border:0;border-radius:10px;padding:7px 11px;font-weight:700;font-size:12.5px}
@@ -5245,8 +5245,17 @@ function renderSettings(){
 }
 /* Eigener Reiter „Konto“ im Profil: Anmelden, Abmelden, Konto löschen – gut sichtbar */
 function renderAcctTab(){ const k=document.getElementById('ptK'); if(!k) return;
+  const shc=document.querySelector('.sharecard'); if(shc) shc.remove();
+  try{ setTimeout(()=>acctShareMount(shc),0); }catch(e){}
   const c=typeof acctCard==='function'?acctCard():'';
   k.innerHTML=(typeof IAP!=='undefined'&&IAP.on?IAP.card():'')+(c||`<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard"><p style="font-size:14px;margin:0">${LX('Die Anmeldung ist gerade nicht verfügbar. Deine Daten bleiben auf diesem Gerät.','Sign-in is not available right now. Your data stays on this device.')}</p></div>`); }
+/* Teilen + Feedback unten im Konto-Reiter (früher auf der Startseite unter „Mehr“) */
+function acctShareMount(shc){ const k=document.getElementById('ptK'); if(!k||!shc) return; let w=document.getElementById('acctShare');
+  if(!w){ w=document.createElement('div'); w.id='acctShare'; w.innerHTML=`<h3 class="vh">📲 ${LX('Teilen & Feedback','Share & feedback')}</h3>`; }
+  k.appendChild(w); w.appendChild(shc); const fb=document.getElementById('fbAcct'); if(!fb&&typeof window.MC_FB_BTN==='function'){ const b=window.MC_FB_BTN(); b.style.marginTop='10px'; w.appendChild(b); } else if(fb) w.appendChild(fb);
+  moreHdr(); }
+function moreHdr(){ const g=document.querySelector('#vHome .moregrid'); if(!g) return; const h=g.previousElementSibling; const ib=document.getElementById('instBox');
+  const empty=!(ib&&ib.innerHTML.trim()); if(h&&h.tagName==='H3') h.style.display=empty?'none':''; }
 function nextDateFor(wd){ let d=new Date(); d.setHours(0,0,0,0); while(wdOf(d)!==wd) d=addD(d,1); return d; }
 const icsDT=(d,t)=>ymd(d).replace(/-/g,'')+'T'+t.replace(':','')+'00';
 /* Nur iPhone-App: wöchentliche Trainings-Mitteilungen (Capacitor Local Notifications) */
@@ -5315,7 +5324,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17c';
+const APP_VERSION='2026-12-17d';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -5485,7 +5494,7 @@ async function installNow(){
   }
 }
 function renderInstallTop(){ const b=$('tbInst'); if(b) b.hidden=INST.standalone(); }
-function renderInstallCard(){ try{ renderInstallTop(); }catch(e){} const box=$('instBox'); if(!box) return; if(INST.standalone()){ box.innerHTML=''; return; }
+function renderInstallCard(){ try{ renderInstallTop(); }catch(e){} try{ setTimeout(moreHdr,0); }catch(e){} const box=$('instBox'); if(!box) return; if(INST.standalone()){ box.innerHTML=''; return; }
   box.innerHTML=`<button class="instcard" id="instCard"><img src="icon-192.png" alt=""><div><b>📲 Als App installieren</b><small>${INST.deferred?'Ein Tipp – fertig':'Mit eigenem Icon auf den Startbildschirm'}</small></div><em>›</em></button>`;
   $('instCard').onclick=installNow; }
 // automatisch anbieten: beim ersten Mal, danach höchstens alle 3 Tage – nur wenn nicht schon als App geöffnet
@@ -6394,8 +6403,8 @@ setTimeout(revLoad,1200);
 /* Menüpunkte */
 (function(){ if(!fbOn()) return;
   const mk=(id,cls)=>{ const b=document.createElement('button'); b.type='button'; b.id=id; b.className=cls; b.innerHTML='⭐ '+LX('Feedback & Bewertung','Feedback & rating'); b.onclick=fbOpen; return b; };
-  const mg=document.querySelector('#vHome .moregrid'), note=document.querySelector('#vHome .note'); if(!$('fbHome')){ if(mg) mg.appendChild(mk('fbHome','mtile')); else if(note) note.parentNode.insertBefore(mk('fbHome','savebtn sec2'),note); }
-  const sb=$('setBox'); if(sb&&!$('fbProf')) sb.parentNode.insertBefore(mk('fbProf','savebtn sec2'),sb);
+  /* Feedback sitzt jetzt im Konto-Reiter (zusammen mit „Teilen“) */
+  window.MC_FB_BTN=()=>mk('fbAcct','savebtn sec2'); try{ renderAcctTab(); }catch(e){}
 })();
 /* Admin-Bereich im Entwickler-Modus – Zugriff nur mit serverseitig geprüftem Admin-Schlüssel */
 function testerCampaign() {
