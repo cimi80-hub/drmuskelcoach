@@ -725,6 +725,7 @@
   .topbar2{position:sticky;top:0;z-index:8;background:rgba(13,15,16,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
   .tb-in{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
   .tb-l{display:flex;align-items:center;gap:10px;min-width:0}
+  .tb-l .tb-logo,.tb-l h1{cursor:pointer}
   .tb-logo{width:40px;height:40px;border-radius:11px;object-fit:cover;flex:none;box-shadow:0 4px 14px rgba(255,40,40,.3)}
   .topbar2 h1{font-family:Oswald,sans-serif;font-size:22px;letter-spacing:.5px;text-transform:uppercase;line-height:1}
   .topbar2 h1 span{color:var(--acc)}
@@ -5497,6 +5498,9 @@ const BIO={
 };
 let DEV_PW='';
 const DEV_HASH='0c6394ae073594074f5a2bb730b0d1b535b4a25ccc80a0ce3c15a52f09716c0c';
+/* Logo oder Schriftzug oben antippen → zurück zur Startseite (5× schnell = Entwickler-Modus bleibt) */
+document.addEventListener('click',e=>{ const hit=e.target.closest('.tb-l .tb-logo,.tb-l h1'); if(!hit||e.target.closest('#regWall,#onb')) return;
+  try{ setView('home'); }catch(x){} try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(x){} });
 (function(){ let taps=0,t=0; document.addEventListener('click',e=>{ if(!e.target.closest('.tb-logo')) return; const now=Date.now(); taps=now-t<700?taps+1:1; t=now; if(taps>=5){ taps=0; devLogin(); } }); })();
 function devLogin(){ if(sessionStorage.getItem('mc_dev')==='1') return devOpen();
   let ov=$('devPop'); if(!ov){ ov=document.createElement('div'); ov.id='devPop'; ov.className='wnpop'; document.body.appendChild(ov); }
