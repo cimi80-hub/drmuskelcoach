@@ -5306,7 +5306,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16d';
+const APP_VERSION='2026-12-16e';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6008,7 +6008,8 @@ document.addEventListener('click',e=>{ try{ if(!MC.lite) return; const a=e.targe
 /* tawk: Chat-ID aus tawk.to (Format 'xxxxxxxx/yyyyyyy'), leer = kein Chat */
 /* Angebot: old = alter Preis (durchgestrichen), sale = Name der Aktion. Angebot beenden: old:'' und sale:'' setzen. */
 /* stripe: Zahlungslink aus Stripe (Preis dort einstellen – bei Preisänderung neuen Link eintragen) */
-const BUY={ price:'19,99 €', old:'24,99 €', get sale(){return LX('Premium-Angebot','Premium offer');}, pct:20, stripe:'https://buy.stripe.com/bJe7sEgab7nv5CgcSz8so03', paypal:'', whatsapp:'', tawk:'6b02bbae04d1f13cac8bfb30/1k81aq8bi', name:'Dr. Muskel Coach' };
+/* Verkauf nur noch über den App Store (iPhone-App) – die Webseite verweist dorthin, kein Stripe/Chat-Verkauf mehr. Ein Kauf in der App gilt über das Konto auch hier. */
+const BUY={ price:'19,99 €', old:'', sale:'', pct:0, stripe:'', paypal:'', whatsapp:'', tawk:'', store:IOS_STORE_URL, name:'Dr. Muskel Coach' };
 function mcOrderNo(){ let o=''; try{ o=localStorage.getItem('mc_order')||''; }catch(e){} if(!/^MC-\d{5}$/.test(o)){ const a=new Uint32Array(1); crypto.getRandomValues(a); o='MC-'+String(10000+a[0]%90000); try{ localStorage.setItem('mc_order',o); }catch(e){} } return o; }
 if(IS_IOS_APP){ BUY.stripe=''; BUY.paypal=''; }
 /* ===== iPhone-App: Kauf über Apple (StoreKit 2, Apple-Regel 3.1.1) =====
@@ -6158,7 +6159,7 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       document.getElementById('gateCodeBtn').onclick=()=>show('code');
       document.getElementById('gateLater').onclick=hide; return; }
     const head = mode==='expired'
-      ? `<div class="cd hot"><b>0</b><span>Tage<br>Vollversion</span></div><p><b style="color:#ff9a6e">Deine Vollversion ist abgelaufen.</b> Sie gilt jeweils 1 Jahr. Du nutzt jetzt die kostenlose Lite-Version – mit einem neuen Code hast du wieder ein Jahr alles für ${priceTag()}.</p>`
+      ? `<div class="cd hot"><b>0</b><span>Tage<br>Vollversion</span></div><p><b style="color:#ff9a6e">Deine Vollversion ist abgelaufen.</b> Sie gilt jeweils 1 Jahr. Du nutzt jetzt die kostenlose Lite-Version – in der iPhone-App kannst du die Vollversion für ein weiteres Jahr kaufen.</p>`
       : mode==='trial'
       ? `<h2>${LX(`${MC.TRIAL} Tage kostenlos testen`,`Try free for ${MC.TRIAL} days`)}</h2>
          <p>${LX('Teste die Vollversion kostenlos. Danach nutzt du automatisch die kostenlose Lite-Version.','Try the full version for free. Afterwards, you automatically continue with the free Lite version.')}</p>
@@ -6173,19 +6174,16 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       <input id="gatePw" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="z. B. 12345678" aria-label="Freischalt-Code">
       <button type="submit">Freischalten</button>
       <div class="err" id="gateErr"></div>
-      <div class="codelbl" style="margin-top:14px">${LX('Noch keinen Code? Vollversion für','No code yet? Full version for')} ${BUY.price}${BUY.old?' '+LX('statt','instead of')+' <s>'+BUY.old+'</s>':''}:</div>
-      ${BUY.stripe?`<a class="buy pay" href="${stripeUrl()}" target="_blank" rel="noopener">💳 Jetzt kaufen · ${BUY.price}</a>`:''}${BUY.tawk?`<button type="button" class="buy chat${BUY.stripe?' alt2':''}" id="gateChat">💬 ${BUY.stripe?'Fragen? Im Chat schreiben':'Im Chat kaufen'}</button>`:''}
+      <div class="codelbl" style="margin-top:14px">${LX('Noch keinen Code? Die Vollversion gibt es in der iPhone-App:','No code yet? Get the full version in the iPhone app:')}</div>
+      <a class="buy pay" href="${BUY.store}" target="_blank" rel="noopener">${LX('Im App Store holen','Get it on the App Store')}</a>
       <button type="button" class="later" id="gateLater">Abbrechen</button>
     </form>`;
     g.innerHTML=mode==='code'?codeForm():`<form class="box" id="gateForm" autocomplete="off">
       <img src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(255,40,40,.35)">
       ${head}
       <ul class="profeat">${PRO_FEATURES.map(f=>`<li${f[3]?' class="isnew"':''}><i>${f[0]}</i><div><b>${f[1]}${f[3]?' <em class="nbadge">'+LX('NEU','NEW')+'</em>':''}</b><small>${f[2]}</small></div></li>`).join('')}</ul>
-      ${mode==='trial'?'':BUY.stripe?`<ol class="buysteps"><li><span>1</span><div>Sicher bezahlen mit <b>Karte, Apple Pay oder Google Pay</b> – <b>${BUY.price}</b> für 1 Jahr</div></li><li><span>2</span><div>Dein <b>persönlicher Freischalt-Code</b> kommt per <b>E-Mail</b> an die Adresse, die du beim Bezahlen angibst (meist innerhalb weniger Stunden)</div></li><li><span>3</span><div>Code einmal eingeben – fertig ✅</div></li></ol>
-`
-      :`<ol class="buysteps"><li><span>1</span><div>Schreib <b>„Vollversion“</b> ${via} an ${BUY.name}</div></li><li><span>2</span><div>Du bekommst die <b>PayPal-Adresse</b> und zahlst <b>${BUY.price}</b></div></li><li><span>3</span><div>Dein <b>persönlicher Freischalt-Code</b> kommt ${via} – einmal eingeben, fertig ✅</div></li></ol>`}
-      ${mode==='trial'?'':`<div class="buyrow">${BUY.stripe?`<a class="buy pay" href="${stripeUrl()}" target="_blank" rel="noopener">💳 Jetzt kaufen · ${BUY.price}</a>`:''}${BUY.tawk?`<button type="button" class="buy chat${BUY.stripe?' alt2':''}" id="gateChat">💬 ${BUY.stripe?'Fragen? Im Chat schreiben':'Jetzt im Chat schreiben'}</button>`:''}${(!BUY.tawk||BUY.whatsapp)?`<a class="buy wa${BUY.tawk?' alt':''}" href="${waUrl}" target="_blank" rel="noopener">${BUY.tawk?'oder per WhatsApp':'💬 „Vollversion“ per WhatsApp senden'}</a>`:''}</div>`}
-      ${mode==='trial'||!BUY.stripe?'':`<p style="font-size:11.5px;opacity:.75;margin:8px 4px 0">${LX('Mit dem Kauf gelten die <a href="agb.html" style="color:inherit">AGB</a>. Die Vollversion startet sofort – damit erlischt dein <a href="agb.html#widerruf" style="color:inherit">Widerrufsrecht</a>. Keine automatische Verlängerung.','The <a href="agb.html" style="color:inherit">terms</a> apply. The full version starts immediately – your <a href="agb.html#widerruf" style="color:inherit">right of withdrawal</a> therefore expires. No automatic renewal.')}</p>`}
+      ${mode==='trial'?'':`<ol class="buysteps"><li><span>1</span><div>${LX('<b>Dr. Muskel Coach</b> aus dem App Store auf dein iPhone laden','Download <b>Dr. Muskel Coach</b> from the App Store to your iPhone')}</div></li><li><span>2</span><div>${LX('Mit <b>demselben Konto</b> anmelden','Sign in with the <b>same account</b>')}</div></li><li><span>3</span><div>${LX('Vollversion in der App kaufen – sie gilt dann auch hier auf der Webseite ✅','Buy the full version in the app – it then also works here on the website ✅')}</div></li></ol>`}
+      ${mode==='trial'?'':`<div class="buyrow"><a class="buy pay" href="${BUY.store}" target="_blank" rel="noopener">${LX('Im App Store holen','Get it on the App Store')}</a></div>`}
       ${(typeof ACCT!=='undefined'&&!ACCT.get())?`<button type="button" class="buy chat alt2" id="gateAcct">👤 ${LX('Mit Konto anmelden','Sign in with account')}</button>`:''}
       <div class="codelbl">${mode==='trial'?LX('Du hast einen Freischalt-Code?','Have an activation code?'):'Schon gekauft? Code einmal eingeben:'}</div>
       <input id="gatePw" type="password" inputmode="numeric" placeholder="Freischalt-Code" aria-label="Freischalt-Code">
@@ -7327,7 +7325,7 @@ const ACCT=(function(){
       :`<p style="font-size:14px;margin:8px 0 0">${LX(`Bitte bestätige deine E-Mail – den Link haben wir an <b>${esc(a.e)}</b> geschickt.`,`Please confirm your e-mail – we sent the link to <b>${esc(a.e)}</b>.`)}${a.pr&&!sale?' '+LX('Danach kannst du die Vollversion 7 Tage kostenlos testen.','After that, you can try the full version free for 7 days.'):''}</p>
         <button class="savebtn" onclick="ACCT.resend(this)">✉️ ${LX('Mail erneut senden','Resend e-mail')}</button>
         <button class="savebtn sec2" style="margin-top:8px" onclick="ACCT.check(this)">🔄 ${LX('Ich habe bestätigt – Status prüfen','I confirmed – check status')}</button>`}
-      ${sale&&!lv&&typeof BUY!=='undefined'&&BUY.stripe?`<a class="savebtn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="${mcBuyUrl()}" target="_blank" rel="noopener">💳 ${LX('Vollversion kaufen','Buy full version')} · ${BUY.price}</a>`:''}
+      ${sale&&!lv&&!IS_IOS_APP&&typeof BUY!=='undefined'&&BUY.store?`<a class="savebtn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="${BUY.store}" target="_blank" rel="noopener">${LX('Vollversion in der iPhone-App holen','Get the full version in the iPhone app')}</a>`:''}
       <button class="savebtn sec2" style="margin-top:12px" onclick="ACCT.logout()">🚪 ${LX('Abmelden','Sign out')}</button>
       <button class="aclink acdel" onclick="ACCT.del()">🗑️ ${LX('Konto löschen','Delete account')}</button></div>`;
   }
