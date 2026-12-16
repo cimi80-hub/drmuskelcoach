@@ -1130,7 +1130,7 @@ const IS_IOS_APP=(function(){ let on=false;
 </script>
 <script>
 /* ===== Demo / Basis / Vollversion ===== */
-const MC=(function(){ const H='1o8nfmawtnm', TRIAL=14, D=864e5;
+const MC=(function(){ const H='1o8nfmawtnm', TRIAL=7, D=864e5;
   /* Vollversion gilt 365 Tage ab Freischaltung (Master-Code: unbegrenzt) */
   const YEAR=365; let has=false, until=0, kind='';
   try{ has=localStorage.getItem('mc_unlock')===H; until=+localStorage.getItem('mc_unlock_until')||0; kind=localStorage.getItem('mc_unlock_kind')||''; }catch(e){}
@@ -1854,12 +1854,12 @@ function appShareSale(){ try{ return JSON.parse(localStorage.getItem('mc_lic')||
 function appShareText(){ const sale=appShareSale();
   if(IS_IOS_APP) return LX('💪 Dr. Muskel Coach – Trainings-App mit Übungsvideos, Trainingsplan, KI-Coach und Ernährungstracker. Kostenlos im App Store:','💪 Dr. Muskel Coach – workout app with exercise videos, training plans, AI coach and food tracker. Free on the App Store:')+'\n'+IOS_STORE_URL;
   return (sale
-    ? LX('💪 Dr. Muskel Coach – Trainings-App mit 3D-Übungen, Trainingsplan, KI-Coach und Ernährungstracker. Kurz kostenlos registrieren und 14 Tage die Vollversion testen:','💪 Dr. Muskel Coach – workout app with 3D exercises, training plans, AI coach and food tracker. Sign up for free and try the full version for 14 days:')
-    : LX('💪 Dr. Muskel Coach – Trainings-App mit 3D-Übungen, Trainingsplan, KI-Coach und Ernährungstracker. Jetzt kurz registrieren und die Vollversion bis 03.12.2027 bekommen – 100 % kostenlos, kein Abo:','💪 Dr. Muskel Coach – workout app with 3D exercises, training plans, AI coach and food tracker. Sign up now and get the full version until 3 Dec 2027 – 100% free, no subscription:'))+'\n'+appUrl(); }
+    ? LX('💪 Dr. Muskel Coach – Trainings-App mit 3D-Übungen, Trainingsplan, KI-Coach und Ernährungstracker. Kurz kostenlos registrieren und 7 Tage die Vollversion testen:','💪 Dr. Muskel Coach – workout app with 3D exercises, training plans, AI coach and food tracker. Sign up for free and try the full version for 7 days:')
+    : LX('💪 Dr. Muskel Coach – Trainings-App mit 3D-Übungen, Trainingsplan, KI-Coach und Ernährungstracker. Jetzt kurz registrieren und die Vollversion 7 Tage kostenlos testen – kein Abo, keine Kosten:','💪 Dr. Muskel Coach – workout app with 3D exercises, training plans, AI coach and food tracker. Sign up now and try the full version free for 7 days – no subscription, no cost:'))+'\n'+appUrl(); }
 function initShare(){ $('waApp').href=waHref(appShareText());
   const ss=$('shareSub'); if(ss){ ss.setAttribute('translate','no'); ss.innerHTML=IS_IOS_APP?LX('Schick die App an Freunde oder Familie – kostenlos im App Store.','Send the app to friends or family – free on the App Store.'):appShareSale()
-    ? LX('Schick die App an Freunde oder Familie – kostenlos registrieren und 14 Tage die Vollversion testen.','Send the app to friends or family – sign up for free and try the full version for 14 days.')
-    : LX('Schick die App an Freunde oder Familie – wer sich registriert, bekommt die Vollversion bis 03.12.2027 <b>100 % kostenlos</b>.','Send the app to friends or family – anyone who signs up gets the full version until 3 Dec 2027 <b>100% free</b>.'); }
+    ? LX('Schick die App an Freunde oder Familie – kostenlos registrieren und 7 Tage die Vollversion testen.','Send the app to friends or family – sign up for free and try the full version for 7 days.')
+    : LX('Schick die App an Freunde oder Familie – wer sich registriert, testet die Vollversion 7 Tage <b>100 % kostenlos</b>.','Send the app to friends or family – anyone who signs up can try the full version for 7 days <b>100% free</b>.'); }
   $('copyApp').onclick=async()=>{ const t=trMsg(appShareText()); try{ await navigator.clipboard.writeText(t); $('copyMsg').textContent='Kopiert ✓ – jetzt in WhatsApp einfügen'; }catch(e){ $('copyMsg').textContent=t; } }; }
 
 /* ============ Kalorien (MET-Methode) ============ */
@@ -6430,12 +6430,12 @@ async function licenseModeAdmin(){
  const fmtT=t=>new Date(t).toLocaleString('de-DE',{timeZone:'Europe/Berlin'});
  async function get(){const r=await fetch(API_URL+'/license-mode',{cache:'no-store'});if(!r.ok)throw Error('Server nicht erreichbar');const j=await r.json();if(j.ok!==true||!['free','sale'].includes(j.mode))throw Error('Serverversion unterstützt den Schalter noch nicht');return j;}
  async function refresh(){button.disabled=true;try{const j=await get();current=j.mode;
-   status.innerHTML='Weltweit aktiv: <b>'+(current==='free'?'🎁 Kostenlose Vollversion':'💳 Verkaufsmodus')+'</b>'+(j.sale_since?'<br><small>Verkaufsmodus erstmals aktiviert: '+fmtT(j.sale_since)+' (Start der 14-Tage-Testphase für Geräte ohne Lizenz)</small>':'');
+   status.innerHTML='Weltweit aktiv: <b>'+(current==='free'?'🎁 Kostenlose Vollversion':'💳 Verkaufsmodus')+'</b>'+(j.sale_since?'<br><small>Verkaufsmodus erstmals aktiviert: '+fmtT(j.sale_since)+' (Start der 7-Tage-Testphase für Geräte ohne Lizenz)</small>':'');
    button.textContent=current==='free'?'💳 Verkaufsmodus aktivieren …':'🎁 Kostenlose Vollversion aktivieren …';button.disabled=false;
    try{ const L=JSON.parse(localStorage.getItem('mc_lic')||'{}'); if(L.mode!==(IS_IOS_APP?'free':j.mode)){ localStorage.setItem('mc_lic',JSON.stringify({mode:(IS_IOS_APP?'free':j.mode),sale_since:+j.sale_since||0,accounts:!!j.accounts,at:Date.now()})); } }catch(e){} }
   catch(e){status.textContent=e.message;button.textContent='Nicht verfügbar';}}
  button.onclick=async()=>{if(!current)return;const next=current==='free'?'sale':'free';
-  if(next==='sale'){ const w=prompt('Verkaufsmodus weltweit aktivieren?\n\n• Neue Nutzer bekommen 14 Tage Testzugang, danach nur Basis-Version ohne Lizenz.\n• Gratis- und Kauflizenzen, Konten bis 03.12.2027 und Codes bleiben gültig.\n• Kaufknöpfe (Stripe) werden wieder angezeigt.\n\nZum Bestätigen VERKAUF eintippen:'); if((w||'').trim().toUpperCase()!=='VERKAUF'){ toast2('Nicht geändert'); return; } }
+  if(next==='sale'){ const w=prompt('Verkaufsmodus weltweit aktivieren?\n\n• Neue Nutzer bekommen 7 Tage Testzugang, danach nur Basis-Version ohne Lizenz.\n• Gratis- und Kauflizenzen, Konten bis 03.12.2027 und Codes bleiben gültig.\n• Kaufknöpfe (Stripe) werden wieder angezeigt.\n\nZum Bestätigen VERKAUF eintippen:'); if((w||'').trim().toUpperCase()!=='VERKAUF'){ toast2('Nicht geändert'); return; } }
   else if(!confirm('Kostenlose Vollversion weltweit aktivieren? Alle Nutzer haben dann wieder vollen Zugriff, Kaufknöpfe verschwinden.')) return;
   button.disabled=true;status.textContent='Änderung wird gespeichert …';
   try{const r=await fetch(API_URL+'/admin/license-mode',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey()},body:JSON.stringify({mode:next})});if(!r.ok)throw Error('Server hat die Änderung abgelehnt ('+r.status+')');const j=await r.json();if(j.ok!==true||j.mode!==next)throw Error('Änderung nicht bestätigt');
@@ -7081,7 +7081,7 @@ const ACCT=(function(){
   let ov=null;
   function close(){ if(ov){ ov.remove(); ov=null; document.body.style.overflow=''; } }
   function sheet(html){ close(); ov=document.createElement('div'); ov.className='acov'; ov.innerHTML=`<div class="acbox" translate="no" role="dialog" aria-modal="true">${html}</div>`; ov.onclick=e=>{ if(e.target===ov) close(); }; document.body.appendChild(ov); document.body.style.overflow='hidden'; return ov; }
-  const promoTxt=()=>LX(`Während der Gratisaktion bekommt dein bestätigtes Konto automatisch die <b>Vollversion bis ${fmt(PROMO_DATE)}</b> – auf allen Geräten, auf denen du dich anmeldest.`,`During the free promotion, your confirmed account automatically gets the <b>full version until ${fmt(PROMO_DATE)}</b> – on every device you sign in on.`);
+  const promoTxt=()=>LX('Mit deinem bestätigten Konto testest du die <b>Vollversion 7 Tage kostenlos</b> – auf allen Geräten, auf denen du dich anmeldest.','With your confirmed account you can try the <b>full version free for 7 days</b> – on every device you sign in on.');
   const dataTxt=()=>LX('Dein Konto sichert nur deine Lizenz. Trainings- und Ernährungsdaten bleiben auf diesem Gerät gespeichert und werden nicht übertragen.','Your account only stores your license. Training and nutrition data stay on this device and are not transferred.');
   function open(tab){
     tab=tab||'reg'; const L=lic(); if(tab==='reg'&&!L.accounts){ toast2(ERR.closed); tab='login'; }
@@ -7178,7 +7178,7 @@ const ACCT=(function(){
       <p style="font-size:14px;margin:0 0 6px;word-break:break-all"><b>${esc(a.e)}</b></p><div>${st}${lt}</div>
       ${a.v?(lv?`<p class="muted" style="font-size:12.5px;margin:8px 0 0">${LX('Gilt auf allen Geräten, auf denen du dich mit diesem Konto anmeldest.','Works on every device where you sign in with this account.')} ${dataTxt()}</p>`
         :`<p style="font-size:14px;margin:8px 0 0">${sale?LX('Dein Konto hat gerade keine Vollversion.','Your account has no full version right now.'):LX('Die Gratisaktion für dieses Konto ist nicht aktiv – schreib uns gern im Chat.','The free promotion isn’t active for this account – feel free to contact us via chat.')}</p>`)
-      :`<p style="font-size:14px;margin:8px 0 0">${LX(`Bitte bestätige deine E-Mail – den Link haben wir an <b>${esc(a.e)}</b> geschickt.`,`Please confirm your e-mail – we sent the link to <b>${esc(a.e)}</b>.`)}${a.pr&&!sale?' '+LX(`Danach gilt die Vollversion bis ${fmt(PROMO_DATE)}.`,`After that, the full version is valid until ${fmt(PROMO_DATE)}.`):''}</p>
+      :`<p style="font-size:14px;margin:8px 0 0">${LX(`Bitte bestätige deine E-Mail – den Link haben wir an <b>${esc(a.e)}</b> geschickt.`,`Please confirm your e-mail – we sent the link to <b>${esc(a.e)}</b>.`)}${a.pr&&!sale?' '+LX('Danach kannst du die Vollversion 7 Tage kostenlos testen.','After that, you can try the full version free for 7 days.'):''}</p>
         <button class="savebtn" onclick="ACCT.resend(this)">✉️ ${LX('Mail erneut senden','Resend e-mail')}</button>
         <button class="savebtn sec2" style="margin-top:8px" onclick="ACCT.check(this)">🔄 ${LX('Ich habe bestätigt – Status prüfen','I confirmed – check status')}</button>`}
       ${sale&&!lv&&typeof BUY!=='undefined'&&BUY.stripe?`<a class="savebtn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="${mcBuyUrl()}" target="_blank" rel="noopener">💳 ${LX('Vollversion kaufen','Buy full version')} · ${BUY.price}</a>`:''}
@@ -7188,8 +7188,8 @@ const ACCT=(function(){
   /* ---- Hinweis auf der Startseite (nur Gratisaktion, ohne Konto, wegklickbar) ---- */
   function renderHome(){ const b=$('acctHome'); if(!b) return; const a=get(), L=lic(); let hide=''; try{ hide=localStorage.getItem('mc_acct_home')||''; }catch(e){}
     if(L.mode==='sale'||a||hide||!L.accounts){ b.innerHTML=''; return; }
-    b.innerHTML=`<div class="achome" translate="no"><button class="x" type="button" aria-label="${LX('Schließen','Close')}" id="acHomeX">×</button><b>🎁 ${LX(`Vollversion bis ${fmt(PROMO_DATE)} sichern`,`Secure the full version until ${fmt(PROMO_DATE)}`)}</b>
-      <p>${LX('Erstelle ein kostenloses Konto und bestätige deine E-Mail – dann gilt die Vollversion auch, wenn die Gratisaktion endet.','Create a free account and confirm your e-mail – your full version then stays active after the free promotion ends.')}</p>
+    b.innerHTML=`<div class="achome" translate="no"><button class="x" type="button" aria-label="${LX('Schließen','Close')}" id="acHomeX">×</button><b>🎁 ${LX('Vollversion 7 Tage gratis testen','Try the full version free for 7 days')}</b>
+      <p>${LX('Erstelle ein kostenloses Konto und bestätige deine E-Mail – dann testest du alle Funktionen 7 Tage lang, ohne Kosten und ohne Abo.','Create a free account and confirm your e-mail – then try every feature for 7 days, free and without a subscription.')}</p>
       <button class="savebtn" type="button" id="acHomeGo">${LX('Kostenloses Konto erstellen','Create free account')}</button></div>`;
     $('acHomeGo').onclick=()=>open('reg'); $('acHomeX').onclick=()=>{ try{ localStorage.setItem('mc_acct_home','1'); }catch(e){} b.innerHTML=''; };
   }
@@ -7215,8 +7215,8 @@ const ACCT=(function(){
       <img class="tb-logo" src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(255,40,40,.35)">
       <h2>${sale?LX('Kurz registrieren','Quick sign-up'):LX('Jetzt <span>kostenlos</span> registrieren','Sign up <span>free</span> now')}</h2>
       ${sale?`<p>${LX(`Registriere dich kurz kostenlos – dann startet deine ${MC.TRIAL}-Tage-Testphase der Vollversion.`,`Sign up quickly for free – your ${MC.TRIAL}-day full-version trial then starts.`)}</p>`
-        :`<p style="color:var(--txt);font-size:16px">${LX('Registriere dich kurz und erhalte die <b>Vollversion</b> – <b style="color:var(--acc)">100 % kostenlos</b>.','Sign up quickly and get the <b>full version</b> – <b style="color:var(--acc)">100% free</b>.')}</p>
-        <p>${LX(`Kein Abo, keine Zahlungsdaten – nur E-Mail und Passwort. Nach der Bestätigung deiner E-Mail gilt die Vollversion bis ${dt(PROMO_DATE)}.`,`No subscription, no payment details – just e-mail and password. After confirming your e-mail, the full version is valid until ${dt(PROMO_DATE)}.`)}</p>`}
+        :`<p style="color:var(--txt);font-size:16px">${LX('Registriere dich kurz und teste die <b>Vollversion 7 Tage</b> – <b style="color:var(--acc)">100 % kostenlos</b>.','Sign up quickly and try the <b>full version for 7 days</b> – <b style="color:var(--acc)">100% free</b>.')}</p>
+        <p>${LX('Kein Abo, keine Zahlungsdaten, keine Verpflichtung – nur E-Mail und Passwort. Der Test endet nach 7 Tagen automatisch, es entstehen keine Kosten.','No subscription, no payment details, no commitment – just e-mail and password. The trial ends automatically after 7 days, at no cost.')}</p>`}
       <button type="button" class="rwgo" id="rwReg">👤 ${LX('Jetzt kostenlos registrieren','Sign up free now')}</button>
       <button type="button" class="rwgo rwsec" id="rwLogin">${LX('Ich habe schon ein Konto','I already have an account')}</button>
       <small>${LX('Dein Konto sichert nur deine Lizenz. Trainings- und Ernährungsdaten bleiben auf diesem Gerät gespeichert und werden nicht übertragen.','Your account only stores your license. Training and nutrition data stay on this device and are not transferred.')}</small>
