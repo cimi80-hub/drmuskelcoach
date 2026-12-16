@@ -1293,7 +1293,7 @@ function onBucket(){ return Math.floor(Date.now()/ON_W); }
 function onlinePing(){ try{ if(document.visibilityState!=='visible'||!navigator.onLine||isDevDev()||!statOk()) return; const b=onBucket(); if(b===onLast) return; onLast=b; cntHit('on-'+b).then(v=>{ if(v===null) onLast=-1; }); }catch(e){} }
 setTimeout(onlinePing,1500); setInterval(onlinePing,15000); document.addEventListener('visibilitychange',onlinePing);
 /* Statistik-Neustart (gleiche Nummer wie auf dem Server): Merker zurücksetzen, damit jedes echte Gerät neu gezählt wird */
-(function(){ const EP='20261214'; try{ if(localStorage.getItem('mc_stat_epoch')!==EP){ ['mc_cc','mc_counted','mc_cnt_inst','mc_day','mc_cnt_pro','mc_fn_wl','mc_fn_rs','mc_fn_rg'].forEach(k=>localStorage.removeItem(k)); localStorage.setItem('mc_stat_epoch',EP); } }catch(e){} })();
+(function(){ const EP='20261217'; try{ if(localStorage.getItem('mc_stat_epoch')!==EP){ ['mc_cc','mc_counted','mc_cnt_inst','mc_cnt_ios','mc_day','mc_cnt_pro','mc_fn_wl','mc_fn_rs','mc_fn_rg','mc_dev_api'].forEach(k=>localStorage.removeItem(k)); localStorage.setItem('mc_stat_epoch',EP); } }catch(e){} })();
 function trackCC(){ try{ if(statOk()&&!localStorage.getItem('mc_cc')){ const c=myCountry(); cntHit('cc-'+c).then(v=>{ if(v!==null) localStorage.setItem('mc_cc',c); }); } }catch(e){} } trackCC();
 function track(){ if(!statOk()) return; const today=bDay();
   try{ if(!localStorage.getItem('mc_counted')){ cntHit('users').then(v=>{ if(v!==null){ localStorage.setItem('mc_counted','1'); cntHit('n-'+today); } }); }
@@ -5315,7 +5315,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17a';
+const APP_VERSION='2026-12-17b';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -5671,7 +5671,7 @@ function devDraw(S,days,note){ if(!$('devStats')) return; const red=DEVC.filter(
     const vals=S.w||[]; const mx=Math.max(1,...vals.map(v=>v||0));
     $('devWeek').innerHTML=`<div class="pch"><b>Aktive Nutzer – letzte 7 Tage</b><button class="iconbtn" id="devRef" style="padding:4px 10px;font-size:12px">🔄</button></div>
       ${vals.length?`<div class="devbars">${days.map((d,i)=>`<div><i style="height:${Math.round(100*(vals[i]||0)/mx)}%"></i><b>${vals[i]??'–'}</b>${S.wios?`<small style="color:var(--acc)">🍏${S.wios[i]||0}</small>`:''}<small>${['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]}</small></div>`).join('')}</div>`:''}
-      <p class="muted" style="margin:6px 0 0;font-size:12px">${S.wios?'🍏 = davon in der iPhone-App (gezählt ab 16.12.2026) · ':''}${note}</p>`;
+      <p class="muted" style="margin:6px 0 0;font-size:12px">${S.wios?'🍏 = davon in der iPhone-App (gezählt ab 17.12.2026) · ':''}${note}</p>`;
     const rb=$('devRef'); if(rb) rb.onclick=()=>devStats(true); }
 async function devFunnel(){ const el=$('devFunnel'); if(!el) return; const d=bDay();
   const [w,s,g,wt,st,gt]=await Promise.all(['fwl-all','frs-all','frg-all','fwl-'+d,'frs-'+d,'frg-'+d].map(k=>cntGet(k,0))); if(!$('devFunnel')) return;
