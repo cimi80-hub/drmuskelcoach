@@ -27,6 +27,7 @@ try:
       pg.wait_for_timeout(ms); pg.evaluate("(()=>{for(const id of ['wnPop','instPop']){const w=document.getElementById(id); if(w) w.classList.remove('on');} try{localStorage.setItem('mc_seen_ver',APP_VERSION)}catch(e){} })()")
     pg.goto(APP); settle(3000); pg.goto(APP); settle(2000)
     ok('App lädt, Registrierung offen', pg.evaluate("(()=>{try{return JSON.parse(localStorage.getItem('mc_lic')||'{}').accounts===true}catch(e){return false}})()"))
+    SALE=pg.evaluate("(()=>{try{return JSON.parse(localStorage.getItem('mc_lic')||'{}').mode==='sale'}catch(e){return false}})()"); print('Modus:', 'Verkauf' if SALE else 'kostenlos')
     pg.evaluate("ACCT.open('reg')"); pg.fill('#acMail',EM); pg.fill('#acPw',PW)
     if pg.query_selector('#acSex button[data-v=m]'): pg.click('#acSex button[data-v=m]')
     pg.click('#acGo'); pg.wait_for_timeout(4000)
@@ -38,7 +39,8 @@ try:
     ok('Absender muskel.coach@cimi3.de', m and m['from']=='muskel.coach@cimi3.de', m and m['from'])
     ok('Bestätigungslink zeigt auf die richtige Umgebung', link.startswith(EXPECT), link[:60])
     pg.goto(link); settle(4000)
-    ok('Link in der App: Bestätigung + Glückwunsch mit Datum', pg.query_selector('.confpop') is not None and re.search(r'0?3\.12\.2027',pg.inner_text('.confpop')), pg.inner_text('body')[:200])
+    if SALE: ok('Link in der App: E-Mail bestätigt (Verkaufsmodus: Testphase)', pg.evaluate("!!ACCT.get()&&ACCT.get().v===1"), pg.evaluate("JSON.stringify(ACCT.get())"))
+    else: ok('Link in der App: Bestätigung + Glückwunsch mit Datum', pg.query_selector('.confpop') is not None and re.search(r'0?3\.12\.2027',pg.inner_text('.confpop')), pg.inner_text('body')[:200])
     if pg.query_selector('.confpop'): pg.click('.confpop button'); settle(1500)
     pg.evaluate("ACCT.open('forgot')"); pg.fill('#acMail',EM); pg.click('#acGo'); pg.wait_for_timeout(2500)
     m2=mailtm.wait(box,r'(?i)passwort'); ok('Reset-Mail kommt im externen Postfach an', m2, 'keine Mail')
@@ -51,7 +53,8 @@ try:
     rq=urllib.request.Request(API+'/auth/login',data=json.dumps({'email':EM,'password':PW2}).encode(),headers={'Content-Type':'application/json','User-Agent':'Mozilla/5.0 (DrMuskelCoach-E2E)'},method='POST')
     try: j=json.load(urllib.request.urlopen(rq,timeout=30))
     except urllib.error.HTTPError as e: j={'ok':False,'status':e.code}
-    ok('Anmeldung mit neuem Passwort (zweites Gerät) + Lizenz', j.get('ok') and j['account']['license_until'], j)
+    if SALE: ok('Anmeldung mit neuem Passwort (zweites Gerät) + Testphase', j.get('ok') and j['account']['verified'] and j['account'].get('trial_start'), j)
+    else: ok('Anmeldung mit neuem Passwort (zweites Gerät) + Lizenz', j.get('ok') and j['account']['license_until'], j)
     ok('Keine JavaScript-Fehler', not errs, errs[:3])
     b.close()
 finally:
