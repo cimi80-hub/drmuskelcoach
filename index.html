@@ -5314,7 +5314,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16h';
+const APP_VERSION='2026-12-16i';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6112,7 +6112,7 @@ const IAP=(function(){
     b.innerHTML=`<button type="button" class="dpmain">${MC.unlocked?LX(`⭐ Vollversion · noch <b>${MC.daysLeft} Tage</b>`,`⭐ Full version · <b>${MC.daysLeft} days</b> left`):MC.trial?LX(`🎁 Test · noch <b>${MC.left} ${MC.left===1?'Tag':'Tage'}</b>`,`🎁 Trial · <b>${MC.left} ${MC.left===1?'day':'days'}</b> left`):MC.trialAvail?LX('🎁 <b>7 Tage kostenlos testen</b>','🎁 <b>Try free for 7 days</b>'):LX('🔓 Lite · <b>Vollversion holen</b>','🔓 Lite · <b>Get full version</b>')}</button>`;
     b.querySelector('.dpmain').onclick=()=>show(); }
   /* Start: offene Käufe nachreichen, ausstehende Apple-Transaktionen abholen, einmalige Hinweise */
-  function boot(){ if(!on) return; if(typeof ACCT==='undefined'||document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0),{once:true}); return; } load(); pill();
+  function boot(){ if(!on) return; if(typeof ACCT==='undefined'||document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0),{once:true}); return; } load(); pill(); try{ renderAcctTab(); }catch(e){}
     try{ NP.addListener('transactionUpdated',tx=>{ if(tx&&tx.jwsRepresentation&&(tx.productIdentifier===P_FULL||tx.productIdentifier===P_TRIAL)) claim([tx.jwsRepresentation],true); }); }catch(e){}
     const a=ACCT.get(); if(a&&a.t&&a.v){ const p=pend(); if(p.length) claim(p,true);
       let last=0; try{ last=+localStorage.getItem('mc_iap_sync')||0; }catch(e){}
@@ -7327,7 +7327,7 @@ const ACCT=(function(){
 
   /* ---- Karte im Profil ---- */
   function card(){
-    const a=get(), L=lic(), sale=L.mode==='sale';
+    const a=get(), L=lic(), sale=L.mode==='sale'||(typeof MC!=='undefined'&&!MC.free);
     if(!a&&!L.accounts) return '';
     if(!a) return `<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard" id="acctCard" translate="no">
       <p style="font-size:14px;margin:0 0 8px">${sale?LX('Melde dich an, damit deine Vollversion auf allen deinen Geräten gilt.','Sign in so your full version works on all your devices.'):'🎁 '+promoTxt()}</p>
@@ -7340,7 +7340,7 @@ const ACCT=(function(){
     return `<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard" id="acctCard" translate="no">
       <p style="font-size:14px;margin:0 0 6px;word-break:break-all"><b>${esc(a.e)}</b></p><div>${st}${lt}</div>
       ${a.v?(lv?`<p class="muted" style="font-size:12.5px;margin:8px 0 0">${LX('Gilt auf allen Geräten, auf denen du dich mit diesem Konto anmeldest.','Works on every device where you sign in with this account.')} ${dataTxt()}</p>`
-        :`<p style="font-size:14px;margin:8px 0 0">${sale?LX('Dein Konto hat gerade keine Vollversion.','Your account has no full version right now.'):LX('Die Gratisaktion für dieses Konto ist nicht aktiv – schreib uns gern im Chat.','The free promotion isn’t active for this account – feel free to contact us via chat.')}</p>`)
+        :`<p style="font-size:14px;margin:8px 0 0">${sale?LX('Dein Konto hat gerade keine Vollversion.','Your account has no full version right now.'):LX('Die Gratisaktion für dieses Konto ist nicht aktiv – schreib uns gern eine E-Mail.','The free promotion isn’t active for this account – feel free to e-mail us.')}</p>`)
       :`<p style="font-size:14px;margin:8px 0 0">${LX(`Bitte bestätige deine E-Mail – den Link haben wir an <b>${esc(a.e)}</b> geschickt.`,`Please confirm your e-mail – we sent the link to <b>${esc(a.e)}</b>.`)}${a.pr&&!sale?' '+LX('Danach kannst du die Vollversion 7 Tage kostenlos testen.','After that, you can try the full version free for 7 days.'):''}</p>
         <button class="savebtn" onclick="ACCT.resend(this)">✉️ ${LX('Mail erneut senden','Resend e-mail')}</button>
         <button class="savebtn sec2" style="margin-top:8px" onclick="ACCT.check(this)">🔄 ${LX('Ich habe bestätigt – Status prüfen','I confirmed – check status')}</button>`}
