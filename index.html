@@ -5314,7 +5314,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16n';
+const APP_VERSION='2026-12-16o';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -5584,9 +5584,6 @@ function devRender(){ const ov=$('devSheet');
     <div class="pc" id="devFunnel"><p class="muted" style="margin:0">Lade …</p></div>
     <p class="muted">Ermittelt aus Zeitzone und Spracheinstellung des Handys – ohne IP-Adresse, anonym. Zählt jedes Gerät einmal ab diesem Update (frühere Nutzer erst beim nächsten Öffnen).</p>
 
-    <h3 class="vh">🛡️ Freischaltungen &amp; Sicherheit</h3>
-    <div class="pc" id="devSec"><p class="muted" style="margin:0">Lade Protokoll …</p></div>
-    <p class="muted">Gezählt ab 25.11.2026, pro Tag nach deutscher Zeit. Master-Code-Freischaltungen sollten nur deine eigenen Geräte sein. Fehlversuche = falsche Codes; „doppelt“ = jemand wollte einen schon benutzten Code nochmal einlösen.</p>
     <h3 class="vh">🧪 Test-Werkzeuge</h3>
     <div class="pc"><p class="muted" style="margin:0 0 8px">So sieht die App für Kunden aus – nur zum Ansehen. Deine eigene Freischaltung bleibt erhalten.</p>
       <div class="devview">${[['','⭐ Vollversion'],['basic','🔓 Lite-Version'],['trial','🎁 Demo'],['renew','⏳ Noch 5 Tage'],['expired','⌛ Abgelaufen']].map(([k,l])=>`<button data-dv="${k}" class="${(MC.preview||'')===k?'on':''}">${l}</button>`).join('')}</div>
