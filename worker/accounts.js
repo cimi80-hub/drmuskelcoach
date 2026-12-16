@@ -631,6 +631,7 @@ const FILTERS = {
   verified: 'verified IS NOT NULL', unverified: 'verified IS NULL', blocked: 'blocked IS NOT NULL',
   licensed: 'license_until > :now AND blocked IS NULL', expired: 'license_until IS NOT NULL AND license_until <= :now',
   nolicense: 'license_until IS NULL', promo: "license_kind = 'promo'", paid: "license_kind = 'paid'", manual: "license_kind = 'manual'",
+  apple: "license_kind = 'apple'", trial: "trial_start IS NOT NULL AND trial_start > :now - 604800000 AND (license_until IS NULL OR license_until <= :now)",
 };
 function where(url) {
   const q = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
@@ -677,7 +678,7 @@ export async function handleAdminAccounts(req, env, url, h) {
     const [list, total, sum, mails, stripe] = await Promise.all([
       db.prepare(`SELECT ${COLS} FROM accounts ${sql} ORDER BY created DESC LIMIT ? OFFSET ?`).bind(...b, limit, offset).all(),
       db.prepare(`SELECT COUNT(*) AS n FROM accounts ${sql}`).bind(...b).first(),
-      db.prepare(`SELECT COUNT(*) AS all_n, SUM(verified IS NOT NULL) AS verified, SUM(license_until > ? AND blocked IS NULL) AS licensed, SUM(license_kind='promo') AS promo, SUM(license_kind='paid') AS paid, SUM(blocked IS NOT NULL) AS blocked FROM accounts`).bind(now).first(),
+      db.prepare(`SELECT COUNT(*) AS all_n, SUM(verified IS NOT NULL) AS verified, SUM(license_until > ? AND blocked IS NULL) AS licensed, SUM(license_kind='promo') AS promo, SUM(license_kind='paid') AS paid, SUM(license_kind='apple') AS apple, SUM(trial_start IS NOT NULL AND trial_start > ? AND (license_until IS NULL OR license_until <= ?)) AS trial, SUM(blocked IS NOT NULL) AS blocked FROM accounts`).bind(now, now - 7 * D, now).first(),
       db.prepare('SELECT SUM(ok = 1) AS ok, SUM(ok = 0) AS fail, SUM(ok = 2) AS queued FROM mail_log WHERE ts > ?').bind(now - D).first(),
       db.prepare("SELECT COUNT(*) AS n FROM stripe_events WHERE status = 'unmatched'").first(),
     ]);
