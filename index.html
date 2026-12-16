@@ -5314,7 +5314,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16o';
+const APP_VERSION='2026-12-16p';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6594,13 +6594,13 @@ const cdt=t=>t?new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'}
 const cdtEnd=t=>t?new Date(t-1).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'}):'–';
 function custBadges(a){ const now=Date.now(); const b=[];
   b.push(a.blocked?'<span class="acbadge r">gesperrt</span>':a.verified?'<span class="acbadge g">bestätigt</span>':'<span class="acbadge w">unbestätigt</span>');
-  if(a.license_until) b.push(a.license_until>now?`<span class="acbadge g">${({promo:'Aktion',paid:'bezahlt',manual:'manuell'})[a.license_kind]||a.license_kind||'Lizenz'} bis ${cdtEnd(a.license_until)}</span>`:`<span class="acbadge r">abgelaufen ${cdtEnd(a.license_until)}</span>`);
+  if(a.license_until) b.push(a.license_until>now?`<span class="acbadge g">${({promo:'Aktion',paid:'bezahlt (Web)',manual:'manuell',apple:'🍏 Apple-Kauf'})[a.license_kind]||a.license_kind||'Lizenz'} bis ${cdtEnd(a.license_until)}</span>`:`<span class="acbadge r">abgelaufen ${cdtEnd(a.license_until)}</span>`);
   else b.push('<span class="acbadge">keine Lizenz</span>');
   return b.join(''); }
 async function custAdmin(){ const box=$('custBox'); if(!box) return;
   box.innerHTML=`<b>👥 Kunden &amp; Konten</b><div id="cmSum" class="cmsum"><div><b>…</b><small>Konten</small></div><div><b>…</b><small>bestätigt</small></div><div><b>…</b><small>mit Lizenz</small></div></div>
    <p class="muted" id="cmInfo" style="font-size:12px;margin:4px 0"></p>
-   <div class="cmrow"><input id="cmQ" type="search" placeholder="E-Mail oder Konto-ID suchen" value="${esc(CUST.q)}" autocapitalize="off"><select id="cmF">${[['','Alle'],['verified','Bestätigt'],['unverified','Unbestätigt'],['licensed','Lizenz aktiv'],['expired','Lizenz abgelaufen'],['nolicense','Ohne Lizenz'],['promo','Aktion 2027'],['paid','Bezahlt'],['manual','Manuell'],['blocked','Gesperrt']].map(([k,l])=>`<option value="${k}"${CUST.f===k?' selected':''}>${l}</option>`).join('')}</select></div>
+   <div class="cmrow"><input id="cmQ" type="search" placeholder="E-Mail oder Konto-ID suchen" value="${esc(CUST.q)}" autocapitalize="off"><select id="cmF">${[['','Alle'],['verified','Bestätigt'],['unverified','Unbestätigt'],['licensed','Lizenz aktiv'],['expired','Lizenz abgelaufen'],['nolicense','Ohne Lizenz'],['apple','🍏 Apple-Käufer'],['trial','🎁 In Testphase'],['promo','Aktion 2027'],['paid','Bezahlt (Web, alt)'],['manual','Manuell'],['blocked','Gesperrt']].map(([k,l])=>`<option value="${k}"${CUST.f===k?' selected':''}>${l}</option>`).join('')}</select></div>
    <div class="cmrow"><button class="savebtn sec2" style="margin:0" id="cmCsv">⬇️ CSV-Export (aktuelle Auswahl)</button></div>
    <div id="cmList" class="cmlist"><p class="muted">Lade …</p></div><div id="cmMore"></div><div id="cmDet"></div>`;
   let t=0; $('cmQ').oninput=e=>{ clearTimeout(t); t=setTimeout(()=>{ CUST.q=e.target.value.trim(); CUST.off=0; custLoad(); },350); };
@@ -6611,7 +6611,7 @@ async function custLoad(append){ const L=$('cmList'); if(!L) return;
   let j; try{ const r=await custApi('/admin/accounts?limit=50&offset='+CUST.off+'&q='+encodeURIComponent(CUST.q)+'&f='+CUST.f); j=await r.json(); }catch(e){ L.innerHTML='<p class="muted">'+esc(e.message||'Server nicht erreichbar')+'</p>'; return; }
   if(!j.ok&&j.error==='admin_key_weak'){ custWeak(); return; }
   if(!j.ok){ L.innerHTML='<p class="muted">Diese Serverversion kennt noch keine Konten.</p>'; return; }
-  const s=j.summary||{}; $('cmSum').innerHTML=`<div><b>${s.all_n||0}</b><small>Konten</small></div><div><b>${s.verified||0}</b><small>bestätigt</small></div><div><b>${s.licensed||0}</b><small>mit Lizenz</small></div><div><b>${s.promo||0}</b><small>Aktion 2027</small></div><div><b>${s.paid||0}</b><small>bezahlt</small></div><div><b>${s.blocked||0}</b><small>gesperrt</small></div>`;
+  const s=j.summary||{}; $('cmSum').innerHTML=`<div><b>${s.all_n||0}</b><small>Konten</small></div><div><b>${s.verified||0}</b><small>bestätigt</small></div><div><b>${s.licensed||0}</b><small>mit Lizenz</small></div><div><b>${s.promo||0}</b><small>Aktion 2027</small></div><div><b>${s.apple||0}</b><small>🍏 Apple-Käufer</small></div><div><b>${s.trial||0}</b><small>🎁 in Testphase</small></div><div><b>${s.blocked||0}</b><small>gesperrt</small></div>`;
   custOpenRow(j);
   const m=j.mail24h||{}; $('cmInfo').innerHTML=(j.mailConfigured?`✉️ Mailversand aktiv · letzte 24 h: ${m.ok||0} gesendet${m.fail?', <b style="color:#ff8a8a">'+m.fail+' fehlgeschlagen</b>':''}`:'⚠️ <b>Mailversand nicht eingerichtet</b> (Secret MC_SMTP_PASS fehlt) – Registrierungen sind möglich, Bestätigungsmails kommen erst danach.')+(j.stripeUnmatched?` · 💳 ${j.stripeUnmatched} Zahlung(en) ohne Konto-Zuordnung`:'');
   const rows=(j.items||[]).map(a=>`<button data-id="${a.id}"><b>${esc(a.email)}</b><div>${custBadges(a)}</div><small>registriert ${cdt(a.created)}${a.last_login?' · zuletzt angemeldet '+cdt(a.last_login):''}${a.note?' · 📝 '+esc(a.note):''}</small></button>`).join('');
@@ -6639,7 +6639,7 @@ function custOpenRow(j){ const i=$('cmInfo'); if(!i||$('cmOpen')) return;
 async function custDetail(id){ const D=$('cmDet'); if(!D) return; D.innerHTML='<div class="cmdet">Lade …</div>'; D.scrollIntoView({behavior:'smooth',block:'nearest'});
   let j; try{ j=await (await custApi('/admin/accounts/'+id)).json(); }catch(e){ D.innerHTML='<div class="cmdet">'+esc(e.message)+'</div>'; return; }
   if(!j.ok){ D.innerHTML='<div class="cmdet">Nicht gefunden.</div>'; return; }
-  const a=j.account, ev={promo:'Aktion',paid:'Zahlung',manual:'manuell',revoke:'entzogen',block:'gesperrt',unblock:'entsperrt'};
+  const a=j.account, ev={promo:'Aktion',paid:'Zahlung (Web)',manual:'manuell',revoke:'entzogen',block:'gesperrt',unblock:'entsperrt',apple:'🍏 Apple-Kauf 12 Monate',apple_trial:'🎁 Apple-Testphase gestartet',apple_refund:'↩️ Apple-Erstattung',testreset:'🧪 auf Lite zurückgesetzt'};
   D.innerHTML=`<div class="cmdet"><b style="word-break:break-all">${esc(a.email)}</b> <small class="muted">${a.id}</small><div>${custBadges(a)}</div>
     <table><tr><td>Registriert</td><td>${cdt(a.created)}</td></tr><tr><td>Bestätigt</td><td>${cdt(a.verified)}</td></tr><tr><td>Aktion berechtigt</td><td>${a.promo_eligible?'ja':'nein'}</td></tr><tr><td>Lizenz bis</td><td>${cdtEnd(a.license_until)} ${a.license_kind?'('+esc(a.license_kind)+')':''}</td></tr><tr><td>Testphase ab</td><td>${cdt(a.trial_start)}</td></tr><tr><td>Geräte angemeldet</td><td>${(j.sessions||{}).n||0}</td></tr><tr><td>Sprache</td><td>${a.lang||'de'}</td></tr></table>
     <div class="cmrow"><select id="cmMon">${[1,3,6,12,24].map(m=>`<option value="${m}"${m===12?' selected':''}>${m} Monat${m>1?'e':''}</option>`).join('')}</select><button class="savebtn" style="margin:0;flex:1" id="cmGrant">⭐ Freischalten / verlängern</button></div>
