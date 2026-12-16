@@ -5314,7 +5314,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16m';
+const APP_VERSION='2026-12-16n';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6989,7 +6989,7 @@ function coShow(G){ const out=$('coOut'); if(!out||!G) return; const txt=coText(
     try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
     const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); };
   out.scrollIntoView({behavior:'smooth',block:'start'}); }
-(function(){ const prev=devRender; devRender=function(){ const r=prev.apply(this,arguments); try{ coMount(); }catch(e){} return r; }; })();
+/* Kooperations-Codes abgeschaltet (Dez. 2026): Verkauf nur über Apple; Partner werden in der Kundenverwaltung freigeschaltet */
 </script>
 <script>
 /* ===== Startseite: „Heute gegessen“ aus dem Ernährungstracker (nur lesen, nichts anlegen) ===== */
