@@ -5315,7 +5315,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16r';
+const APP_VERSION='2026-12-16s';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -7393,11 +7393,14 @@ const ACCT=(function(){
     /* „history“ ist in dieser App eine eigene Funktion → Link-Token merken, damit ein Neuladen ihn nicht erneut verarbeitet */
     const key=(vt?'v:':'r:')+(vt||rt).slice(0,16); let done=''; try{ done=localStorage.getItem('mc_link_done')||''; }catch(e){}
     if(done.split(',').includes(key)) return;
-    try{ localStorage.setItem('mc_link_done',[key].concat(done.split(',').filter(Boolean)).slice(0,10).join(',')); }catch(e){}
+    const markDone=()=>{ try{ let d=localStorage.getItem('mc_link_done')||''; localStorage.setItem('mc_link_done',[key].concat(d.split(',').filter(Boolean)).slice(0,10).join(',')); }catch(e){} };
+    /* Bestätigungslink erst nach der Server-Antwort als erledigt merken: lädt die App beim Start neu (z. B. Testphase), wird er sonst nie abgeschickt */
+    if(!vt) markDone();
     try{ const Hh=window.history; if(Hh&&typeof Hh.replaceState==='function'){ q.delete('verify'); q.delete('reset'); Hh.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash); } }catch(e){}
     if(vt){
       sheet(`<div style="font-size:48px">⏳</div><h2>${LX('E-Mail wird bestätigt …','Confirming e-mail …')}</h2>`);
       const j=await req('POST','/auth/verify',{token:vt});
+      if(j.ok||(j._st&&j._st<500)) markDone();
       if(!j.ok){ sheet(`<div style="font-size:48px">⚠️</div><h2>${LX('Bestätigung nicht möglich','Confirmation failed')}</h2><p>${errText(j)}</p><button class="savebtn" type="button" id="acOk">${LX('Zum Konto','Go to account')}</button>`); ov.querySelector('#acOk').onclick=()=>{ close(); const a=get(); if(a) { setView('prof'); } else open('login'); }; return; }
       const p=j.account, a=get();
       if(a&&a.id===p.id){ const n=fromPub(a.t,p); put(n); close(); if(n.lu>Date.now()) congratsIfNew(n); else { toast2(LX('E-Mail bestätigt ✅','E-mail confirmed ✅')); rerender(); } return; }
