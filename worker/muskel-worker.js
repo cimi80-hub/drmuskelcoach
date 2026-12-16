@@ -12,7 +12,7 @@
  * Statistik: nur anonyme Zähler (Schlüssel → Zahl), z. B. „heute aktiv“, Länder-Zähler. Keine Geräte-IDs.
  * Keine IP-Adressen. Für den Spamschutz wird ein Einweg-Hash (IP + SALT + Tag) max. 48 h gehalten.
  */
-import { handleAuth, handleAdminAccounts, stripeWebhook, getMode, setMode, reminders, processOutbox } from './accounts.js';
+import { handleAuth, handleAdminAccounts, stripeWebhook, appleNotify, getMode, setMode, reminders, processOutbox } from './accounts.js';
 import { handleMove, moveCleanup } from './umove.js';
 const LIMIT_HOUR = 3;        // Einsendungen je Gerät/Netz pro Stunde
 const LIMIT_DAY = 10;        // … pro Tag
@@ -1072,6 +1072,7 @@ export default {
         return await handleMove(req, env, url, H);
       }
       if (url.pathname === '/stripe/webhook' && req.method === 'POST') return await stripeWebhook(req, env, H);
+      if (url.pathname === '/apple/notify' && req.method === 'POST') return await appleNotify(req, env, H);
       if (url.pathname === '/tester-signup' && req.method === 'GET') {
         return json(req, env, { ok: true, ...await testerSpots(env.DB) });
       }

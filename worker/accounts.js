@@ -14,6 +14,7 @@
  * Lokale Trainings-/Ernährungsdaten werden NICHT übertragen – das Konto trägt nur die Lizenz.
  */
 import { connect } from 'cloudflare:sockets';
+import { verifyAppleJWS } from './apple.js';
 
 export const PROMO_UNTIL = Date.UTC(2027, 11, 3, 23, 0, 0); // Ende des 03.12.2027 (Europe/Berlin, MEZ)
 export const PROMO_LABEL = '03.12.2027';
@@ -67,6 +68,8 @@ export async function acctSchema(db) {
       until_before INTEGER, until_after INTEGER, actor TEXT, ref TEXT)`),
     db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ux_lic_promo ON lic_events(account_id) WHERE kind = 'promo'"),
     db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ux_lic_ref ON lic_events(kind, ref) WHERE ref IS NOT NULL AND kind = 'paid'"),
+    // Apple-Käufe: jede Apple-Transaktion gehört genau einem Konto (keine Doppel- oder Fremdnutzung)
+    db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ux_lic_apple ON lic_events(ref) WHERE ref IS NOT NULL AND kind IN ('apple','apple_trial')"),
     db.prepare('CREATE TABLE IF NOT EXISTS stripe_events (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, type TEXT, livemode INTEGER, session TEXT, account_id TEXT, status TEXT, email_hash TEXT)'),
     // Umzugspaket (Domainwechsel / neues Gerät): Gerätedaten des Kontos, wird nach dem Wiederherstellen bzw. nach 60 Tagen gelöscht
     db.prepare('CREATE TABLE IF NOT EXISTS umove (account_id TEXT PRIMARY KEY, ts INTEGER NOT NULL, size INTEGER NOT NULL, parts INTEGER NOT NULL, hash TEXT, created INTEGER NOT NULL)'),
@@ -405,7 +408,9 @@ export async function handleAuth(req, env, url, h) {
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     // Testphase gibt es nur im Verkaufsmodus und beginnt mit dem eigenen ersten Teststart (= Registrierung bzw. ein schon laufender früherer Gerätetest).
     // Sie wird serverseitig gespeichert und nie zurückgesetzt (Neuinstallation, Gerätewechsel, erneutes Umschalten).
-    const ts = Number(b.trial_start); const trialStart = mode !== 'sale' ? null : (ts > Date.UTC(2025, 0, 1) && ts <= now ? Math.round(ts) : now);
+    const ts = Number(b.trial_start);
+    // iPhone-App mit Apple-Kauf: die 7-Tage-Testphase startet dort über Apples kostenlosen Test-Artikel (Apple-Regel 3.1.1), nicht automatisch
+    const trialStart = mode !== 'sale' || b.store === 'apple' ? null : (ts > Date.UTC(2025, 0, 1) && ts <= now ? Math.round(ts) : now);
     const acc = { id: randId(), email, pw_hash: await pbkdf2(b.password, salt, PBKDF2_ITER), pw_salt: salt, pw_iter: PBKDF2_ITER, lang: langOf(b.lang), created: now, promo_eligible: mode === 'free' ? 1 : 0, trial_start: trialStart };
     try {
       await db.prepare('INSERT INTO accounts (id, email, pw_hash, pw_salt, pw_iter, lang, created, promo_eligible, trial_start) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -510,8 +515,76 @@ export async function handleAuth(req, env, url, h) {
     if (M.mode === 'sale' && acc.verified && !acc.blocked && !acc.trial_start) await db.prepare('UPDATE accounts SET trial_start = ? WHERE id = ? AND trial_start IS NULL').bind(now, acc.id).run();
     return J({ ok: true, account: pub(await byId(db, acc.id)) });
   }
+  if (p === '/auth/apple' && req.method === 'POST') { // Apple-Käufe (StoreKit 2) dem Konto gutschreiben – auch „Käufe wiederherstellen“
+    if (acc.blocked) return J({ ok: false, error: 'blocked' }, 403);
+    const L = await limited(h, req, env, 'apple', 60, 3600e3); if (L.over) return J({ ok: false, error: 'rate' }, 429);
+    await L.hit();
+    const b = await body(req); const list = (Array.isArray(b.jws) ? b.jws : [b.jws]).filter((x) => typeof x === 'string' && x.length < 20000).slice(0, 40);
+    const results = [];
+    for (const j of list) results.push(await appleClaim(db, env, acc.id, j));
+    return J({ ok: true, results, account: pub(await byId(db, acc.id)) });
+  }
   if (p === '/auth/lang' && req.method === 'POST') { const b = await body(req); await db.prepare('UPDATE accounts SET lang = ? WHERE id = ?').bind(langOf(b.lang), acc.id).run(); return J({ ok: true }); }
   return J({ ok: false, error: 'not_found' }, 404);
+}
+
+/* ---------------- Apple In-App-Käufe ---------------- */
+export const APPLE_BUNDLE = 'com.drmuskelcoach.app';
+export const APPLE_PRODUCTS = { 'com.drmuskelcoach.app.full12': { months: 12 }, 'com.drmuskelcoach.app.trial7': { trial: true } };
+const appleRoot = (env) => (env.TEST_SERVER === '1' && env.APPLE_TEST_ROOT) ? env.APPLE_TEST_ROOT : undefined; // nur im Testserver ersetzbar
+function appleRef(t) { return (t.environment === 'Sandbox' ? 'sb:' : '') + String(t.transactionId || ''); }
+async function appleTx(env, jws) {
+  let t; try { t = await verifyAppleJWS(jws, appleRoot(env)); } catch (e) { return { err: 'invalid' }; }
+  if (t.bundleId !== APPLE_BUNDLE) return { err: 'bundle' };
+  if (!APPLE_PRODUCTS[t.productId]) return { err: 'product' };
+  if (!(t.environment === 'Production' || (t.environment === 'Sandbox' && env.APPLE_SANDBOX !== '0'))) return { err: 'environment' };
+  if (!t.transactionId) return { err: 'invalid' };
+  return { t };
+}
+export async function appleClaim(db, env, accId, jws) {
+  const v = await appleTx(env, jws); if (v.err) return { ok: false, error: v.err };
+  const t = v.t, ref = appleRef(t), prod = APPLE_PRODUCTS[t.productId], now = Date.now();
+  if (t.revocationDate) return { ok: false, error: 'revoked', product: t.productId };
+  const prev = await db.prepare("SELECT account_id, kind FROM lic_events WHERE ref = ? AND kind IN ('apple','apple_trial')").bind(ref).first();
+  if (prev) return prev.account_id === accId ? { ok: true, dup: true, product: t.productId } : { ok: false, error: 'other_account', product: t.productId };
+  const acc = await byId(db, accId); if (!acc) return { ok: false, error: 'not_found' };
+  const bought = Number(t.purchaseDate) > 0 && Number(t.purchaseDate) <= now + 600e3 ? Number(t.purchaseDate) : now;
+  if (prod.trial) {
+    const start = acc.trial_start ? null : bought;
+    const ev = await licEvent(db, accId, 'apple_trial', null, start ? start + TRIAL_DAYS * D : null, 'apple', ref);
+    if (!(ev.meta && ev.meta.changes)) return { ok: false, error: 'other_account', product: t.productId };
+    if (start) await db.prepare('UPDATE accounts SET trial_start = ? WHERE id = ? AND trial_start IS NULL').bind(start, accId).run();
+    return { ok: true, product: t.productId, trial: !!start, trial_used: !start };
+  }
+  const before = acc.license_until || 0; const after = addMonths(Math.max(before, bought), prod.months);
+  const ev = await licEvent(db, accId, 'apple', before, after, 'apple', ref);
+  if (!(ev.meta && ev.meta.changes)) return { ok: false, error: 'other_account', product: t.productId };
+  await db.prepare("UPDATE accounts SET license_until = ?, license_kind = 'apple' WHERE id = ?").bind(after, accId).run();
+  return { ok: true, product: t.productId, until: after, env: t.environment };
+}
+/* App Store Server Notifications V2: Erstattungen/Widerrufe nehmen die gekaufte Zeit wieder weg */
+export async function appleNotify(req, env, h) {
+  const db = env.DB; await acctSchema(db);
+  const J = (d, s) => h.json(req, env, d, s);
+  const b = await body(req); let n;
+  try { n = await verifyAppleJWS(String(b.signedPayload || ''), appleRoot(env)); } catch (e) { return J({ ok: false, error: 'invalid' }, 400); }
+  const data = n.data || {};
+  if (data.bundleId && data.bundleId !== APPLE_BUNDLE) return J({ ok: false, error: 'bundle' }, 400);
+  if (n.notificationType === 'REFUND' || n.notificationType === 'REVOKE') {
+    const v = await appleTx(env, String(data.signedTransactionInfo || '')); if (v.err) return J({ ok: true, ignored: v.err });
+    const ref = appleRef(v.t);
+    const ev = await db.prepare("SELECT account_id, until_before, until_after FROM lic_events WHERE ref = ? AND kind = 'apple'").bind(ref).first();
+    if (ev) {
+      const a = await byId(db, ev.account_id);
+      if (a) {
+        const back = Number(ev.until_before) || 0, cur = a.license_until || 0;
+        const after = Math.max(back, cur - ((Number(ev.until_after) || 0) - back)); // genau die gekaufte Zeit abziehen, nie unter den Stand vor dem Kauf
+        await licEvent(db, a.id, 'apple_refund', cur, after, 'apple', 'refund:' + ref);
+        await db.prepare('UPDATE accounts SET license_until = ? WHERE id = ?').bind(after || null, a.id).run();
+      }
+    }
+  }
+  return J({ ok: true });
 }
 
 /* ---------------- Stripe-Webhook (nur signierte Ereignisse) ---------------- */
