@@ -1172,7 +1172,8 @@ const MC=(function(){ const H='1o8nfmawtnm', TRIAL=7, D=864e5;
   if(!st) st=Date.now();
   /* Weltweiter Lizenzmodus (zuletzt vom Server bestätigt, offline gemerkt) + Konto-Lizenz (vom Server, mehrere Geräte) */
   let lic={mode:'free',sale_since:0}, ac=null; try{ lic=Object.assign(lic,JSON.parse(localStorage.getItem('mc_lic')||'{}')); }catch(e){} try{ ac=JSON.parse(localStorage.getItem('mc_acct')||'null'); }catch(e){}
-  const saleMode=lic.mode==='sale'&&!IOS_NOBUY, now=Date.now();
+  let saleTest=false; try{ saleTest=localStorage.getItem('mc_sale_test')==='1'; }catch(e){} /* Entwickler: Verkaufsmodus nur auf diesem Gerät testen */
+  const saleMode=(lic.mode==='sale'||saleTest)&&!IOS_NOBUY, now=Date.now();
   const acU=ac&&ac.t&&!ac.b&&+ac.lu>now?+ac.lu:0;                       // gültige Konto-Lizenz
   const uE=unlocked||acU>0, untilE=kind==='master'&&unlocked?until:Math.max(unlocked?until:0,acU), kindE=unlocked&&(kind==='master'||until>=acU)?kind:(acU?'account':kind);
   const expE=!uE&&(expired||!!(ac&&ac.t&&+ac.lu&&+ac.lu<=now));
@@ -5312,7 +5313,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16f';
+const APP_VERSION='2026-12-16g';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -5608,7 +5609,7 @@ function devRender(){ const ov=$('devSheet');
     <div class="pc"><p class="muted" style="margin:0 0 8px">So sieht die App für Kunden aus – nur zum Ansehen. Deine eigene Freischaltung bleibt erhalten.</p>
       <div class="devview">${[['','⭐ Vollversion'],['basic','🔓 Lite-Version'],['trial','🎁 Demo'],['renew','⏳ Noch 5 Tage'],['expired','⌛ Abgelaufen']].map(([k,l])=>`<button data-dv="${k}" class="${(MC.preview||'')===k?'on':''}">${l}</button>`).join('')}</div>
       ${MC.real.unlocked?'':'<p class="muted" style="margin:8px 0 0">⚠️ Erst auf diesem Handy freischalten (z. B. Master-Code), dann funktioniert die Vorschau.</p>'}</div>
-    <div class="pc devtools"><button id="devConf">🎉 Glückwunsch-Fenster ansehen</button><button id="devWN">„Was ist neu“ erneut zeigen</button><button id="devWall">🔒 Registrier-Popup ansehen (Gratis)</button><button id="devWallS">🔒 Registrier-Popup ansehen (Verkauf)</button></div>
+    <div class="pc devtools"><button id="devSaleTest">${(()=>{try{return localStorage.getItem('mc_sale_test')==='1'}catch(e){return false}})()?'✅ Verkaufsmodus-Test AN (nur dieses Gerät) – ausschalten':'💳 Verkaufsmodus nur auf diesem Gerät testen'}</button><button id="devConf">🎉 Glückwunsch-Fenster ansehen</button><button id="devWN">„Was ist neu“ erneut zeigen</button><button id="devWall">🔒 Registrier-Popup ansehen (Gratis)</button><button id="devWallS">🔒 Registrier-Popup ansehen (Verkauf)</button></div>
   </div>`;
   document.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>document.querySelectorAll('[data-ml]').forEach(x=>x.classList.toggle('on',x===b)));
   $('devWall').onclick=()=>ACCT.wall('free'); $('devWallS').onclick=()=>ACCT.wall('sale');
@@ -5635,6 +5636,7 @@ function devRender(){ const ov=$('devSheet');
     $('devNew').innerHTML=`<div class="devcode">${code}</div><p class="muted" style="text-align:center;margin:6px 0 10px">⏳ Gültig <b>${durDe}</b> ab Freischaltung</p><div class="devbtns"><a class="buy mail" href="${mailto}">✉️ Per E-Mail senden${mail?' an '+esc(mail):''}</a><a class="buy wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">💬 Per WhatsApp senden</a><button class="savebtn sec2" id="devCopy">📋 Kopieren</button></div>`;
     $('devCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); toast2('Kopiert ✓'); }catch(e){ toast2(code); } }; };
   const chk=$('devCheck'); if(chk) chk.onclick=async()=>{ chk.textContent='⏳ Prüfe …'; for(const c of DEVC){ const v=await cntGet('c-'+c.code); if(v!==null) c.used=v>0; } saveDevC(); devRender(); devStats(); toast2('Status aktualisiert'); };
+  { const st=document.getElementById('devSaleTest'); if(st) st.onclick=()=>{ let on=false; try{ on=localStorage.getItem('mc_sale_test')==='1'; on?localStorage.removeItem('mc_sale_test'):localStorage.setItem('mc_sale_test','1'); }catch(e){} toast2(on?'Verkaufsmodus-Test aus':'Verkaufsmodus-Test an – nur auf diesem Gerät'); setTimeout(()=>location.reload(),700); }; }
   document.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{ if(!MC.real.unlocked){ toast2('Erst auf diesem Handy freischalten'); return; } const k=b.dataset.dv; try{ k?localStorage.setItem('mc_dev_view',k):localStorage.removeItem('mc_dev_view'); }catch(e){} location.reload(); });
   $('devConf').onclick=()=>{ devClose(); celebrateUnlock(MC.real.kind==='master'?0:Date.now()+365*864e5,false); };
   $('devWN').onclick=()=>{ devClose(); showWhatsNew(true); };
@@ -6661,7 +6663,7 @@ async function custDetail(id){ const D=$('cmDet'); if(!D) return; D.innerHTML='<
     <div class="cmrow"><select id="cmMon">${[1,3,6,12,24].map(m=>`<option value="${m}"${m===12?' selected':''}>${m} Monat${m>1?'e':''}</option>`).join('')}</select><button class="savebtn" style="margin:0;flex:1" id="cmGrant">⭐ Freischalten / verlängern</button></div>
     <div class="cmrow"><input id="cmUntil" type="date"><button class="savebtn sec2" style="margin:0;flex:1" id="cmSetUntil">📅 Ablaufdatum setzen</button></div>
     <div class="cmrow"><input id="cmNote" placeholder="Notiz (z. B. Bestellnummer)" value="${esc(a.note||'')}" maxlength="200"><button class="savebtn sec2" style="margin:0;flex:none;width:auto;padding:10px 14px" id="cmNoteS">💾</button></div>
-    <div class="acts">${a.verified?'':'<button data-a="verify">✅ Manuell bestätigen</button><button data-a="resend">✉️ Bestätigung erneut</button>'}<button data-a="${a.blocked?'unblock':'block'}">${a.blocked?'🔓 Entsperren':'⛔ Sperren'}</button>${a.license_until?'<button data-a="revoke">✖️ Lizenz entziehen</button>':''}</div>
+    <div class="acts">${a.verified?'':'<button data-a="verify">✅ Manuell bestätigen</button><button data-a="resend">✉️ Bestätigung erneut</button>'}<button data-a="testreset">🧪 Auf Lite zurücksetzen</button><button data-a="${a.blocked?'unblock':'block'}">${a.blocked?'🔓 Entsperren':'⛔ Sperren'}</button>${a.license_until?'<button data-a="revoke">✖️ Lizenz entziehen</button>':''}</div>
     <button class="savebtn" id="cmDel" style="margin:10px 0 0;background:#3a1212;color:#ff8a8a;border:1px solid #a33">🗑️ Konto endgültig löschen</button>
     <p class="muted" style="font-size:12px;margin:10px 0 2px">Lizenz-Verlauf</p><table>${(j.events||[]).map(e=>`<tr><td>${cdt(e.ts)}</td><td>${ev[e.kind]||esc(e.kind)}</td><td>${e.until_after?'bis '+cdtEnd(e.until_after):''}</td><td>${esc(e.actor||'')}</td></tr>`).join('')||'<tr><td>–</td></tr>'}</table>
     <p class="muted" style="font-size:12px;margin:10px 0 2px">Mails</p><table>${(j.mails||[]).slice(0,10).map(m=>`<tr><td>${new Date(m.ts).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})}</td><td>${esc(String(m.kind).split(':')[0])}</td><td>${m.ok?'✅':'❌ '+esc(m.err||'')}</td></tr>`).join('')||'<tr><td>–</td></tr>'}</table></div>`;
@@ -6674,8 +6676,8 @@ async function custDetail(id){ const D=$('cmDet'); if(!D) return; D.innerHTML='<
     if(!confirm('Wirklich löschen? Letzte Sicherheitsabfrage.')) return;
     try{ const r=await custApi('/admin/accounts/'+id,{method:'POST',body:JSON.stringify({action:'delete'})}); const x=await r.json(); if(!x.ok) throw Error('Löschen nicht möglich ('+(x.error||r.status)+')');
       toast2('🗑️ Konto gelöscht'); D.innerHTML=''; custLoad(); }catch(e){ toast2(e.message); } };
-  D.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ const k=b.dataset.a; const txt={verify:'E-Mail manuell als bestätigt markieren? (Aktionslizenz wird vergeben, falls berechtigt)',resend:'Bestätigungsmail erneut senden?',block:'Konto sperren? Alle Geräte werden abgemeldet, die Lizenz gilt nicht mehr.',unblock:'Konto entsperren?',revoke:'Lizenz entziehen?'}[k];
-    if(confirm(txt)) act({action:k},{verify:'Bestätigt ✅',resend:'Mail gesendet ✅',block:'Gesperrt',unblock:'Entsperrt',revoke:'Lizenz entzogen'}[k]); });
+  D.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ const k=b.dataset.a; const txt={testreset:'Test-/Prüfkonto zurücksetzen? Lizenz weg, Testphase noch nicht gestartet, Apple-Testkäufe gelöst (nur für Test- und Prüfkonten).',verify:'E-Mail manuell als bestätigt markieren? (Aktionslizenz wird vergeben, falls berechtigt)',resend:'Bestätigungsmail erneut senden?',block:'Konto sperren? Alle Geräte werden abgemeldet, die Lizenz gilt nicht mehr.',unblock:'Konto entsperren?',revoke:'Lizenz entziehen?'}[k];
+    if(confirm(txt)) act({action:k},{testreset:'Auf Lite zurückgesetzt 🧪',verify:'Bestätigt ✅',resend:'Mail gesendet ✅',block:'Gesperrt',unblock:'Entsperrt',revoke:'Lizenz entzogen'}[k]); });
 }
 
 function apiBoxRender(){ try{ devBioRender(); }catch(e){} const b=$('apiBox'); if(!b) return;

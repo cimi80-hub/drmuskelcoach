@@ -729,6 +729,13 @@ export async function handleAdminAccounts(req, env, url, h) {
         const r = await sendMail(env, acc, 'verify', { link: () => verifyLink(env, acc), promo: !!acc.promo_eligible }, { ctx: h.ctx });
         return J({ ok: r.ok, error: r.error }, r.ok ? 200 : 429);
       }
+      case 'testreset': // Test-/Prüfkonto (z. B. Apple-Prüfung): zurück auf „Test noch nicht gestartet“, ohne Lizenz; Apple-Testkäufe werden vom Konto gelöst
+        await db.batch([
+          db.prepare('UPDATE accounts SET license_until = NULL, license_kind = NULL, trial_start = NULL WHERE id = ?').bind(id),
+          db.prepare("DELETE FROM lic_events WHERE account_id = ? AND kind IN ('apple','apple_trial')").bind(id),
+        ]);
+        await licEvent(db, id, 'testreset', acc.license_until, null, 'admin', null);
+        return J({ ok: true });
       case 'note': await db.prepare('UPDATE accounts SET note = ? WHERE id = ?').bind(note || null, id).run(); return J({ ok: true });
       case 'delete': // Kontolöschung (Datenschutz-Anfrage, Testkonten): Konto, Sitzungen, Links und Lizenzverlauf; Mailprotokoll anonymisiert
         await db.batch([
