@@ -38,10 +38,15 @@ try:
     link=re.search(r'(https?://\S+?[?&]verify=[\w-]{40,60})',m['text']).group(1) if m else ''
     ok('Absender muskel.coach@cimi3.de', m and m['from']=='muskel.coach@cimi3.de', m and m['from'])
     ok('Bestätigungslink zeigt auf die richtige Umgebung', link.startswith(EXPECT), link[:60])
+    NET=[]; pg.on('request',lambda r: NET.append('REQ '+r.method+' '+r.url.split('?')[0][-40:]) if '/auth/' in r.url or 'verify' in r.url else None)
+    pg.on('response',lambda r: NET.append('RES '+str(r.status)+' '+r.url.split('?')[0][-40:]) if '/auth/' in r.url else None)
+    pg.on('console',lambda m: NET.append('LOG '+m.text[:120]))
+    pg.on('framenavigated',lambda f: NET.append('NAV '+f.url[:70]) if f==pg.main_frame else None)
     pg.goto(link); settle(4000)
     if SALE:
       try: pg.wait_for_function("!!ACCT.get()&&ACCT.get().v===1", timeout=20000)
       except Exception: pass
+      print('NETZ:', ' || '.join(NET[:40]))
       ok('Link in der App: E-Mail bestätigt (Verkaufsmodus: Testphase)', pg.evaluate("!!ACCT.get()&&ACCT.get().v===1"), pg.evaluate("JSON.stringify(ACCT.get())")+' | '+pg.inner_text('body')[:300])
     else: ok('Link in der App: Bestätigung + Glückwunsch mit Datum', pg.query_selector('.confpop') is not None and re.search(r'0?3\.12\.2027',pg.inner_text('.confpop')), pg.inner_text('body')[:200])
     if pg.query_selector('.confpop'): pg.click('.confpop button'); settle(1500)
