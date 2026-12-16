@@ -5314,7 +5314,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16k';
+const APP_VERSION='2026-12-16l';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6601,7 +6601,7 @@ async function licenseModeAdmin(){
    try{ const L=JSON.parse(localStorage.getItem('mc_lic')||'{}'); if(L.mode!==(IOS_NOBUY?'free':j.mode)){ localStorage.setItem('mc_lic',JSON.stringify({mode:(IOS_NOBUY?'free':j.mode),sale_since:+j.sale_since||0,accounts:!!j.accounts,at:Date.now()})); } }catch(e){} }
   catch(e){status.textContent=e.message;button.textContent='Nicht verfügbar';}}
  button.onclick=async()=>{if(!current)return;const next=current==='free'?'sale':'free';
-  if(next==='sale'){ const w=prompt('Verkaufsmodus weltweit aktivieren?\n\n• Neue Nutzer bekommen 7 Tage Testzugang, danach nur Lite-Version ohne Lizenz.\n• Gratis- und Kauflizenzen, Konten bis 03.12.2027 und Codes bleiben gültig.\n• Kaufknöpfe (Stripe) werden wieder angezeigt.\n\nZum Bestätigen VERKAUF eintippen:'); if((w||'').trim().toUpperCase()!=='VERKAUF'){ toast2('Nicht geändert'); return; } }
+  if(next==='sale'){ const w=prompt('Verkaufsmodus weltweit aktivieren?\n\n• Neue Nutzer bekommen 7 Tage Testzugang, danach nur Lite-Version ohne Lizenz.\n• Gratis- und Kauflizenzen, Konten bis 03.12.2027 und Codes bleiben gültig.\n• Kaufen nur über Apple in der iPhone-App, die Webseite verweist auf den App Store.\n\nZum Bestätigen VERKAUF eintippen:'); if((w||'').trim().toUpperCase()!=='VERKAUF'){ toast2('Nicht geändert'); return; } }
   else if(!confirm('Kostenlose Vollversion weltweit aktivieren? Alle Nutzer haben dann wieder vollen Zugriff, Kaufknöpfe verschwinden.')) return;
   button.disabled=true;status.textContent='Änderung wird gespeichert …';
   try{const r=await fetch(API_URL+'/admin/license-mode',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey()},body:JSON.stringify({mode:next})});if(!r.ok)throw Error('Server hat die Änderung abgelehnt ('+r.status+')');const j=await r.json();if(j.ok!==true||j.mode!==next)throw Error('Änderung nicht bestätigt');
