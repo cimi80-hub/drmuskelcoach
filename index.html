@@ -140,6 +140,12 @@
 .iapnote{font-size:12.5px;color:#a9b6c1;line-height:1.4;margin:4px 2px 8px}.iapmsg{background:#1f2a33;border-radius:12px;padding:10px;font-size:13.5px;margin:10px 0}
 .iaplink,.iaplater{display:block;width:100%;background:none;border:0;color:#9fd0ff;font-size:14px;padding:10px;margin-top:2px}.iaplater{color:#a9b6c1}
 .iaplegal{font-size:11.5px;color:#8a98a4;line-height:1.45;margin:10px 0 0}.iaplegal a{color:#9fd0ff}
+.tierb{display:inline-flex;align-items:baseline;gap:5px;line-height:1.1;margin-left:8px;padding:3px 8px;border-radius:10px;border:1px solid #3a4652;background:#1a2027;color:#dfe6ec;font-size:12px;font-weight:800;white-space:nowrap}
+.tierb small{display:inline;font-size:10.5px;font-weight:600;color:inherit;opacity:.8;margin:0}
+.tierb.full{border-color:#5b7a1f;background:#1b2611;color:var(--acc,#c6ff3d)}
+.tierb.trial{border-color:#8a6a1f;background:#2a2112;color:#ffd27a}.tierb.trial.hot{border-color:#a8452a;color:#ffb08a}
+.tierb.lite{border-color:#3a4652}
+body.hastier #demoPill{display:none!important}
 /* Lite-Version */
 .litebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px;padding:10px 12px;border-radius:14px;background:rgba(198,255,61,.08);border:1px solid rgba(198,255,61,.3);font-size:13px;line-height:1.35}
 .litebar button{margin-left:auto;background:var(--acc,#c6ff3d);color:#111;border:0;border-radius:10px;padding:7px 11px;font-weight:700;font-size:12.5px}
@@ -923,7 +929,7 @@
 </form></div>
 <header class="topbar2">
   <div class="tb-in">
-    <div class="tb-l"><img class="tb-logo" src="icon-192.png" alt=""><div class="tbtxt"><h1>Muskel<span>·</span>Coach</h1><div class="tbsubrow"><small id="tbSub">Start</small><button type="button" id="saleBadge" hidden></button></div></div></div>
+    <div class="tb-l"><img class="tb-logo" src="icon-192.png" alt=""><div class="tbtxt"><h1>Muskel<span>·</span>Coach</h1><div class="tbsubrow"><small id="tbSub">Start</small><button type="button" class="tierb" id="tierBadge" hidden></button><button type="button" id="saleBadge" hidden></button></div></div></div>
     <div class="tb-r"><button type="button" class="tb-inst" id="tbInst" hidden aria-label="Als App installieren" onclick="installNow()"><span class="ii">📲</span><b>App</b></button><button class="tb-chatpill" id="openChat" aria-label="Chat mit Dr. Muskel Coach" onclick="openChat()"><span class="ci">💬</span><span class="ct"><b>Dr. Muskel Coach</b></span></button><button class="tb-av" id="openProfile" aria-label="Profil">👤</button></div>
   </div>
 </header>
@@ -5306,7 +5312,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16e';
+const APP_VERSION='2026-12-16f';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6243,6 +6249,16 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
 })();
 </script>
 <script>
+/* Status oben rechts (nur im Verkaufsmodus): Testversion mit Tage-Countdown → Lite-Version → Vollversion */
+(function(){ const b=document.getElementById('tierBadge'); if(!b||MC.free||MC.needAcct) return;
+  const fmt=t=>new Date(t).toLocaleDateString(LANG==='en'?'en-GB':'de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'});
+  let cls='lite', h='';
+  if(MC.unlocked){ cls='full'; h=`⭐ ${LX('Vollversion','Full version')}`+(MC.kind!=='master'&&MC.until?`<small>${LX('bis','until')} ${fmt(MC.until)}</small>`:''); }
+  else if(MC.trial){ cls='trial'+(MC.left<=2?' hot':''); h=`🎁 ${LX('Testversion','Trial')}<small>${LX(`noch ${MC.left} ${MC.left===1?'Tag':'Tage'}`,`${MC.left} ${MC.left===1?'day':'days'} left`)}</small>`; }
+  else h=`🔓 ${LX('Lite-Version','Lite version')}`;
+  b.className='tierb '+cls; b.innerHTML=h; b.hidden=false; document.body.classList.add('hastier');
+  b.onclick=()=>{ if(MC.iap&&window.IAP) IAP.show(); else if(MC.unlocked){ try{ setView('prof'); }catch(e){} } else upsell(); };
+})();
 /* Hinweis, solange der Entwickler eine andere Version ansieht */
 (function(){ if(!MC.preview) return; const n={basic:'Lite-Version',trial:'Demo (noch 7 Tage)',expired:'Vollversion abgelaufen',renew:'Vollversion – noch 5 Tage'}[MC.preview];
   const b=document.createElement('button'); b.className='pvbar'; b.innerHTML='👁 Vorschau: <b>'+n+'</b> · <u>zurück zur Vollversion</u>';
