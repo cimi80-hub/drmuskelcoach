@@ -5314,7 +5314,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16i';
+const APP_VERSION='2026-12-16j';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -5610,6 +5610,7 @@ function devRender(){ const ov=$('devSheet');
     <div class="pc"><p class="muted" style="margin:0 0 8px">So sieht die App für Kunden aus – nur zum Ansehen. Deine eigene Freischaltung bleibt erhalten.</p>
       <div class="devview">${[['','⭐ Vollversion'],['basic','🔓 Lite-Version'],['trial','🎁 Demo'],['renew','⏳ Noch 5 Tage'],['expired','⌛ Abgelaufen']].map(([k,l])=>`<button data-dv="${k}" class="${(MC.preview||'')===k?'on':''}">${l}</button>`).join('')}</div>
       ${MC.real.unlocked?'':'<p class="muted" style="margin:8px 0 0">⚠️ Erst auf diesem Handy freischalten (z. B. Master-Code), dann funktioniert die Vorschau.</p>'}</div>
+    <p class="muted" style="font-size:12px;margin:6px 2px" id="iapDiag">${typeof IAP!=='undefined'?esc(IAP.diag()):'Kauf-Modul: nicht geladen'}</p>
     <div class="pc devtools"><button id="devSaleTest">${(()=>{try{return localStorage.getItem('mc_sale_test')==='1'}catch(e){return false}})()?'✅ Verkaufsmodus-Test AN (nur dieses Gerät) – ausschalten':'💳 Verkaufsmodus nur auf diesem Gerät testen'}</button><button id="devConf">🎉 Glückwunsch-Fenster ansehen</button><button id="devWN">„Was ist neu“ erneut zeigen</button><button id="devWall">🔒 Registrier-Popup ansehen (Gratis)</button><button id="devWallS">🔒 Registrier-Popup ansehen (Verkauf)</button></div>
   </div>`;
   document.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>document.querySelectorAll('[data-ml]').forEach(x=>x.classList.toggle('on',x===b)));
@@ -6028,7 +6029,7 @@ if(IS_IOS_APP){ BUY.stripe=''; BUY.paypal=''; }
  * Jeder Kauf wird vom eigenen Server geprüft (Apple-Signatur) und dem Konto gutgeschrieben – gilt damit auf allen Geräten. */
 const IAP=(function(){
   const P_FULL='com.drmuskelcoach.app.full12', P_TRIAL='com.drmuskelcoach.app.trial7';
-  let NP=null; if(MC.iap){ try{ NP=window.__IAP_MOCK||window.Capacitor.registerPlugin('NativePurchases'); }catch(e){} }
+  let NP=null, npErr=''; if(MC.iap){ try{ const C=window.Capacitor; NP=window.__IAP_MOCK||(C&&C.Plugins&&C.Plugins.NativePurchases)||(C&&C.registerPlugin?C.registerPlugin('NativePurchases'):null); if(!NP) npErr='kein Plugin-Objekt'; }catch(e){ npErr=String(e&&e.message||e); } }
   const on=!!NP; let prods={}, loading=null, busy=false, ov=null, lastWhy='';
   const EULA='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
   const IAP_FEAT=[['🎬','Alle 129 Übungen mit Video','Jede Übung mit echtem Video und Anleitung','All 129 exercises with video','Every exercise with a real video and instructions'],
@@ -6038,7 +6039,7 @@ const IAP=(function(){
     ['🎙️','Sprach-Coach im Training','Sätze per Stimme eintragen – mit Rekord-Hinweis','Voice coach while training','Log sets by voice – with record alerts'],
     ['📈','Fortschritt, Rekorde & Abzeichen','Statistik, Körpermaße, Fotos, Grenztest','Progress, records & badges','Stats, body measurements, photos, max test']];
   function load(){ if(!NP) return Promise.resolve(); if(loading) return loading;
-    loading=NP.getProducts({productIdentifiers:[P_FULL,P_TRIAL],productType:'inapp'}).then(r=>{ (r&&r.products||[]).forEach(p=>{ prods[p.identifier]=p; }); if(ov) render(); }).catch(()=>{}).finally(()=>{ setTimeout(()=>{ loading=null; },30000); });
+    loading=NP.getProducts({productIdentifiers:[P_FULL,P_TRIAL],productType:'inapp'}).then(r=>{ (r&&r.products||[]).forEach(p=>{ prods[p.identifier]=p; }); if(ov) render(); }).catch(e=>{ npErr='Produkte: '+String(e&&e.message||e).slice(0,120); }).finally(()=>{ setTimeout(()=>{ loading=null; },30000); });
     return loading; }
   const price=()=>prods[P_FULL]&&prods[P_FULL].priceString||'';
   async function token(id){ try{ const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mc-apple|'+id))).slice(0,16);
@@ -6121,7 +6122,8 @@ const IAP=(function(){
     let key=''; if(MC.trialAvail) key='trialavail-'+new Date().toDateString(); else if(MC.lite) key='lite-'+(ACCT.get()||{}).id+'-'+MC.until; else if(MC.unlocked&&MC.daysLeft<=30) key='renew-'+(MC.daysLeft<=1?1:MC.daysLeft<=7?7:30)+'-'+MC.until;
     let seen=''; try{ seen=localStorage.getItem('mc_iap_pop')||''; }catch(e){}
     if(key&&seen!==key){ const go=()=>{ if(document.getElementById('onb')||document.querySelector('.acov')||document.getElementById('wnPop')){ setTimeout(go,1500); return; } try{ localStorage.setItem('mc_iap_pop',key); }catch(e){} show(); }; setTimeout(go,1200); } }
-  return {on,show,close,restore,card,boot,price,load,P_FULL,P_TRIAL};
+  const diag=()=>{ let pa='?'; try{ pa=String(!!(window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('NativePurchases'))); }catch(e){} return `iOS-App: ${IS_IOS_APP?'ja':'nein'} · Kauf-Modul verfügbar: ${pa} · aktiv: ${on?'ja':'nein'} · Produkte geladen: ${Object.keys(prods).length}/2${npErr?' · Fehler: '+npErr:''}`; };
+  return {on,show,close,restore,card,boot,price,load,diag,P_FULL,P_TRIAL};
 })();
 window.IAP=IAP;
 if(MC.iap){ try{ Object.defineProperty(BUY,'price',{get:()=>IAP.price()||LX('im App Store','in the App Store'),configurable:true}); Object.defineProperty(BUY,'sale',{get:()=>'',configurable:true}); BUY.old=''; }catch(e){} }
