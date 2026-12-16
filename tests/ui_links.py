@@ -39,7 +39,10 @@ try:
     ok('Absender muskel.coach@cimi3.de', m and m['from']=='muskel.coach@cimi3.de', m and m['from'])
     ok('Bestätigungslink zeigt auf die richtige Umgebung', link.startswith(EXPECT), link[:60])
     pg.goto(link); settle(4000)
-    if SALE: ok('Link in der App: E-Mail bestätigt (Verkaufsmodus: Testphase)', pg.evaluate("!!ACCT.get()&&ACCT.get().v===1"), pg.evaluate("JSON.stringify(ACCT.get())"))
+    if SALE:
+      try: pg.wait_for_function("!!ACCT.get()&&ACCT.get().v===1", timeout=20000)
+      except Exception: pass
+      ok('Link in der App: E-Mail bestätigt (Verkaufsmodus: Testphase)', pg.evaluate("!!ACCT.get()&&ACCT.get().v===1"), pg.evaluate("JSON.stringify(ACCT.get())")+' | '+pg.inner_text('body')[:300])
     else: ok('Link in der App: Bestätigung + Glückwunsch mit Datum', pg.query_selector('.confpop') is not None and re.search(r'0?3\.12\.2027',pg.inner_text('.confpop')), pg.inner_text('body')[:200])
     if pg.query_selector('.confpop'): pg.click('.confpop button'); settle(1500)
     pg.evaluate("ACCT.open('forgot')"); pg.fill('#acMail',EM); pg.click('#acGo'); pg.wait_for_timeout(2500)
