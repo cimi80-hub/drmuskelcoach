@@ -1299,7 +1299,8 @@ function track(){ if(!statOk()) return; const today=bDay();
   try{ if(!localStorage.getItem('mc_counted')){ cntHit('users').then(v=>{ if(v!==null){ localStorage.setItem('mc_counted','1'); cntHit('n-'+today); } }); }
     const sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
     if(sa&&!localStorage.getItem('mc_cnt_inst')){ cntHit('inst').then(v=>{ if(v!==null) localStorage.setItem('mc_cnt_inst','1'); }); }
-    if(!isDevDev()&&localStorage.getItem('mc_day')!==today){ localStorage.setItem('mc_day',today); cntHit('d-'+today).then(v=>{ if(v===null) localStorage.removeItem('mc_day'); }); if(sa&&apiOn()) apiHit('di-'+today); }
+    if(IS_IOS_APP&&apiOn()&&!localStorage.getItem('mc_cnt_ios')){ apiHit('ios').then(v=>{ if(v!==null) localStorage.setItem('mc_cnt_ios','1'); }); }
+    if(!isDevDev()&&localStorage.getItem('mc_day')!==today){ localStorage.setItem('mc_day',today); cntHit('d-'+today).then(v=>{ if(v===null) localStorage.removeItem('mc_day'); }); if(sa&&apiOn()) apiHit('di-'+today); if(IS_IOS_APP&&apiOn()) apiHit('dios-'+today); }
     if(MC.unlocked&&MC.kind!=='master'&&!localStorage.getItem('mc_cnt_pro')){ cntHit('pro-users').then(v=>{ if(v!==null) localStorage.setItem('mc_cnt_pro','1'); }); }
   }catch(e){} }
 track(); /* auch wenn die App über Nacht offen bleibt und am nächsten Tag wieder hervorgeholt wird */
@@ -5314,7 +5315,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16p';
+const APP_VERSION='2026-12-16q';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -5576,7 +5577,7 @@ function devRender(){ const ov=$('devSheet');
     <div class="devstats" id="devStats"><div><b>…</b><small>Geräte gesamt</small></div><div><b>…</b><small>heute aktiv</small></div><div><b>…</b><small>Vollversion</small></div><div><b>…</b><small>Codes eingelöst</small></div></div>
     <div class="pc devlive" id="devLive"><span class="ldot"></span><b>…</b><small>gerade online (letzte 4 Min.)</small><em id="devLiveT"></em></div>
     <div class="pc" id="devWeek"><p class="muted" style="margin:0">Lade Verlauf …</p></div>
-    <p class="muted">${LX('Zählt anonym jedes Gerät einmal (ohne Namen oder persönliche Daten). „Heute“ zählt nach deutscher Uhrzeit ab 0 Uhr. <b>Dein eigenes Handy wird ab jetzt bei „heute aktiv“ und „online“ nicht mehr mitgezählt.</b> Hinweis: Auf dem iPhone haben Safari und die installierte App getrennten Speicher – wer beides nutzt, zählt bei „Geräte gesamt“ doppelt. Wer alle Website-Daten löscht, wird neu gezählt.','Counts every device once, anonymously (no names or personal data). “Today” follows German time from midnight. <b>From now on your own phone is no longer counted in “active today” and “online”.</b> Note: on iPhone, Safari and the installed app have separate storage – people using both count twice in “devices total”. Anyone who clears all website data is counted again.')}</p>
+    <p class="muted">${LX('Zählt anonym jedes Gerät einmal (ohne Namen oder persönliche Daten). „Heute“ zählt nach deutscher Uhrzeit ab 0 Uhr. <b>Dein eigenes Handy wird ab jetzt bei „heute aktiv“ und „online“ nicht mehr mitgezählt.</b> Hinweis: Webseite und iPhone-App haben getrennten Speicher – wer beides nutzt, zählt bei „Geräte gesamt“ doppelt. Wer alle Website-Daten löscht, wird neu gezählt.','Counts every device once, anonymously (no names or personal data). “Today” follows German time from midnight. <b>From now on your own phone is no longer counted in “active today” and “online”.</b> Note: on iPhone, Safari and the installed app have separate storage – people using both count twice in “devices total”. Anyone who clears all website data is counted again.')}</p>
 
     <h3 class="vh">🌍 Länder</h3>
     <div class="pc" id="devCC"><p class="muted" style="margin:0">Lade Länder …</p></div>
@@ -5661,13 +5662,18 @@ function secRender(box,tot,rows,old,sold){
     ${old?`<p class="muted" style="margin:8px 0 0">Dazu ${old} ältere Freischaltung${old===1?'':'en'} von vor dem 25.11. (ohne Datum).</p>`:''}
     <button class="savebtn sec2" id="devSecRef" style="margin-top:10px">🔄 Protokoll neu laden</button>`;
   $('devSecRef').onclick=()=>devSec(); }
+/* Apple-Käufer und Testphase aus der Kundenverwaltung (nur mit Server-Schlüssel) */
+const DEVACC={apple:null,trial:null,at:0};
+async function devAccLoad(){ if(Date.now()-DEVACC.at<60000) return; DEVACC.at=Date.now(); try{ const k=(typeof apiKey==='function')?apiKey():''; if(!k) return;
+  const r=await fetch(API_URL.replace(/\/$/,'')+'/admin/accounts?limit=1',{cache:'no-store',headers:{Authorization:'Bearer '+k}}); const j=await r.json(); const s=(j&&j.summary)||{};
+  DEVACC.apple=s.apple||0; DEVACC.trial=s.trial||0; const a=$('devStApple'), t=$('devStTrial'); if(a) a.textContent=DEVACC.apple; if(t) t.textContent=DEVACC.trial; }catch(e){ DEVACC.at=0; } }
 /* Darstellung Kennzahlen + 7-Tage-Verlauf – genutzt von Abacus- und Server-Laden */
 function devDraw(S,days,note){ if(!$('devStats')) return; const red=DEVC.filter(c=>c.used).length; const f=v=>v===null||v===undefined?'–':Number(v).toLocaleString('de-DE');
-    $('devStats').innerHTML=`<div><b>${f(S.u)}</b><small>Geräte gesamt</small></div><div><b>${f(S.n)}</b><small>neu heute</small></div><div><b>${f(S.t)}</b><small>heute aktiv${S.ti!=null?`<br>📱 davon ${f(S.ti)} als App`:''}</small></div><div><b>${f(S.i)}</b><small>als App installiert</small></div><div><b>${f(S.p)}</b><small>Vollversion</small></div><div><b>${red}</b><small>Codes eingelöst</small></div>`;
+    $('devStats').innerHTML=`<div><b>${f(S.u)}</b><small>Geräte gesamt</small></div><div><b>${f(S.n)}</b><small>neu heute</small></div><div><b>${f(S.t)}</b><small>heute aktiv${S.tios!=null?`<br>🍏 davon ${f(S.tios)} in der iPhone-App`:''}</small></div><div><b>${f(S.ios)}</b><small>🍏 Geräte mit iPhone-App</small></div><div><b id="devStApple">${f(DEVACC.apple)}</b><small>🍏 Apple-Käufer</small></div><div><b id="devStTrial">${f(DEVACC.trial)}</b><small>🎁 in Testphase</small></div>`; devAccLoad();
     const vals=S.w||[]; const mx=Math.max(1,...vals.map(v=>v||0));
     $('devWeek').innerHTML=`<div class="pch"><b>Aktive Nutzer – letzte 7 Tage</b><button class="iconbtn" id="devRef" style="padding:4px 10px;font-size:12px">🔄</button></div>
-      ${vals.length?`<div class="devbars">${days.map((d,i)=>`<div><i style="height:${Math.round(100*(vals[i]||0)/mx)}%"></i><b>${vals[i]??'–'}</b>${S.wi?`<small style="color:var(--acc)">📱${S.wi[i]||0}</small>`:''}<small>${['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]}</small></div>`).join('')}</div>`:''}
-      <p class="muted" style="margin:6px 0 0;font-size:12px">${note}</p>`;
+      ${vals.length?`<div class="devbars">${days.map((d,i)=>`<div><i style="height:${Math.round(100*(vals[i]||0)/mx)}%"></i><b>${vals[i]??'–'}</b>${S.wios?`<small style="color:var(--acc)">🍏${S.wios[i]||0}</small>`:''}<small>${['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]}</small></div>`).join('')}</div>`:''}
+      <p class="muted" style="margin:6px 0 0;font-size:12px">${S.wios?'🍏 = davon in der iPhone-App (gezählt ab 16.12.2026) · ':''}${note}</p>`;
     const rb=$('devRef'); if(rb) rb.onclick=()=>devStats(true); }
 async function devFunnel(){ const el=$('devFunnel'); if(!el) return; const d=bDay();
   const [w,s,g,wt,st,gt]=await Promise.all(['fwl-all','frs-all','frg-all','fwl-'+d,'frs-'+d,'frg-'+d].map(k=>cntGet(k,0))); if(!$('devFunnel')) return;
@@ -6676,7 +6682,7 @@ function updLine(state){ const e=$('devUpd'); if(!e) return; const D=apiCache();
     :state==='err'?`⚠️ Server gerade nicht erreichbar${tm?' – angezeigt: Stand '+tm:''}`
     :tm?`✓ Zuletzt aktualisiert: <b>${tm}</b>${D.ms!=null?' <small>· geladen in '+(D.ms<1000?D.ms+' ms':(D.ms/1000).toFixed(1).replace('.',',')+' s')+'</small>':''}`:''; }
 function devApiKeys(){ const days=[...Array(7)].map((_,i)=>new Date(Date.now()-(6-i)*864e5)); const b=onBucket();
-  return {days,b,keys:['users','inst','pro-users','unlocks','um-all','uc-all','bad-all','reuse-all','n-'+bDay(),...days.map(d=>'d-'+bDay(d)),...days.map(d=>'di-'+bDay(d)),'on-'+b,'on-'+(b-1),...DEVC.map(c=>'c-'+c.code)]}; }
+  return {days,b,keys:['users','inst','pro-users','unlocks','um-all','uc-all','bad-all','reuse-all','n-'+bDay(),...days.map(d=>'d-'+bDay(d)),...days.map(d=>'di-'+bDay(d)),...days.map(d=>'dios-'+bDay(d)),'ios','on-'+b,'on-'+(b-1),...DEVC.map(c=>'c-'+c.code)]}; }
 function devApiDraw(D){ if(!D||!$('devStats')) return; const tm=new Date(D.at).toLocaleTimeString('de-DE');
   devDraw(D.S,D.days.map(t=>new Date(t)),'Eigener Server · Stand '+tm);
   const lv=$('devLive'); if(lv){ lv.querySelector('b').textContent=Date.now()-D.at<4*60000?D.live:'–'; const lt=$('devLiveT'); if(lt) lt.textContent='Stand '+tm; }
@@ -6694,7 +6700,7 @@ async function devApiLoad(){ if(!$('devStats')) return; try{ clearTimeout(devLiv
     const EV=['um','uc','bad','reuse'], tot={}; EV.forEach(e=>tot[e]=g(e+'-all'));
     const byDay={}; Object.keys(v).forEach(k=>{ const m=k.match(/^(um|uc|bad|reuse)-(\d{8})$/); if(m&&v[k]>0){ const o=byDay[m[2]]=byDay[m[2]]||{d:m[2],um:0,uc:0,bad:0,reuse:0}; o[m[1]]=v[k]; } });
     const D={at:Date.now(),ms:Math.round(performance.now()-t0),days:K.days.map(d=>d.getTime()),
-      S:{u:g('users'),n:g('n-'+today),t:g('d-'+today),ti:g('di-'+today),i:g('inst'),p:Math.max(g('pro-users'),g('unlocks')),w:K.days.map(d=>g('d-'+bDay(d))),wi:K.days.map(d=>g('di-'+bDay(d)))},
+      S:{u:g('users'),n:g('n-'+today),t:g('d-'+today),ti:g('di-'+today),i:g('inst'),p:Math.max(g('pro-users'),g('unlocks')),w:K.days.map(d=>g('d-'+bDay(d))),wi:K.days.map(d=>g('di-'+bDay(d))),ios:g('ios'),tios:g('dios-'+today),wios:K.days.map(d=>g('dios-'+bDay(d)))},
       live:Math.max(g('on-'+K.b),g('on-'+(K.b-1))),cc,sec:{tot,rows:Object.values(byDay).sort((a,b)=>a.d<b.d?1:-1),old:Math.max(0,g('unlocks')-tot.um-tot.uc)},fb:j.fb||null};
     try{ localStorage.setItem('mc_dev_api',JSON.stringify(D)); }catch(e){}
     devApiDraw(D); ok=true;
