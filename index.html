@@ -5157,7 +5157,7 @@ function renderSettings(){
   <div class="pcard"><p style="font-size:14px;margin-bottom:10px">${LX('Fragen zur App oder Ideen? Schreib uns eine E-Mail.','Questions about the app or ideas? Send us an e-mail.')}</p><a class="savebtn" style="display:block;text-align:center;text-decoration:none" href="mailto:muskel.coach@cimi3.de?subject=Dr.%20Muskel%20Coach%20(iPhone)">✉️ muskel.coach@cimi3.de</a></div>`:''}
   <h3 class="vh">🎬 Dein Coach</h3>
   <div class="pcard"><p class="muted" style="font-size:13px;margin-bottom:10px">${LX('Wer zeigt dir die Übungen im Video? Du kannst jederzeit wechseln.','Who shows you the exercises on video? You can switch anytime.')}</p><div class="coachpick">${[['m','videos/kh-curls.jpg',LX('Athlet','Male athlete')],['f','videos/w/t/kh-curls.webp',LX('Athletin','Female athlete')]].map(([k,src,n])=>`<button type="button" class="${(coachF()?'f':'m')===k?'on':''}" onclick="setCoach('${k}')"><img src="${src}" alt="" loading="lazy"><b>${(coachF()?'f':'m')===k?'✓ ':''}${n}</b></button>`).join('')}</div></div>
-  ${INST.standalone()?'':'<h3 class="vh">📲 App</h3><div class="pcard"><p style="font-size:14px">Leg Muskel-Coach als App auf deinen Startbildschirm – mit eigenem Icon, Vollbild und offline nutzbar.</p><button class="savebtn" onclick="installNow()">Als App installieren</button></div>'}
+
   <h3 class="vh">⚙️ Trainings-Optionen</h3>
   <div class="pcard"><label class="optrow"><span><b>📊 Durchschnitt im Training</b><small>Ø Gewicht und Ø Wiederholungen bei jeder Übung anzeigen</small></span><input type="checkbox" id="optAvg" ${optOn('avg')?'checked':''}></label>
     <label class="optrow"><span><b>🔇 Stumm (Musik nicht unterbrechen)</b><small>Keine Töne und keine Coach-Sprache – deine Musik auf AirPods läuft weiter. Pausen-Ende nur per Vibration.</small></span><input type="checkbox" id="optMute" ${muted()?'checked':''}></label>
@@ -5425,7 +5425,7 @@ function installHTML(){
     <div class="insthd"><img src="icon-192.png" alt=""><div><b>Als App installieren</b><small>Muskel-Coach · kostenlos · ohne App Store</small></div></div>
     ${body}<button class="later" id="instLater">Später</button></div>`;
 }
-function openInstall(){ let ov=$('instPop'); if(!ov){ ov=document.createElement('div'); ov.id='instPop'; ov.className='instpop'; document.body.appendChild(ov); }
+function openInstall(){ return; /* Installations-Hinweise abgeschaltet (App kommt aus dem App Store) */ let ov=$('instPop'); if(!ov){ ov=document.createElement('div'); ov.id='instPop'; ov.className='instpop'; document.body.appendChild(ov); }
   ov.innerHTML=installHTML(); ov.classList.add('on');
   $('instX').onclick=closeInstall; $('instLater').onclick=closeInstall; ov.onclick=e=>{ if(e.target===ov) closeInstall(); };
   const xb=$('instExt'); if(xb) xb.onclick=openInRealBrowser;
@@ -7339,7 +7339,8 @@ setTimeout(()=>{ try{ ACCT.start(); }catch(e){} try{ if(document.querySelector('
 @keyframes giftWiggle{0%,62%,100%{transform:rotate(0) scale(1)}66%{transform:rotate(-16deg) scale(1.15)}70%{transform:rotate(14deg) scale(1.15)}
  74%{transform:rotate(-12deg) scale(1.1)}78%{transform:rotate(9deg) scale(1.05)}82%{transform:rotate(-4deg)}86%{transform:rotate(0)}}
 @media (prefers-reduced-motion:reduce){#saleBadge .gift{animation:none}}
-.iosapp #saleBadge,.iosapp #openChat,.iosapp #chatFab,.iosapp #tbInst{display:none!important}
+.iosapp #saleBadge,.iosapp #chatFab{display:none!important}
+#tbInst,#instBox,#instCard,#instPop,#openChat{display:none!important}
 </style>
 <script>
 (function(){
