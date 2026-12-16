@@ -921,7 +921,7 @@
       <a class="qbtn q5" href="ernaehrung.html" style="text-decoration:none;color:inherit"><i>🍽️</i><b>Ernährung</b><span>33.000+ Lebensmittel, türkisch, Fastfood, Barcode</span></a>
       <button type="button" class="qbtn q3" id="coCard" onclick="coOpenSheet()"><i>🧠</i><b>Dein Personal Trainer</b></button>
       <button type="button" class="qbtn q4" id="gymCard" onclick="openGym()"><i>🏢</i><b>Wie voll ist dein Studio?</b></button>
-      <button type="button" class="qbtn q2" id="wnTile" onclick="showWhatsNew(true)"><i>🚀</i><b>Update 3.4 ist da!</b></button>
+      <button type="button" class="qbtn q2" id="wnTile" onclick="showWhatsNew(true)"><i>🚀</i><b>Version 1.0 ist da!</b></button>
       <button class="qbtn q3" data-go="prog"><i>📈</i><b>Fortschritt</b><span>Statistik, Körper, Abzeichen</span></button>
       <button class="qbtn q4" data-go="prof"><i>🥩</i><b>Mein Bedarf</b><span>Profil, Kalorien, Eiweiß</span></button>
     </div>
@@ -4344,7 +4344,7 @@ function renderGymRow(){ const r=$('gymRow'); if(!r) return; r.innerHTML=(prof.g
 function renderGymCard(){ const b=$('gymCard'); if(!b) return; const g=(prof.gym||'').trim();
   b.title=g?LX('Auslastung ansehen: ','View busy times: ')+g:LX('Studio auswählen','Choose gym');
   b.querySelector('b').textContent=LX('Wie voll ist dein Studio?','How busy is your gym?');
-  $('wnTile').querySelector('b').textContent=IS_IOS_APP?LX('Version '+WN_LABEL()+' ist da!','Version '+WN_LABEL()+' is here!'):LX('Update '+WN_VER+' ist da!','Update '+WN_VER+' is here!');
+  $('wnTile').querySelector('b').textContent=LX('Version '+WN_LABEL()+' ist da!','Version '+WN_LABEL()+' is here!');
   if(WN_OFF()) $('wnTile').style.display='none';
   }
 function saveProf(){ try{localStorage.setItem('mc_prof',JSON.stringify(prof))}catch(e){} }
@@ -5348,7 +5348,7 @@ const WN_SHOW=5; /* so viele Neuigkeiten sieht man sofort, der Rest per „weite
 const WN_VER='3.4';
 const WN_IOS_BASE='3.4'; /* iPhone-App startet mit 3.4: alter Verlauf dort nicht zeigen, erst neue Updates */
 const WN_OFF=()=>false; /* iPhone-App: zeigt Web-Version 3.4 als „Version 1.0“ */
-const WN_LABEL=()=>IS_IOS_APP?(WN_VER===WN_IOS_BASE?'1.0':WN_VER):WN_VER;
+const WN_LABEL=()=>WN_VER===WN_IOS_BASE?'1.0':WN_VER; /* überall „Version 1.0“ wie im App Store */
 const WN_SUB=()=>LX('AI + Gym-Übungen + Ernährungs-Tracker – neueste echte KI 🤖','AI + gym exercises + nutrition tracker – latest real AI 🤖');
 const WN_HIGHLIGHTS=[
   ['🤖',LX('Echte KI – neueste Generation','Real AI – latest generation'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung, auch per Sprache.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition, by voice too.')],
@@ -5359,7 +5359,7 @@ const WN_HIGHLIGHTS=[
 ];
 function whatsNewHTML(){
   return `<div class="wnbox wnfit wn2" style="--wf:15px;--wg:10px;--wl:3"><button class="wnx" id="wnX" aria-label="${LX('Schließen','Close')}">✕</button>
-    <div class="wnhd"><span>🚀</span><div><b>${IS_IOS_APP?LX('Version '+WN_LABEL()+' ist da!','Version '+WN_LABEL()+' is here!'):LX('Update '+WN_VER+' ist da!','Update '+WN_VER+' is here!')}</b><small>${WN_SUB()}</small></div></div>
+    <div class="wnhd"><span>🚀</span><div><b>${LX('Version '+WN_LABEL()+' ist da!','Version '+WN_LABEL()+' is here!')}</b><small>${WN_SUB()}</small></div></div>
     <ul>${WN_HIGHLIGHTS.map(c=>`<li class="isnew"><i>${c[0]}</i><div><b>${esc(c[1])} <em class="nbadge">${LX('NEU','NEW')}</em></b><small>${esc(c[2])}</small></div></li>`).join('')}</ul>
     <button class="savebtn" id="wnOk">${LX('Los geht’s 💪','Let’s go 💪')}</button></div>`; }
 function showWhatsNew(force){ let seen=''; try{ seen=localStorage.getItem('mc_seen_ver')||''; }catch(e){}
