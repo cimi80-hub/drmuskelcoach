@@ -484,6 +484,21 @@ export async function handleAuth(req, env, url, h) {
   const acc = s.acc;
   if (p === '/auth/me' && req.method === 'GET') return J({ ok: true, account: pub(acc), ...(await getMode(db, env)) });
   if (p === '/auth/logout' && req.method === 'POST') { await db.prepare('DELETE FROM sessions WHERE th = ?').bind(s.th).run(); return J({ ok: true }); }
+  if (p === '/auth/delete' && req.method === 'POST') { // Konto selbst löschen (Apple-Vorgabe 5.1.1(v)): Passwort zur Bestätigung
+    const b = await body(req);
+    const L = await limited(h, req, env, 'loginfail', 20, 900e3); if (L.over) return J({ ok: false, error: 'rate' }, 429);
+    const okPw = typeof b.password === 'string' && b.password.length <= 128 && eq(await pbkdf2(b.password, acc.pw_salt, acc.pw_iter), acc.pw_hash);
+    if (!okPw) { await L.hit(); return J({ ok: false, error: 'credentials' }, 401); }
+    const id = acc.id;
+    await db.batch([
+      db.prepare('DELETE FROM sessions WHERE account_id = ?').bind(id), db.prepare('DELETE FROM auth_tokens WHERE account_id = ?').bind(id),
+      db.prepare('DELETE FROM lic_events WHERE account_id = ?').bind(id), db.prepare('UPDATE mail_log SET account_id = NULL WHERE account_id = ?').bind(id),
+      db.prepare('DELETE FROM mail_outbox WHERE account_id = ?').bind(id),
+      db.prepare('UPDATE stripe_events SET account_id = NULL WHERE account_id = ?').bind(id), db.prepare('DELETE FROM umove_part WHERE account_id = ?').bind(id), db.prepare('DELETE FROM umove WHERE account_id = ?').bind(id), db.prepare('DELETE FROM uhandoff WHERE account_id = ?').bind(id),
+      db.prepare('DELETE FROM accounts WHERE id = ?').bind(id),
+    ]);
+    return J({ ok: true, deleted: true });
+  }
   if (p === '/auth/resend' && req.method === 'POST') {
     if (acc.blocked) return J({ ok: false, error: 'blocked' }, 403);
     if (acc.verified) return J({ ok: true, already: true, account: pub(acc) });
