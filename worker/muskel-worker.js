@@ -176,15 +176,15 @@ function evAllowed(k, n) {
 /* Statistik-Neustart: einmalig alle Besucher-Zähler löschen (Geräte, aktiv, neu, online, Länder, Trichter, Vollversion-Geräte).
    NICHT angefasst: Konten, Lizenzen, Freischalt-Codes (c-…), Code-Sicherheit (um/uc/bad/reuse), unlocks, KI-/Stimmen-Kontingent, Bewertungen.
    Die App setzt mit derselben Nummer ihre Merker zurück, damit jedes echte Gerät neu gezählt wird. */
-const STATS_EPOCH = 20261214;
+const STATS_EPOCH = 20261217;
 let statsEpochOk = false;
 async function ensureStatsEpoch(db) {
   if (statsEpochOk) return;
   const r = await db.prepare("SELECT v FROM counters WHERE k = 'stats-epoch'").first();
   if (!r || r.v < STATS_EPOCH) {
     await db.batch([
-      db.prepare(`DELETE FROM counters WHERE k IN ('users','inst','pro-users')
-        OR k GLOB 'd-[0-9]*' OR k GLOB 'di-[0-9]*' OR k GLOB 'n-[0-9]*' OR k GLOB 'on-[0-9]*' OR k GLOB 'cc-[A-Z][A-Z]'
+      db.prepare(`DELETE FROM counters WHERE k IN ('users','inst','ios','pro-users')
+        OR k GLOB 'd-[0-9]*' OR k GLOB 'di-[0-9]*' OR k GLOB 'dios-[0-9]*' OR k GLOB 'n-[0-9]*' OR k GLOB 'on-[0-9]*' OR k GLOB 'cc-[A-Z][A-Z]'
         OR k GLOB 'fwl-*' OR k GLOB 'frs-*' OR k GLOB 'frg-*'`),
       db.prepare("INSERT INTO counters (k, v) VALUES ('stats-epoch', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(STATS_EPOCH),
       db.prepare("INSERT INTO counters (k, v) VALUES ('stats-reset-at', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(Math.floor(Date.now() / 1000)),
