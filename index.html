@@ -7048,6 +7048,7 @@ const ACCT=(function(){
     if(proNow(n)!==before||(!!a.v)!==(!!n.v)) { if(proNow(n)!==before) safeReload(); else rerender(); }
   }
   function congratsIfNew(a){
+    if(IS_IOS_APP) return false;
     if(!a||!a.lu||a.lu<=Date.now()||!a.v) return false;
     let seen=''; try{ seen=localStorage.getItem('mc_acct_cel')||''; }catch(e){}
     if(seen===a.id+':'+a.lu) return false;
@@ -7152,7 +7153,7 @@ const ACCT=(function(){
       <button class="savebtn sec2" style="margin-top:8px" onclick="ACCT.open('login')">${LX('Ich habe schon ein Konto','I already have an account')}</button></div>`;
     const lv=a.lu>Date.now();
     const st=a.b?`<span class="acbadge r">${LX('gesperrt','blocked')}</span>`:a.v?`<span class="acbadge g">✓ ${LX('bestätigt','confirmed')}</span>`:`<span class="acbadge w">${LX('nicht bestätigt','not confirmed')}</span>`;
-    const lt=lv?`<span class="acbadge g">⭐ ${LX('Vollversion bis','Full version until')} ${fmtEnd(a.lu)}</span>`:(a.lu?`<span class="acbadge r">${LX('Lizenz abgelaufen','License expired')}</span>`:'');
+    const lt=IS_IOS_APP?'':lv?`<span class="acbadge g">⭐ ${LX('Vollversion bis','Full version until')} ${fmtEnd(a.lu)}</span>`:(a.lu?`<span class="acbadge r">${LX('Lizenz abgelaufen','License expired')}</span>`:'');
     return `<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard" id="acctCard" translate="no">
       <p style="font-size:14px;margin:0 0 6px;word-break:break-all"><b>${esc(a.e)}</b></p><div>${st}${lt}</div>
       ${a.v?(lv?`<p class="muted" style="font-size:12.5px;margin:8px 0 0">${LX('Gilt auf allen Geräten, auf denen du dich mit diesem Konto anmeldest.','Works on every device where you sign in with this account.')} ${dataTxt()}</p>`
@@ -7322,6 +7323,7 @@ setTimeout(()=>{ try{ ACCT.start(); }catch(e){} try{ if(document.querySelector('
 @keyframes giftWiggle{0%,62%,100%{transform:rotate(0) scale(1)}66%{transform:rotate(-16deg) scale(1.15)}70%{transform:rotate(14deg) scale(1.15)}
  74%{transform:rotate(-12deg) scale(1.1)}78%{transform:rotate(9deg) scale(1.05)}82%{transform:rotate(-4deg)}86%{transform:rotate(0)}}
 @media (prefers-reduced-motion:reduce){#saleBadge .gift{animation:none}}
+.iosapp #saleBadge{display:none!important}
 </style>
 <script>
 (function(){
