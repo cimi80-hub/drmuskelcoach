@@ -5412,23 +5412,76 @@ try{ renderInstallTop(); }catch(e){}
 /* =====================================================================
    ENTWICKLER-MODUS (5× auf das Logo oben links tippen · Passwort)
    ===================================================================== */
+/* ===== Face ID (Passkey mit PRF) – öffnet Entwickler-Modus + Server-Schlüssel ohne Tippen =====
+   Passwort und Server-Schlüssel liegen verschlüsselt auf dem Gerät; nur Face ID / Touch ID gibt den Schlüssel frei. */
+const BIO={
+  k:s=>'mc_bio_'+s,
+  rec(s){ try{ return JSON.parse(localStorage.getItem(this.k(s))); }catch(e){ return null; } },
+  has(s){ const r=this.rec(s); return !!(r&&r.data); },
+  off(s){ try{ localStorage.removeItem(this.k(s)); }catch(e){} },
+  ok:()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.crypto&&crypto.subtle),
+  b64:a=>{ const u=new Uint8Array(a); let t=''; for(const c of u) t+=String.fromCharCode(c); return btoa(t); },
+  un:t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),
+  async key(id,salt){
+    const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+    const out=a&&a.getClientExtensionResults().prf?.results?.first;
+    if(!out) throw {user:'Face ID im Browser braucht iOS 18 oder neuer.'};
+    const base=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:new TextEncoder().encode('mc-faceid')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); },
+  /* neu einrichten: Passkey anlegen, dann verschlüsseln. Blockt Safari den 2. Schritt, bleibt er „offen“ → nochmal tippen */
+  async setup(s,secret,meta={}){
+    if(!this.ok()) throw {user:'Dieser Browser unterstützt keine Gesichtserkennung.'};
+    let r=this.rec(s);
+    if(!r||!r.id){ const salt=crypto.getRandomValues(new Uint8Array(32));
+      const c=await navigator.credentials.create({publicKey:{rp:{name:'Dr. Muskel Coach'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'Entwickler',displayName:'Dr. Muskel Coach Entwickler'},challenge:crypto.getRandomValues(new Uint8Array(32)),
+        pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'preferred',userVerification:'required'},timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+      const x=c.getClientExtensionResults().prf; if(x&&x.enabled===false) throw {user:'Face ID im Browser braucht iOS 18 oder neuer.'};
+      r={v:1,id:this.b64(c.rawId),salt:this.b64(salt)}; localStorage.setItem(this.k(s),JSON.stringify(r)); }
+    try{ return await this.store(s,secret,meta); }
+    catch(e){ if(e&&e.name==='NotAllowedError'&&!this.has(s)) throw {pending:true,user:'Fast fertig – bitte noch einmal auf den Face-ID-Knopf tippen.'}; throw e; } },
+  async store(s,secret,meta={}){ const r=this.rec(s); const k=await this.key(this.un(r.id),this.un(r.salt)); const iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(secret)));
+    localStorage.setItem(this.k(s),JSON.stringify({...r,...meta,iv:this.b64(iv),data:this.b64(data)})); },
+  async open(s){ const r=this.rec(s); if(!r||!r.data) throw {user:'Face ID ist nicht eingerichtet.'};
+    const k=await this.key(this.un(r.id),this.un(r.salt));
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:this.un(r.iv)},k,this.un(r.data)))); },
+  err(e){ if(e&&e.user) return e.user; if(e&&e.name==='NotAllowedError') return 'Face ID abgebrochen.'; return 'Face ID hat nicht geklappt'+(e&&e.name?' ('+e.name+')':'')+'.'; }
+};
+let DEV_PW='';
 const DEV_HASH='0c6394ae073594074f5a2bb730b0d1b535b4a25ccc80a0ce3c15a52f09716c0c';
 (function(){ let taps=0,t=0; document.addEventListener('click',e=>{ if(!e.target.closest('.tb-logo')) return; const now=Date.now(); taps=now-t<700?taps+1:1; t=now; if(taps>=5){ taps=0; devLogin(); } }); })();
 function devLogin(){ if(sessionStorage.getItem('mc_dev')==='1') return devOpen();
   let ov=$('devPop'); if(!ov){ ov=document.createElement('div'); ov.id='devPop'; ov.className='wnpop'; document.body.appendChild(ov); }
   ov.innerHTML=`<form class="wnbox" id="devForm" autocomplete="off"><button type="button" class="wnx" id="devX">✕</button><div class="wnhd"><span>🛠️</span><div><b>Entwickler-Modus</b><small>Nur für den Entwickler</small></div></div>
-    <input id="devPw" type="password" inputmode="numeric" placeholder="Passwort" class="devin"><div class="err" id="devErr" style="color:#ff9a6e;font-size:13px;min-height:18px"></div><button class="savebtn" type="submit">Öffnen</button></form>`;
-  ov.classList.add('on'); $('devX').onclick=()=>ov.classList.remove('on'); setTimeout(()=>$('devPw').focus(),100);
-  $('devForm').onsubmit=e=>{ e.preventDefault(); $('devErr').textContent='⏳'; slowHash($('devPw').value.trim(),'mc-dev-v2').then(h=>{ if(h===DEV_HASH){ sessionStorage.setItem('mc_dev','1'); ov.classList.remove('on'); try{ ACCT.wall(); }catch(x){} devOpen(); } else $('devErr').textContent='Falsches Passwort'; }); }; }
+    <input id="devPw" type="password" inputmode="numeric" placeholder="Passwort" class="devin"><div class="err" id="devErr" style="color:#ff9a6e;font-size:13px;min-height:18px"></div><button class="savebtn" type="submit">Öffnen</button>${BIO.has('dev')?'<button class="savebtn" type="button" id="devBio" style="margin-top:8px">😀 Mit Face ID öffnen</button>':''}</form>`;
+  ov.classList.add('on'); $('devX').onclick=()=>ov.classList.remove('on'); if(!BIO.has('dev')) setTimeout(()=>$('devPw').focus(),100);
+  const go=(pw,api)=>{ DEV_PW=pw; sessionStorage.setItem('mc_dev','1'); if(api){ try{ sessionStorage.setItem('mc_api_key',api); }catch(x){} } ov.classList.remove('on'); try{ ACCT.wall(); }catch(x){} devOpen(); };
+  if($('devBio')) $('devBio').onclick=async()=>{ $('devErr').textContent='';
+    let sec; try{ sec=await BIO.open('dev'); }catch(e){ $('devErr').textContent=BIO.err(e); return; }
+    $('devErr').textContent='⏳'; const h=await slowHash(String(sec.pw||''),'mc-dev-v2');
+    if(h===DEV_HASH) go(sec.pw,sec.api); else { BIO.off('dev'); $('devErr').textContent='Face ID passt nicht mehr zum Passwort – bitte Passwort eingeben und Face ID neu einrichten.'; $('devBio').remove(); } };
+  $('devForm').onsubmit=e=>{ e.preventDefault(); $('devErr').textContent='⏳'; const pw=$('devPw').value.trim(); slowHash(pw,'mc-dev-v2').then(h=>{ if(h===DEV_HASH) go(pw,''); else $('devErr').textContent='Falsches Passwort'; }); }; }
 let DEVC=[]; try{ DEVC=JSON.parse(localStorage.getItem('mc_dev_codes')||'[]'); }catch(e){}
 const saveDevC=()=>{ try{ localStorage.setItem('mc_dev_codes',JSON.stringify(DEVC)); }catch(e){} };
 function devOpen(){ try{ localStorage.setItem('mc_isdev','1'); }catch(e){} let ov=$('devSheet'); if(!ov){ ov=document.createElement('div'); ov.id='devSheet'; ov.className='devsheet'; document.body.appendChild(ov); }
   ov.classList.add('on'); document.body.style.overflow='hidden'; devRender(); devStats(); setTimeout(devSec,1200); }
+function devBioRender(){ const b=$('devBioBox'); if(!b) return; const r=BIO.rec('dev'), on=BIO.has('dev'); let api=''; try{ api=sessionStorage.getItem('mc_api_key')||''; }catch(e){}
+  const needApi=on&&api&&!r.api, pend=r&&r.id&&!on;
+  b.innerHTML=`<b>😀 Face ID</b><p class="muted" style="margin:4px 0 8px">${on?'✅ Aktiv – Entwickler-Modus'+(r.api?' und Server-Schlüssel (voller Admin-Zugriff)':'')+' öffnen sich mit deinem Gesicht.'+(needApi?' Server-Schlüssel ist noch nicht in Face ID gespeichert.':''):'Entwickler-Modus'+(api?' und Server-Schlüssel':'')+' künftig per Face ID öffnen – Passwort und Schlüssel bleiben verschlüsselt auf diesem Handy.'}${!api&&!on?' Tipp: erst den Server-Schlüssel eingeben, dann wird er gleich mit gespeichert.':''}</p>
+    ${on&&!needApi?'':`<button class="savebtn" id="devBioOn">${needApi?'🔄 Server-Schlüssel in Face ID speichern':pend?'😀 Face ID bestätigen':'😀 Face ID einrichten'}</button>`}
+    ${on?'<button class="savebtn sec2" id="devBioOff" style="margin-top:8px">Face ID ausschalten</button>':''}`;
+  const bon=$('devBioOn'); if(bon) bon.onclick=async()=>{ if(!DEV_PW){ toast2('Bitte einmal 🔒 Sperren und mit Passwort neu öffnen – dann Face ID einrichten.'); return; }
+    bon.disabled=true; const sec={pw:DEV_PW,api}, meta={api:!!api};
+    try{ if(on) await BIO.store('dev',sec,meta); else await BIO.setup('dev',sec,meta); toast2('✅ Face ID eingerichtet'); }
+    catch(e){ if(!(e&&e.pending)&&!on) BIO.off('dev'); toast2(BIO.err(e)); }
+    devBioRender(); };
+  const boff=$('devBioOff'); if(boff) boff.onclick=()=>{ BIO.off('dev'); devBioRender(); toast2('Face ID ausgeschaltet'); }; }
 function devClose(){ const ov=$('devSheet'); if(ov) ov.classList.remove('on'); document.body.style.overflow=''; }
 function devRender(){ const ov=$('devSheet');
   ov.innerHTML=`<div class="devtop"><button class="iconbtn" id="devBack">← Zurück</button><b>🛠️ Entwickler</b><button class="iconbtn" id="devLock">🔒 Sperren</button></div>
   <div class="devwrap">
-    <h3 class="vh first">📊 Nutzer</h3>
+    <div class="pc" id="devBioBox"></div>
+    <h3 class="vh">📊 Nutzer</h3>
     <div class="devstats" id="devStats"><div><b>…</b><small>Geräte gesamt</small></div><div><b>…</b><small>heute aktiv</small></div><div><b>…</b><small>Vollversion</small></div><div><b>…</b><small>Codes eingelöst</small></div></div>
     <div class="pc devlive" id="devLive"><span class="ldot"></span><b>…</b><small>gerade online (letzte 4 Min.)</small><em id="devLiveT"></em></div>
     <div class="pc" id="devWeek"><p class="muted" style="margin:0">Lade Verlauf …</p></div>
@@ -5465,6 +5518,7 @@ function devRender(){ const ov=$('devSheet');
   </div>`;
   document.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>document.querySelectorAll('[data-ml]').forEach(x=>x.classList.toggle('on',x===b)));
   $('devWall').onclick=()=>ACCT.wall('free'); $('devWallS').onclick=()=>ACCT.wall('sale');
+  devBioRender();
   $('devBack').onclick=devClose; $('devLock').onclick=()=>{ sessionStorage.removeItem('mc_dev'); devClose(); toast2('Entwickler-Modus gesperrt'); try{ ACCT.wall(); }catch(x){} };
   $('devGen').onclick=async()=>{ const months=+($('devMonths')||{}).value||12; window.DEVM=months; let code;
     /* Mit Server-Schlüssel: 8-stelliger Code, Laufzeit und Einmal-Nutzung prüft der Server. Ohne: bisheriger 6-stelliger Code (12 Monate). */
@@ -6411,7 +6465,7 @@ async function custDetail(id){ const D=$('cmDet'); if(!D) return; D.innerHTML='<
     if(confirm(txt)) act({action:k},{verify:'Bestätigt ✅',resend:'Mail gesendet ✅',block:'Gesperrt',unblock:'Entsperrt',revoke:'Lizenz entzogen'}[k]); });
 }
 
-function apiBoxRender(){ const b=$('apiBox'); if(!b) return;
+function apiBoxRender(){ try{ devBioRender(); }catch(e){} const b=$('apiBox'); if(!b) return;
   if(!apiKey()){ b.innerHTML=`<b>🔑 ${LX('Server-Schlüssel','Server key')}</b><p class="muted" style="margin:4px 0 8px">${LX('Für Statistik, Bewertungen und Codes vom eigenen Server. Wird vom Server geprüft und nur bis zum Schließen der App gemerkt.','For statistics, ratings and codes from your own server. Checked by the server and remembered only until the app is closed.')}</p><form id="apiKeyF" autocomplete="off"><input type="password" id="apiKeyIn" class="devin" style="letter-spacing:2px;font-size:16px" placeholder="${LX('Admin-Schlüssel','Admin key')}" autocomplete="off"><div class="fberr" id="apiKeyErr"></div><button class="savebtn" type="submit">${LX('Verbinden','Connect')}</button></form><details style="margin-top:10px"><summary style="font-size:13.5px;cursor:pointer">🎲 ${LX('Schlüssel vergessen? Neuen sicheren Schlüssel erzeugen','Forgot your key? Create a new secure key')}</summary><div id="apiKeyGen"><button class="savebtn sec2" type="button" id="apiKeyGenBtn">🎲 ${LX('Sicheren Schlüssel erzeugen','Create secure key')}</button></div></details>`;
     $('apiKeyGenBtn').onclick=()=>keyGenShow($('apiKeyGen'));
     $('apiKeyF').onsubmit=e=>{ e.preventDefault(); const k=$('apiKeyIn').value.trim(); if(!k) return; try{ sessionStorage.setItem('mc_api_key',k); }catch(x){} DEVA.fallback=false; apiBoxRender(); devStats(true); fbAdminRender(); }; return; }
