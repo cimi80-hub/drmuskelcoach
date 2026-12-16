@@ -5315,7 +5315,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16q';
+const APP_VERSION='2026-12-16r';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -7444,8 +7444,9 @@ const ACCT=(function(){
   /* ---- Start ---- */
   function start(){
     wall();
-    handleLinks().catch(()=>{});
-    refreshMode(); refreshMe();
+    /* Mail-Link zuerst verarbeiten, dann Konto abfragen – sonst überschreibt eine ältere /auth/me-Antwort die frische Bestätigung */
+    handleLinks().catch(()=>{}).finally(()=>refreshMe());
+    refreshMode();
     setInterval(()=>{ if(document.visibilityState==='visible'){ refreshMode(); } if(reloadPending&&!(typeof LIVE!=='undefined'&&LIVE)) location.reload(); },5*60000);
     let lastMe=Date.now();
     document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ refreshMode(); if(Date.now()-lastMe>10*60000){ lastMe=Date.now(); refreshMe(); } } });
