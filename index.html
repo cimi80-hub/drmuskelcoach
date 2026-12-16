@@ -141,6 +141,7 @@
 .iaplink,.iaplater{display:block;width:100%;background:none;border:0;color:#9fd0ff;font-size:14px;padding:10px;margin-top:2px}.iaplater{color:#a9b6c1}
 .iaplegal{font-size:11.5px;color:#8a98a4;line-height:1.45;margin:10px 0 0}.iaplegal a{color:#9fd0ff}
 .tierb{display:inline-flex;align-items:baseline;gap:5px;line-height:1.1;margin-left:8px;padding:3px 8px;border-radius:10px;border:1px solid #3a4652;background:#1a2027;color:#dfe6ec;font-size:12px;font-weight:800;white-space:nowrap}
+.tierb[hidden]{display:none!important}
 .tierb small{display:inline;font-size:10.5px;font-weight:600;color:inherit;opacity:.8;margin:0}
 .tierb.full{border-color:#5b7a1f;background:#1b2611;color:var(--acc,#c6ff3d)}
 .tierb.trial{border-color:#8a6a1f;background:#2a2112;color:#ffd27a}.tierb.trial.hot{border-color:#a8452a;color:#ffb08a}
@@ -5313,7 +5314,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-16g';
+const APP_VERSION='2026-12-16h';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
