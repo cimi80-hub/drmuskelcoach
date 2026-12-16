@@ -18,7 +18,7 @@ import { connect } from 'cloudflare:sockets';
 export const PROMO_UNTIL = Date.UTC(2027, 11, 3, 23, 0, 0); // Ende des 03.12.2027 (Europe/Berlin, MEZ)
 export const PROMO_LABEL = '03.12.2027';
 const D = 86400e3;
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 7;
 const PBKDF2_ITER = 100000;          // Höchstwert, den Cloudflare Workers für PBKDF2 erlauben
 const SESSION_DAYS = 365;
 const VERIFY_HOURS = 24, RESET_MIN = 60;
@@ -96,7 +96,7 @@ export async function setMode(db, mode) {
   const now = Date.now();
   await db.batch([
     db.prepare("INSERT INTO app_settings (key,value) VALUES ('license_sale',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(mode === 'sale' ? 1 : 0),
-    // Erste Aktivierung des Verkaufsmodus merken (Start der 14-Tage-Testphase für Bestandsgeräte ohne Konto) – wird nie überschrieben
+    // Erste Aktivierung des Verkaufsmodus merken (Start der 7-Tage-Testphase für Bestandsgeräte ohne Konto) – wird nie überschrieben
     ...(mode === 'sale' ? [db.prepare("INSERT INTO app_settings (key,value) VALUES ('license_sale_since',?) ON CONFLICT(key) DO NOTHING").bind(now)] : []),
     db.prepare("INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1").bind('mode-' + mode + '-' + new Date(now).toISOString().slice(0, 10)),
   ]);
