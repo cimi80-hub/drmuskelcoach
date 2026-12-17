@@ -179,7 +179,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   .chips::-webkit-scrollbar{display:none}
   .gcard{flex:0 0 82px;display:flex;flex-direction:column;align-items:center;border-radius:14px;background:radial-gradient(ellipse at 50% 30%,#2a3036,#14171b 80%);border:1px solid var(--line);padding:4px 2px 7px;transition:box-shadow .15s,border-color .15s}
   .gcard .gf{width:100%;height:92px;display:flex;align-items:center;justify-content:center;font-size:40px}
-  .gcard .gf svg{width:100%;height:100%;display:block}
+  .gcard .gf svg{width:100%;height:100%;display:block} .gcard .gf{position:relative} .gcard .gf .ghome{position:absolute;left:6px;top:6px;font-style:normal;font-size:22px;line-height:1;background:rgba(0,0,0,.55);border-radius:9px;padding:4px 5px}
   .gcard{flex-basis:92px} .gcard .gf:has(img.gimg){height:112px;margin-bottom:5px} .gcard .gf img.gimg{width:100%;height:100%;object-fit:cover;object-position:50% 40%;border-radius:11px 11px 7px 7px;display:block}
   .gcard .gl{font-size:12px;font-weight:600;line-height:1.15;text-align:center}
   .gcard .gl small{display:block;color:var(--mut);font-weight:500;font-size:11.5px}
@@ -1940,6 +1940,9 @@ const kTxt=v=>Math.round(v);
 let favs=[]; try{favs=JSON.parse(localStorage.getItem('mc_favs')||'[]')}catch(e){}
 const saveFavs=()=>{try{localStorage.setItem('mc_favs',JSON.stringify(favs))}catch(e){}};
 let group='alle', query='';
+/* Training zu Hause: Übungen ohne Geräte (Matte, Stuhl, Wand oder Handtuch reichen) */
+const HOME_EX=new Set(['liegestuetze','enge-liegestuetze','incline-push-ups','bankdips','mountain-climbers','gliding-mountain-climbers','unterarmstuetz','side-plank','crunches','fahrrad-crunch','beinheben-liegend','reverse-crunch','heel-taps','dead-bug','bird-dog','ausfallschritte','reverse-lunges','bulgarian-split-squat','step-ups','glute-bridge','single-leg-glute-bridge','frog-pumps','donkey-kicks','fire-hydrants','wall-angels','nackenbeugen','nacken-seitlich']);
+const isHome=e=>HOME_EX.has(e.id);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const gname=k=>(GROUPS.find(g=>g[0]===k)||[,k])[1];
@@ -2601,6 +2604,8 @@ Object.assign(HLX,{'glute-bridge':['glute','ham'],'single-leg-glute-bridge':['gl
   'gliding-mountain-climbers':['abs','quad'],'wall-angels':['back','delt','trap'],'y-raises':['back','delt','trap'],'incline-push-ups':['chest','tricep'],
   'cable-pull-through':['glute','ham'],'kettlebell-swing':['glute','ham'],'kabel-abduktion':['glute']});
 Object.assign(FW_TR,{'Mittel':'Intermediate'});
+Object.assign(I18N_D,{"Zu Hause":"At home","Zu Hause – ohne Geräte":"At home – no equipment","Ganzkörper-Training mit dem eigenen Körpergewicht – du brauchst nur eine Matte und einen stabilen Stuhl. Jede Übung mit Video. Ideal für Einsteiger, zu Hause oder auf Reisen.":"Full-body bodyweight training – all you need is a mat and a sturdy chair. Every exercise with video. Ideal for beginners, at home or when travelling.","Tag 1 – Ganzkörper zu Hause A":"Day 1 – Full body at home A","Tag 2 – Ganzkörper zu Hause B":"Day 2 – Full body at home B","Tag 3 – Ganzkörper zu Hause C":"Day 3 – Full body at home C","10 pro Seite":"10 per side","10–12 pro Bein":"10–12 per leg","8–12 pro Bein":"8–12 per leg","20–40 s pro Seite":"20–40 s per side","Training zu Hause":"Training at home"});
+
 Object.assign(I18N_D,FW_TR);
 Object.assign(I18N_D,{"◀ Tag nach vorn": "◀ Move day earlier", "Tag nach hinten ▶": "Move day later ▶", "Übungen und Tage verschieben": "Move exercises and days", "Übungen mit ▲ ▼ verschieben oder am ☰ mit dem Finger an die gewünschte Stelle ziehen. Ganze Trainingstage mit „◀ Tag nach vorn“ / „Tag nach hinten ▶“ in der Reihenfolge ändern.": "Move exercises with ▲ ▼ or drag them by ☰ with your finger. Reorder whole training days with “◀ Move day earlier” / “Move day later ▶”."});
 Object.assign(I18N_D,{"Hackenschmidt-Kniebeugen (Hack Squat)": "Hack squats", "Oberschenkel vorne (Quadrizeps)": "Front thighs (quadriceps)", "Gesäß, Adduktoren": "Glutes, adductors", "Hackenschmidt-Maschine (Schlitten)": "Hack squat machine (sled)", "Rücken und Schultern fest an Polster und Schulterpolster, Füße schulterbreit in der Mitte der Plattform, Fußspitzen leicht nach außen.": "Back and shoulders firmly against the pad and shoulder pads, feet shoulder-width in the middle of the platform, toes slightly out.", "Griffe fassen, Sicherung lösen, Knie leicht gebeugt (nicht durchgestreckt).": "Grab the handles, release the safety, knees slightly bent (not locked).", "Langsam in die Knie gehen, bis die Oberschenkel mindestens parallel zur Plattform sind – Knie zeigen in Richtung Fußspitzen.": "Slowly bend your knees until your thighs are at least parallel to the platform – knees point towards your toes.", "Ganze Fußsohle bleibt auf der Plattform, Rücken bleibt am Polster.": "Your whole foot stays on the platform, your back stays on the pad.", "Kraftvoll über die ganze Fußsohle hochdrücken, oben nicht ganz durchstrecken.": "Drive up powerfully through your whole foot, don't fully lock out at the top.", "Füße weiter unten auf der Plattform = mehr Quadrizeps, weiter oben = mehr Gesäß und Beinbeuger.": "Feet lower on the platform = more quads, higher = more glutes and hamstrings.", "Die Führung entlastet den Rücken – du kannst die Beine sicher schwer trainieren.": "The guided sled takes load off your back – you can train your legs heavy and safely.", "Fersen heben ab.": "Heels lifting off.", "Knie fallen nach innen.": "Knees caving in.", "Unten den Po vom Polster lösen (Rundrücken).": "Butt leaving the pad at the bottom (rounded back).", "Oben die Knie durchdrücken.": "Locking the knees at the top.", "Wadenheben sitzend (Maschine)": "Seated calf raises (machine)", "Waden (Schollenmuskel)": "Calves (soleus)", "Zwillingswadenmuskel": "Gastrocnemius", "Wadenmaschine sitzend": "Seated calf machine", "Hinsetzen, Fußballen auf den Block, Knie unter das Polster, Polster eng auf die Oberschenkel.": "Sit down, balls of your feet on the block, knees under the pad, pad snug on your thighs.", "Gewicht leicht anheben und die Sicherung lösen.": "Lift the weight slightly and release the safety.", "Fersen langsam so weit wie möglich absenken – volle Dehnung in der Wade.": "Slowly lower your heels as far as possible – full stretch in the calf.", "Über die Fußballen so hoch wie möglich drücken.": "Push up as high as possible through the balls of your feet.", "Oben 1 Sekunde fest anspannen, langsam wieder runter.": "Squeeze hard for 1 second at the top, lower slowly.", "Sitzend arbeitet vor allem der Schollenmuskel (Soleus) – ideale Ergänzung zum Wadenheben stehend.": "Seated, mainly the soleus works – the ideal addition to standing calf raises.", "Langsam und mit voller Bewegung – Waden brauchen eher mehr Wiederholungen.": "Slow and with full range – calves tend to need more reps.", "Nur halbe Bewegung.": "Only half range of motion.", "Mit Schwung wippen.": "Bouncing with momentum.", "Auf den Zehenspitzen statt auf den Fußballen stehen.": "Standing on your toes instead of the balls of your feet.", "Arnold-Split": "Arnold split", "6 Tage · Tag 4 Ruhetag": "6 days · day 4 rest day", "Der klassische Arnold-Split: Brust & Rücken – Schultern & Arme – Beine, dann ein Ruhetag, danach alles noch einmal mit anderen Übungen. Jeder Muskel wird 2× pro Woche trainiert. 2–3 Sätze pro Übung – Anfänger nehmen 2, Fortgeschrittene 3.": "The classic Arnold split: chest & back – shoulders & arms – legs, then a rest day, then everything again with different exercises. Every muscle is trained twice a week. 2–3 sets per exercise – beginners do 2, advanced 3.", "Tag 1 – Brust & Rücken": "Day 1 – Chest & back", "Tag 2 – Schultern & Arme": "Day 2 – Shoulders & arms", "Tag 3 – Beine": "Day 3 – Legs", "Tag 5 – Brust & Rücken": "Day 5 – Chest & back", "Tag 6 – Schultern & Arme": "Day 6 – Shoulders & arms", "Tag 7 – Beine": "Day 7 – Legs", "8–12 pro Bein": "8–12 per leg", "Neuer Plan: Arnold-Split": "New plan: Arnold split", "Unter Plan → Split-Vorlagen: 6 Trainingstage (Brust & Rücken, Schultern & Arme, Beine – Ruhetag – und das Ganze noch einmal) mit allen Übungen. Neu dazu: Hackenschmidt-Kniebeugen und Wadenheben sitzend.": "Under Plan → split templates: 6 training days (chest & back, shoulders & arms, legs – rest day – and all again) with all exercises. Also new: hack squats and seated calf raises."});
@@ -2617,22 +2622,22 @@ const THUMB={};
 const thumb=k=>THUMB[k]||(THUMB[k]=figure({anim:GVIEW[k]==='b'?'standB':'standF',prop:'',hl:k==='alle'?['chest','abs','delt','bicep','quad']:HLG[k]},0).replace('viewBox="0 0 200 200"','viewBox="50 26 100 166"'));
 const GIMG=['alle','cardio','brust','schultern','nacken','bauch','bizeps','trizeps','ruecken','beine','po','unterarme','maschinen'];
 function renderChips(){
-  const list=[['alle','Alle',EX.length],...GROUPS.map(([k,n])=>[k,n,EX.filter(e=>e.g.includes(k)).length]),['favs','Gemerkt',favs.length]];
-  $('chips').innerHTML=list.map(([k,n,c])=>`<button class="gcard ${group===k?'on':''}" data-g="${k}"><span class="gf">${k==='favs'?'⭐':GIMG.includes(k)?`<img class="gimg" src="videos/${coachF()?'wgrp':'grp'}-${k}.jpg" alt="" loading="lazy" decoding="async">`:thumb(k)}</span><span class="gl">${n}<small>${c} Übungen</small></span></button>`).join('');
+  const list=[['alle','Alle',EX.length],['home','Zu Hause',EX.filter(isHome).length],...GROUPS.map(([k,n])=>[k,n,EX.filter(e=>e.g.includes(k)).length]),['favs','Gemerkt',favs.length]];
+  $('chips').innerHTML=list.map(([k,n,c])=>`<button class="gcard ${group===k?'on':''}" data-g="${k}"><span class="gf">${k==='favs'?'⭐':k==='home'?`<img class="gimg" src="${vThumb('liegestuetze')}" alt="" loading="lazy" decoding="async"><i class="ghome">🏠</i>`:GIMG.includes(k)?`<img class="gimg" src="videos/${coachF()?'wgrp':'grp'}-${k}.jpg" alt="" loading="lazy" decoding="async">`:thumb(k)}</span><span class="gl">${n}<small>${c} Übungen</small></span></button>`).join('');
 }
 /* Sortierung: zuerst Übungen, bei denen die Gruppe der Hauptmuskel ist, dann Nebenbeteiligung */
 function sortEx(items,g){ const go=k=>{ const i=GROUPS.findIndex(x=>x[0]===k); return i<0?99:i; };
-  const key=e=> g==='alle'||g==='favs'||g==='maschinen' ? [go(e.g[0]),0] : [e.g.indexOf(g),go(e.g[0])];
+  const key=e=> g==='alle'||g==='favs'||g==='home'||g==='maschinen' ? [go(e.g[0]),0] : [e.g.indexOf(g),go(e.g[0])];
   return items.map((e,i)=>[key(e),i,e]).sort((a,b)=>a[0][0]-b[0][0]||a[0][1]-b[0][1]||a[1]-b[1]).map(x=>x[2]); }
 function renderGrid(){
   /* Performance: die Übungsliste (≈18.000 Elemente) erst aufbauen, wenn „Übungen“ wirklich geöffnet ist */
   if(view!=='ex'){ renderGrid.dirty=true; return; } renderGrid.dirty=false;
   const thumb=id=>{ if(hasVid(id)) return vThumb(id); try{ return G3.TH[id]||''; }catch(e){ return ''; } };
   const q=query.trim().toLowerCase();
-  let items=EX.filter(e=> group==='alle' ? true : group==='favs' ? favs.includes(e.id) : e.g.includes(group));
+  let items=EX.filter(e=> group==='alle' ? true : group==='favs' ? favs.includes(e.id) : group==='home' ? isHome(e) : e.g.includes(group));
   items=sortEx(items,group);
   if(q) items=items.filter(e=>{ const t=e.name+' '+e.prim+' '+e.sec+' '+e.g.map(gname).join(' '); return (t+' '+(LANG==='en'?[e.name,e.prim,e.sec,...e.g.map(gname)].map(x=>tr(x)).join(' '):'')).toLowerCase().includes(q); });
-  $('sectitle').textContent = (group==='alle'?'Alle Übungen':group==='favs'?'Gemerkte Übungen':gname(group)) + ` · ${items.length}`;
+  $('sectitle').textContent = (group==='alle'?'Alle Übungen':group==='favs'?'Gemerkte Übungen':group==='home'?'Zu Hause – ohne Geräte':gname(group)) + ` · ${items.length}`;
   $('grid').innerHTML = items.length ? items.map(e=>`
     <button class="card" data-id="${e.id}">
       <span class="fig">${thumb(e.id)?`<img class="th3d${hasVid(e.id)?' thv':''}" alt="" decoding="async" loading="lazy" src="${thumb(e.id)}">`:figure(e,0.65)}${isLocked(e)?'<span class="lock">🔒 Vollversion</span>':''}</span>
@@ -2831,6 +2836,11 @@ const DEFAULT_PLAN=()=>({v:2,type:'ganz',days:[
   {name:'Tag 3 – Ganzkörper C',items:[it('brustpresse',3,'8–12'),it('kh-rudern',3,'10–12'),it('beinpresse',3,'12–15'),it('rumaenisches-kreuzheben',3,'10–12'),it('butterfly-kabel',3,'12–15'),it('reverse-butterfly',3,'12–15'),it('kabel-curls',3,'12–15'),it('ueberkopf-trizeps',3,'10–12')]},
 ]});
 const DAY=(name,items)=>({name,items:[WARM(),...items]});
+const HOME_PLAN=()=>({v:2,type:'home',days:[
+  {name:'Tag 1 – Ganzkörper zu Hause A',items:[it('mountain-climbers',2,'30 s'),it('liegestuetze',3,'8–15'),it('reverse-lunges',3,'10 pro Bein'),it('glute-bridge',3,'15–20'),it('bankdips',3,'10–15'),it('bird-dog',3,'10 pro Seite'),it('unterarmstuetz',3,'30–60 s')]},
+  {name:'Tag 2 – Ganzkörper zu Hause B',items:[it('mountain-climbers',2,'30 s'),it('incline-push-ups',3,'10–15'),it('bulgarian-split-squat',3,'8–12 pro Bein'),it('single-leg-glute-bridge',3,'10–12 pro Bein'),it('wall-angels',3,'10–15'),it('dead-bug',3,'10 pro Seite'),it('side-plank',3,'20–40 s pro Seite')]},
+  {name:'Tag 3 – Ganzkörper zu Hause C',items:[it('mountain-climbers',2,'30 s'),it('enge-liegestuetze',3,'6–12'),it('ausfallschritte',3,'10 pro Bein'),it('step-ups',3,'10 pro Bein'),it('frog-pumps',3,'20'),it('fahrrad-crunch',3,'20'),it('reverse-crunch',3,'10–15')]},
+]});
 const PRESETS={
   split:{name:'3er-Split',freq:'3 Tage · z. B. Mo / Mi / Fr',desc:'Tag 1 Rücken, Schultern, Bizeps – Tag 2 Brust, Trizeps, Nacken, Bauch – Tag 3 Beine & Bauch. Jede Muskelgruppe bekommt viele Sätze und eine Woche Erholung.',make:()=>SPLIT_PLAN()},
   split_bizeps:{name:'3er-Split Bizeps-Peak',freq:'3 Tage · z. B. Mo / Mi / Fr',desc:'Wie der 3er-Split, aber Tag 1 mit dem Bizeps-Peak-Block: Schrägbank-Curls (voller Stretch), Bayesian Curls (konstante Spannung) und Preacher Curls (Bizeps-Fokus) – für einen hohen, vollen Bizeps.',make:()=>{ const pl=SPLIT_PLAN(); const d=pl.days[0];
@@ -2862,6 +2872,7 @@ const PRESETS={
     DAY('Tag 1 – Push',[it('bankdruecken',4,'6–10'),it('schraegbank-kh',3,'8–12'),it('schulterpresse-maschine',3,'8–12'),it('seitheben',3,'12–15'),it('butterfly-kabel',3,'12–15'),it('trizepsdruecken-kabel',3,'10–15'),it('ueberkopf-trizeps',3,'10–12')]),
     DAY('Tag 2 – Pull',[it('klimmzuege',3,'10 / 7 / 5'),it('latzug',3,'10–12'),it('kabelrudern-sitzend',3,'10–12'),it('face-pulls',3,'12–15'),it('shrugs',3,'12–15'),it('kh-curls',3,'10–12'),it('hammer-curls',3,'10–12')]),
     DAY('Tag 3 – Beine & Bauch',[it('beinpresse',4,'8–12'),it('beinbeuger',3,'10–12'),it('beinstrecker',3,'12–15'),it('rumaenisches-kreuzheben',3,'10–12'),it('wadenheben',4,'15–20'),it('crunches',3,'15–20'),it('unterarmstuetz',3,'30–60 s')])]})},
+  home:{name:'Zu Hause – ohne Geräte',freq:'3 Tage · z. B. Mo / Mi / Fr',desc:'Ganzkörper-Training mit dem eigenen Körpergewicht – du brauchst nur eine Matte und einen stabilen Stuhl. Jede Übung mit Video. Ideal für Einsteiger, zu Hause oder auf Reisen.',make:()=>HOME_PLAN()},
   ganz:{name:'Ganzkörper 3×',freq:'3 Tage · z. B. Mo / Mi / Fr',desc:'Jeder Muskel 3× pro Woche mit wenigen Sätzen – ideal für Einsteiger und wenig Zeit.',make:()=>DEFAULT_PLAN()},
 };
 const loadPreset=k=>{ const pl=PRESETS[k].make(); pl.v=2; pl.type=k; return pl; };
@@ -2937,8 +2948,8 @@ function renderPlan(){
     <h4 class="sectitle" style="margin-top:26px">Split-Vorlagen</h4>
     <div class="muted" style="margin-top:-4px;margin-bottom:10px">Antippen und bestätigen – ersetzt deinen aktuellen Plan.</div>
     <div class="presets" id="presets">${Object.entries(PRESETS).map(([k,pr])=>`
-      <button class="preset ${plan.type===k?'cur':''} ${confirmKey==='p_'+k?'ask':''}${LT&&k!=='ok_uk'?' lk':''}" data-k="${k}">
-        <b>${LT&&k!=='ok_uk'?'🔒 ':''}${pr.name}</b><small>${pr.freq}</small><span>${confirmKey==='p_'+k?'⚠️ Nochmal tippen zum Laden':esc(pr.desc)}</span>
+      <button class="preset ${plan.type===k?'cur':''} ${confirmKey==='p_'+k?'ask':''}${LT&&k!=='ok_uk'&&k!=='home'?' lk':''}" data-k="${k}">
+        <b>${LT&&k!=='ok_uk'&&k!=='home'?'🔒 ':''}${pr.name}</b><small>${pr.freq}</small><span>${confirmKey==='p_'+k?'⚠️ Nochmal tippen zum Laden':esc(pr.desc)}</span>
       </button>`).join('')}
       <button class="preset ${confirmKey==='clear'?'ask':''}" data-k="__clear"><b>🧩 Eigener Plan</b><small>Leer – frei zusammenstellen</small><span>${confirmKey==='clear'?'⚠️ Nochmal tippen zum Leeren':'Gleiche Anzahl Tage, alle Übungen entfernt. Mit ＋ weitere Tage anlegen.'}</span></button>
     </div>`;
@@ -2949,7 +2960,7 @@ function renderPlan(){
     confirmKey=''; renderPlan();};
   if($('delDay')) $('delDay').onclick=()=>{ if(confirmKey==='del'){ plan.days.splice(day,1); day=Math.max(0,day-1); plan.type='eigen'; savePlan(); confirmKey=''; } else confirmKey='del'; renderPlan(); };
   $('presets').onclick=e=>{ const b=e.target.closest('.preset'); if(!b)return; const k=b.dataset.k;
-    if(LT&&k!=='__clear'&&k!=='ok_uk'){ upsell(PRESETS[k]?PRESETS[k].name:''); return; }
+    if(LT&&k!=='__clear'&&k!=='ok_uk'&&k!=='home'){ upsell(PRESETS[k]?PRESETS[k].name:''); return; }
     if(k==='__clear'){ if(confirmKey==='clear'){ plan.days.forEach((d,i)=>{d.items=[]; d.name='Tag '+(i+1);}); plan.type='eigen'; savePlan(); confirmKey=''; day=0; } else confirmKey='clear'; }
     else if(confirmKey==='p_'+k){ plan=loadPreset(k); if(LT) plan.days=plan.days.slice(0,LITE_DAYS); savePlan(); confirmKey=''; day=0; window.scrollTo({top:$('vPlan').offsetTop-10,behavior:'smooth'}); }
     else confirmKey='p_'+k;
@@ -5327,7 +5338,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17i';
+const APP_VERSION='2026-12-17j';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -5404,11 +5415,11 @@ const WN_OFF=()=>false; /* iPhone-App: zeigt Web-Version 3.4 als „Version 1.0�
 const WN_LABEL=()=>'1.1.0'; /* überall dieselbe Nummer wie im App Store */
 const WN_SUB=()=>LX('AI + Gym-Übungen + Ernährungs-Tracker – neueste echte KI 🤖','AI + gym exercises + nutrition tracker – latest real AI 🤖');
 const WN_HIGHLIGHTS=[
+  ['🏠',LX('Training zu Hause','Training at home'),LX('Neu: 27 Übungen ohne Geräte – jede mit Video – und der fertige Plan „Zu Hause – ohne Geräte“. Du brauchst nur eine Matte und einen Stuhl.','New: 27 exercises without equipment – each with video – and the ready-made plan “At home – no equipment”. All you need is a mat and a chair.')],
   ['🤖',LX('Echte KI – neueste Generation','Real AI – latest generation'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung, auch per Sprache.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition, by voice too.')],
   ['🍽️',LX('KI-Ernährungs-Coach','AI nutrition coach'),LX('Über 33.000 Lebensmittel, Barcode-Scan, AI-Scan für dein Gericht, Fastfood und türkische Küche – die KI kennt deine Tageswerte und sagt dir, was noch fehlt.','33,000+ foods, barcode scan, AI scan for your dish, fast food and Turkish cuisine – the AI knows your daily numbers and tells you what’s missing.')],
   ['🎬',LX('Live-Clips aller Übungen','Live clips of every exercise'),LX('Alle 129 Übungen als echte Live-Clips mit Athlet oder Athletin – keine langweiligen Figuren mehr. Du wählst deinen Coach.','All 129 exercises as real live clips with a male or female athlete – no more boring figures. You pick your coach.')],
   ['🍑',LX('Frauen-Training','Women’s training'),LX('3 Tage, 2 Level, 5 Ziele – mit Po-Fokus und automatischer Steigerung.','3 days, 2 levels, 5 goals – glute focus and automatic progression.')],
-  ['👥',LX('Freunde & Gruppen','Friends & groups'),LX('Teilt eure Trainings und Pläne und pusht euch gegenseitig: Rekorde, Wochen-Rangliste und Serien.','Share workouts and plans and push each other: records, weekly ranking and streaks.')],
 ];
 function whatsNewHTML(){
   return `<div class="wnbox wnfit wn2" style="--wf:15px;--wg:10px;--wl:3"><button class="wnx" id="wnX" aria-label="${LX('Schließen','Close')}">✕</button>
@@ -7785,7 +7796,7 @@ body:has(.sheet.open) #chatFab, body:has(.sheet.open) .demopill{display:none!imp
     return !(+prof.age>0&&+prof.h>0&&+prof.w>0); };
   const blocked=()=>{ const g=document.getElementById('gate'); return !!(document.getElementById('regWall')||(g&&g.style.display!=='none')||document.querySelector('.acov,#wnPop.on')); };
   const L=(de,en)=>LANG==='en'?en:de;
-  const d={name:prof.name||'',sex:prof.sex||'',age:prof.age||'',h:prof.h||'',w:prof.w||'',goal:prof.goal||'aufbau',job:prof.job||'sitz',steps:prof.steps||'',gym:prof.gym||''};
+  const d={name:prof.name||'',sex:prof.sex||'',age:prof.age||'',h:prof.h||'',w:prof.w||'',goal:prof.goal||'aufbau',job:prof.job||'sitz',steps:prof.steps||'',place:prof.place||'',gym:prof.gym||''};
   const opt=(v,ic,t,s)=>({v,ic,t,s});
   const STEPS=[
     {k:'name',ic:'👋',t:()=>L('Willkommen! Wie heißt du?','Welcome! What’s your name?'),s:()=>L('Wir richten die App in einer Minute für dich ein.','Let’s set up the app for you in a minute.'),type:'text',ph:()=>L('Dein Vorname','Your first name'),req:true},
@@ -7796,6 +7807,7 @@ body:has(.sheet.open) #chatFab, body:has(.sheet.open) .demopill{display:none!imp
     {k:'goal',ic:'🎯',t:()=>L('Was ist dein Ziel?','What’s your goal?'),type:'opts',opts:()=>[opt('aufbau','💪',L('Muskelaufbau','Build muscle')),opt('def','🔥',L('Definieren','Get lean')),opt('ab','📉',L('Abnehmen','Lose weight')),opt('halten','⚖️',L('Gewicht halten','Maintain'))],req:true},
     {k:'job',ic:'💼',t:()=>L('Was machst du tagsüber?','What do you do during the day?'),s:()=>L('Deine Arbeit verändert deinen Kalorienbedarf.','Your job changes your calorie needs.'),type:'opts',opts:()=>[opt('sitz','🪑',L('Sitzend','Sitting'),L('Büro, Fahrer','Office, driving')),opt('steh','🚶',L('Stehend / viel unterwegs','Standing / on the move'),L('Verkauf, Pflege, Service','Retail, care, service')),opt('schwer','🏗️',L('Körperlich schwer','Physically demanding'),L('Bau, Lager, Handwerk','Construction, warehouse, trades')),opt('keine','🏠',L('Keine Arbeit / Rente','Not working / retired'))],req:true},
     {k:'steps',ic:'👟',t:()=>L('Wie viele Schritte machst du am Tag?','How many steps do you take per day?'),s:()=>L('Ungefähr reicht – inklusive Arbeit. Dein Handy zeigt den Wert in der Health-App.','A rough number is fine – including work. Your phone shows it in the Health app.'),type:'num',unit:()=>L('Schritte','steps'),min:0,max:40000,ph:'6000',chips:[2000,4000,6000,8000,10000,12000]},
+    {k:'place',ic:'📍',t:()=>L('Wo trainierst du meistens?','Where do you usually train?'),s:()=>L('Danach richten wir deinen Trainingsplan ein – jederzeit änderbar.','We’ll set up your training plan accordingly – you can change it anytime.'),type:'opts',opts:()=>[opt('gym','🏋️',L('Im Fitnessstudio','At the gym'),L('Mit Geräten und Hanteln','With machines and weights')),opt('home','🏠',L('Zu Hause','At home'),L('Ohne Geräte – nur eine Matte und ein Stuhl','No equipment – just a mat and a chair')),opt('both','🔀',L('Beides','Both'),L('Mal im Studio, mal zu Hause','Sometimes at the gym, sometimes at home'))],req:true},
     {k:'gym',ic:'🏋️',t:()=>L('Wo trainierst du?','Where do you train?'),s:()=>L('Optional – dann siehst du mit einem Tipp, wie voll dein Studio gerade ist.','Optional – then one tap shows how busy your gym is right now.'),type:'text',ph:()=>L('z. B. McFit Köln Ehrenfeld','e.g. Gold’s Gym Venice'),skip:true},
   ];
   let i=0, ov=null;
@@ -7827,12 +7839,14 @@ body:has(.sheet.open) #chatFab, body:has(.sheet.open) .demopill{display:none!imp
     else { const t=inp.value.trim().slice(0,40); if(st.req&&!t){ err.textContent=L('Bitte kurz eintragen.','Please fill this in.'); return; } d[st.k]=t; }
     adv();
   }
-  function adv(){ if(i<STEPS.length-1){ i++; draw(); return; } finish(); }
+  function adv(){ while(i<STEPS.length-1){ i++; if(STEPS[i].k==='gym'&&d.place==='home'){ d.gym=prof.gym||''; continue; } draw(); return; } finish(); }
   function finish(){
     const sexChanged=(prof.sex||'')!==d.sex;
-    Object.assign(prof,{name:d.name,sex:d.sex,age:d.age,h:d.h,w:d.w,goal:d.goal,job:d.job,steps:d.steps,gym:d.gym});
+    Object.assign(prof,{name:d.name,sex:d.sex,age:d.age,h:d.h,w:d.w,goal:d.goal,job:d.job,steps:d.steps,place:d.place,gym:d.gym});
     try{ saveProf(); localStorage.setItem(KEY,'1'); }catch(e){}
     if(sexChanged){ try{ localStorage.removeItem('mc_coach'); }catch(e){} }
+    /* Training zu Hause: passenden Plan laden (nur wenn noch kein eigener Plan gebaut wurde) und die Übungen auf „Zu Hause“ stellen */
+    if(d.place==='home'){ try{ if(!plan||plan.type!=='eigen'){ plan=loadPreset('home'); if(MC.lite) plan.days=plan.days.slice(0,LITE_DAYS); day=0; savePlan(); } group='home'; renderChips(); renderGrid(); }catch(e){} }
     try{ fillForm(); renderResults(); }catch(e){} try{ if(sexChanged) coachRefresh(); }catch(e){} try{ renderGymCard(); renderGymRow(); }catch(e){}
     ov.remove(); ov=null; document.body.style.overflow='';
     try{ toast2(L('✅ Profil eingerichtet – los geht’s!','✅ Profile set up – let’s go!')); }catch(e){}
