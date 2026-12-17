@@ -158,7 +158,7 @@ function keyOk(k) {
   if (typeof k !== 'string' || k.length > 24) return false;
   if (/^(users|inst|ios|pro-users|unlocks|(um|uc|bad|reuse)-all)$/.test(k)) return true;
   let m;
-  if ((m = k.match(/^(d|di|dios|n|um|uc|bad|reuse)-(\d{8})$/))) return dateOk(m[2]);
+  if ((m = k.match(/^(d|di|dios|iosn|n|um|uc|bad|reuse)-(\d{8})$/))) return dateOk(m[2]);
   if (/^cc-[A-Z]{2}$/.test(k)) return true;
   if (/^f(wl|rs|rg)-all$/.test(k)) return true;                       // Registrierungs-Trichter
   if ((m = k.match(/^f(wl|rs|rg)-(\d{8})$/))) return dateOk(m[2]);

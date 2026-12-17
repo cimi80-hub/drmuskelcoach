@@ -77,6 +77,10 @@ export async function acctSchema(db) {
     db.prepare('CREATE TABLE IF NOT EXISTS umove_part (account_id TEXT NOT NULL, i INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (account_id, i)) WITHOUT ROWID'),
     db.prepare('CREATE TABLE IF NOT EXISTS uhandoff (th TEXT PRIMARY KEY, account_id TEXT NOT NULL, exp INTEGER NOT NULL, used INTEGER)'),
   ]);
+  // Spalten für die Verkaufs-Auswertung (fehlen in älteren Datenbanken; doppeltes Hinzufügen wird ignoriert)
+  for (const q of ['ALTER TABLE accounts ADD COLUMN src TEXT', 'ALTER TABLE lic_events ADD COLUMN product TEXT', 'ALTER TABLE lic_events ADD COLUMN amount INTEGER', 'ALTER TABLE lic_events ADD COLUMN cur TEXT']) {
+    try { await db.prepare(q).run(); } catch (e) { /* Spalte gibt es schon */ }
+  }
   ready = true;
 }
 
@@ -417,6 +421,7 @@ export async function handleAuth(req, env, url, h) {
       await db.prepare('INSERT INTO accounts (id, email, pw_hash, pw_salt, pw_iter, lang, created, promo_eligible, trial_start) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(acc.id, acc.email, acc.pw_hash, acc.pw_salt, acc.pw_iter, acc.lang, acc.created, acc.promo_eligible, acc.trial_start).run();
     } catch (e) { return J({ ok: false, error: 'exists' }, 409); }
+    try { await db.prepare('UPDATE accounts SET src = ? WHERE id = ?').bind(b.store === 'apple' ? 'ios' : 'web', acc.id).run(); } catch (e) {}
     const token = await newSession(db, acc.id, req);
     const m = await sendMail(env, acc, 'verify', { link: () => verifyLink(env, acc), promo: !!acc.promo_eligible }, { skipLimits: false, ctx: h.ctx });
     return J({ ok: true, token, account: pub(acc), mail: m.ok ? 'sent' : m.error, mode });
@@ -536,6 +541,10 @@ export const APPLE_PRODUCTS = { 'com.drmuskelcoach.app.full12': { months: 12 }, 
 const SUB_GRACE = 6 * 3600e3; // Puffer nach Ablauf, bis die Verlängerung bei uns ankommt
 const appleRoot = (env) => (env.TEST_SERVER === '1' && env.APPLE_TEST_ROOT) ? env.APPLE_TEST_ROOT : undefined; // nur im Testserver ersetzbar
 function appleRef(t) { return (t.environment === 'Sandbox' ? 'sb:' : '') + String(t.transactionId || ''); }
+async function tagEvent(db, kind, ref, t) { // Produkt und bezahlten Preis (Apple: Preis × 1000) für die Auswertung merken
+  const amt = Number.isFinite(Number(t.price)) ? Math.round(Number(t.price) / 10) : null;
+  try { await db.prepare('UPDATE lic_events SET product = ?, amount = ?, cur = ? WHERE ref = ? AND kind = ?').bind(String(t.productId || ''), amt, t.currency ? String(t.currency).slice(0, 3) : null, ref, kind).run(); } catch (e) {}
+}
 function appleOwnRef(t) { return 'own:' + (t.environment === 'Sandbox' ? 'sb:' : '') + String(t.originalTransactionId || t.transactionId || ''); }
 const isFreeTrial = (t) => (Number(t.offerType) === 1 && (t.offerDiscountType === 'FREE_TRIAL' || Number(t.price) === 0));
 async function appleTx(env, jws) {
@@ -559,12 +568,14 @@ export async function appleClaim(db, env, accId, jws) {
     const start = acc.trial_start ? null : bought;
     const ev = await licEvent(db, accId, 'apple_trial', null, start ? start + TRIAL_DAYS * D : null, 'apple', ref);
     if (!(ev.meta && ev.meta.changes)) return { ok: false, error: 'other_account', product: t.productId };
+    await tagEvent(db, 'apple_trial', ref, t);
     if (start) await db.prepare('UPDATE accounts SET trial_start = ? WHERE id = ? AND trial_start IS NULL').bind(start, accId).run();
     return { ok: true, product: t.productId, trial: !!start, trial_used: !start };
   }
   const before = acc.license_until || 0; const after = addMonths(Math.max(before, bought), prod.months);
   const ev = await licEvent(db, accId, 'apple', before, after, 'apple', ref);
   if (!(ev.meta && ev.meta.changes)) return { ok: false, error: 'other_account', product: t.productId };
+  await tagEvent(db, 'apple', ref, t);
   await db.prepare("UPDATE accounts SET license_until = ?, license_kind = 'apple' WHERE id = ?").bind(after, accId).run();
   return { ok: true, product: t.productId, until: after, env: t.environment };
 }
@@ -582,8 +593,9 @@ async function appleSubClaim(db, acc, t, ref) {
   if (prev) return { ok: true, dup: true, product: t.productId, until: acc.license_until || null };
   const trial = isFreeTrial(t), before = acc.license_until || 0, now = Date.now();
   const after = Math.max(before, exp + SUB_GRACE);
-  const ev = await licEvent(db, acc.id, 'apple_sub', before, after, 'apple', ref);
+  const ev = await licEvent(db, acc.id, 'apple_sub', before, after, trial ? 'apple_trial' : 'apple', ref);
   if (!(ev.meta && ev.meta.changes)) return { ok: true, dup: true, product: t.productId };
+  await tagEvent(db, 'apple_sub', ref, t);
   if (after > before) {
     const kind = trial ? 'apple_trial' : 'apple';
     await db.prepare('UPDATE accounts SET license_until = ?, license_kind = ? WHERE id = ?').bind(after, kind, acc.id).run();
@@ -606,6 +618,13 @@ export async function appleNotify(req, env, h) {
       if (o) { const a = await byId(db, o.account_id); if (a && !v.t.revocationDate) { const r = await appleSubClaim(db, a, v.t, appleRef(v.t)); return J({ ok: true, renewed: !!r.ok }); } }
       return J({ ok: true, ignored: 'owner_unknown' }); // erster Kauf wird von der App gemeldet
     }
+    return J({ ok: true });
+  }
+  if (n.notificationType === 'DID_CHANGE_RENEWAL_STATUS') { // Kunde hat die automatische Verlängerung aus- oder wieder eingeschaltet
+    const v = await appleTx(env, String(data.signedTransactionInfo || '')); if (v.err) return J({ ok: true, ignored: v.err });
+    const o = await db.prepare("SELECT account_id FROM lic_events WHERE ref = ? AND kind = 'apple_sub_owner'").bind(appleOwnRef(v.t)).first();
+    if (o) { const off = n.subtype === 'AUTO_RENEW_DISABLED'; const tag = (v.t.environment === 'Sandbox' ? 'sb:' : '') + 'renew:' + String(n.notificationUUID || Date.now());
+      await licEvent(db, o.account_id, off ? 'apple_renew_off' : 'apple_renew_on', null, null, 'apple', tag); await tagEvent(db, off ? 'apple_renew_off' : 'apple_renew_on', tag, { productId: v.t.productId }); }
     return J({ ok: true });
   }
   if (n.notificationType === 'REFUND' || n.notificationType === 'REVOKE') {
@@ -710,6 +729,7 @@ export async function handleAdminAccounts(req, env, url, h) {
     if ('accounts_open' in b) await setAccountsOpen(db, !!b.accounts_open);
     return J({ ok: true, ...(await getMode(db, env)) });
   }
+  if (p === '/admin/accounts-report' && req.method === 'GET') return J(await salesReport(db, env, url, now));
   if (p === '/admin/accounts' && req.method === 'GET') {
     const { sql, b } = where(url);
     const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit')) || 50)), offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
@@ -817,4 +837,56 @@ export async function reminders(env, ctx) {
   await db.prepare('DELETE FROM auth_tokens WHERE expires < ?').bind(now - 30 * D).run();
   await db.prepare('DELETE FROM sessions WHERE expires < ?').bind(now).run();
   return { sent, skipped };
+}
+
+/* ---------------- Verkaufs-Auswertung (Dashboard) ----------------
+   Zählt nur echte Apple-Käufe als „gekauft“. Testkäufe aus TestFlight/Sandbox (ref „sb:…“) bleiben draußen, außer test=1. */
+const MONTH_KEY = (ms) => { const d = new Date(ms); const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit' }).format(d); return f.slice(0, 7); };
+const LIST_CENTS = { 'com.drmuskelcoach.app.full12': 1999, 'com.drmuskelcoach.app.sub.year': 1999, 'com.drmuskelcoach.app.sub.month': 499 };
+const PLAN = (pid) => (/sub\.month$/.test(pid || '') ? 'month' : /sub\.year$/.test(pid || '') ? 'year' : /full12$/.test(pid || '') ? 'once12' : 'other');
+export async function salesReport(db, env, url, now) {
+  const withTest = url.searchParams.get('test') === '1';
+  const ex = String(url.searchParams.get('ex') || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+  const [accR, evR, cR, mode] = await Promise.all([
+    db.prepare('SELECT id, email, created, verified, blocked, trial_start, license_until, license_kind, src FROM accounts').all(),
+    db.prepare("SELECT account_id, ts, kind, ref, product, amount, cur, actor, until_before, until_after FROM lic_events WHERE kind IN ('apple','apple_trial','apple_sub','apple_refund','apple_renew_off','apple_renew_on','promo','manual','paid') ORDER BY ts").all(),
+    db.prepare("SELECT k, v FROM counters WHERE k = 'ios' OR k GLOB 'iosn-*' OR k GLOB 'n-*' OR k = 'users'").all().catch(() => ({ results: [] })),
+    getMode(db, env),
+  ]);
+  const exIds = new Set((accR.results || []).filter((a) => ex.includes(String(a.email).toLowerCase())).map((a) => a.id));
+  const accs = (accR.results || []).filter((a) => !exIds.has(a.id));
+  const isTest = (e) => /^(refund:)?sb:|^sb:/.test(String(e.ref || ''));
+  const evs = (evR.results || []).filter((e) => !exIds.has(e.account_id) && (withTest || !isTest(e)));
+  const M = {}; const m = (k) => (M[k] = M[k] || { month: k, reg: 0, reg_ios: 0, verified: 0, trials: 0, new_month: 0, new_year: 0, new_once: 0, renewals: 0, converted: 0, refunds: 0, cancels: 0, revenue: 0, refunded: 0, installs_ios: 0, new_devices: 0 });
+  for (const a of accs) { const r = m(MONTH_KEY(a.created)); r.reg++; if (a.src === 'ios') r.reg_ios++; if (a.verified) r.verified++; if (a.trial_start) m(MONTH_KEY(a.trial_start)).trials++; }
+  const byRef = {}; evs.forEach((e) => { if (e.ref) byRef[e.kind + '|' + e.ref] = e; });
+  const paidSub = {}, hadSubTrial = {}, everPaid = new Set(), lastPlan = {}, renewOff = {};
+  for (const e of evs) {
+    const r = m(MONTH_KEY(e.ts)); const cents = e.amount != null ? Number(e.amount) : (LIST_CENTS[e.product] || 0);
+    if (e.kind === 'apple_sub' && e.actor === 'apple_trial') { hadSubTrial[e.account_id] = true; continue; }
+    if (e.kind === 'apple_sub') {
+      everPaid.add(e.account_id); lastPlan[e.account_id] = PLAN(e.product); r.revenue += cents;
+      const k = e.account_id + '|' + PLAN(e.product);
+      if (paidSub[k]) r.renewals++; else { paidSub[k] = 1; if (PLAN(e.product) === 'month') r.new_month++; else r.new_year++; if (hadSubTrial[e.account_id]) r.converted++; }
+    } else if (e.kind === 'apple') { everPaid.add(e.account_id); lastPlan[e.account_id] = 'once12'; r.new_once++; r.revenue += cents; }
+    else if (e.kind === 'apple_refund') { r.refunds++; const o = byRef['apple|' + String(e.ref).replace(/^refund:/, '')] || byRef['apple_sub|' + String(e.ref).replace(/^refund:/, '')]; const c = o ? (o.amount != null ? Number(o.amount) : (LIST_CENTS[o.product] || 0)) : 0; r.refunded += c; r.revenue -= c; }
+    else if (e.kind === 'apple_renew_off') { r.cancels++; renewOff[e.account_id] = true; }
+    else if (e.kind === 'apple_renew_on') { renewOff[e.account_id] = false; }
+  }
+  for (const c of cR.results || []) { let x; if ((x = String(c.k).match(/^iosn-(\d{4})(\d{2})\d{2}$/))) m(x[1] + '-' + x[2]).installs_ios += Number(c.v) || 0; else if ((x = String(c.k).match(/^n-(\d{4})(\d{2})\d{2}$/))) m(x[1] + '-' + x[2]).new_devices += Number(c.v) || 0; }
+  // Momentaufnahme: wo stehen alle Konten gerade?
+  const D7 = 7 * 864e5; const snap = { paying: 0, paying_month: 0, paying_year: 0, paying_once: 0, trial: 0, lite_after_trial: 0, never_trial: 0, unverified: 0, former: 0, gifted: 0, renew_off: 0 };
+  for (const a of accs) {
+    const active = a.license_until > now && !a.blocked, k = a.license_kind || '';
+    if (!a.verified) { snap.unverified++; continue; }
+    if (active && k === 'apple') { snap.paying++; const pl = lastPlan[a.id] || 'once12'; if (pl === 'month') snap.paying_month++; else if (pl === 'year') snap.paying_year++; else snap.paying_once++; if (renewOff[a.id]) snap.renew_off++; continue; }
+    if (active && k === 'apple_trial') { snap.trial++; continue; }
+    if (active && ['promo', 'manual', 'paid'].includes(k)) { snap.gifted++; continue; }
+    if (a.trial_start && now - a.trial_start < D7) { snap.trial++; continue; }
+    if (everPaid.has(a.id)) { snap.former++; continue; }
+    if (a.trial_start) snap.lite_after_trial++; else snap.never_trial++;
+  }
+  const months = Object.values(M).sort((x, y) => x.month.localeCompare(y.month));
+  const ios = (cR.results || []).find((c) => c.k === 'ios');
+  return { ok: true, at: now, test: withTest, excluded: exIds.size, mode: mode.mode, sale_since: mode.sale_since, months, snap, ios_devices: ios ? Number(ios.v) || 0 : null, accounts: accs.length };
 }
