@@ -70,6 +70,7 @@ export async function acctSchema(db) {
     db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ux_lic_ref ON lic_events(kind, ref) WHERE ref IS NOT NULL AND kind = 'paid'"),
     // Apple-Käufe: jede Apple-Transaktion gehört genau einem Konto (keine Doppel- oder Fremdnutzung)
     db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ux_lic_apple ON lic_events(ref) WHERE ref IS NOT NULL AND kind IN ('apple','apple_trial')"),
+    db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ux_lic_apple_sub ON lic_events(ref) WHERE ref IS NOT NULL AND kind IN ('apple_sub','apple_sub_owner')"),
     db.prepare('CREATE TABLE IF NOT EXISTS stripe_events (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, type TEXT, livemode INTEGER, session TEXT, account_id TEXT, status TEXT, email_hash TEXT)'),
     // Umzugspaket (Domainwechsel / neues Gerät): Gerätedaten des Kontos, wird nach dem Wiederherstellen bzw. nach 60 Tagen gelöscht
     db.prepare('CREATE TABLE IF NOT EXISTS umove (account_id TEXT PRIMARY KEY, ts INTEGER NOT NULL, size INTEGER NOT NULL, parts INTEGER NOT NULL, hash TEXT, created INTEGER NOT NULL)'),
@@ -530,9 +531,13 @@ export async function handleAuth(req, env, url, h) {
 
 /* ---------------- Apple In-App-Käufe ---------------- */
 export const APPLE_BUNDLE = 'com.drmuskelcoach.app';
-export const APPLE_PRODUCTS = { 'com.drmuskelcoach.app.full12': { months: 12 }, 'com.drmuskelcoach.app.trial7': { trial: true } };
+export const APPLE_PRODUCTS = { 'com.drmuskelcoach.app.full12': { months: 12 }, 'com.drmuskelcoach.app.trial7': { trial: true },
+  'com.drmuskelcoach.app.sub.month': { sub: true }, 'com.drmuskelcoach.app.sub.year': { sub: true } };
+const SUB_GRACE = 6 * 3600e3; // Puffer nach Ablauf, bis die Verlängerung bei uns ankommt
 const appleRoot = (env) => (env.TEST_SERVER === '1' && env.APPLE_TEST_ROOT) ? env.APPLE_TEST_ROOT : undefined; // nur im Testserver ersetzbar
 function appleRef(t) { return (t.environment === 'Sandbox' ? 'sb:' : '') + String(t.transactionId || ''); }
+function appleOwnRef(t) { return 'own:' + (t.environment === 'Sandbox' ? 'sb:' : '') + String(t.originalTransactionId || t.transactionId || ''); }
+const isFreeTrial = (t) => (Number(t.offerType) === 1 && (t.offerDiscountType === 'FREE_TRIAL' || Number(t.price) === 0));
 async function appleTx(env, jws) {
   let t; try { t = await verifyAppleJWS(jws, appleRoot(env)); } catch (e) { return { err: 'invalid' }; }
   if (t.bundleId !== APPLE_BUNDLE) return { err: 'bundle' };
@@ -549,6 +554,7 @@ export async function appleClaim(db, env, accId, jws) {
   if (prev) return prev.account_id === accId ? { ok: true, dup: true, product: t.productId } : { ok: false, error: 'other_account', product: t.productId };
   const acc = await byId(db, accId); if (!acc) return { ok: false, error: 'not_found' };
   const bought = Number(t.purchaseDate) > 0 && Number(t.purchaseDate) <= now + 600e3 ? Number(t.purchaseDate) : now;
+  if (prod.sub) return appleSubClaim(db, acc, t, ref);
   if (prod.trial) {
     const start = acc.trial_start ? null : bought;
     const ev = await licEvent(db, accId, 'apple_trial', null, start ? start + TRIAL_DAYS * D : null, 'apple', ref);
@@ -562,7 +568,30 @@ export async function appleClaim(db, env, accId, jws) {
   await db.prepare("UPDATE accounts SET license_until = ?, license_kind = 'apple' WHERE id = ?").bind(after, accId).run();
   return { ok: true, product: t.productId, until: after, env: t.environment };
 }
-/* App Store Server Notifications V2: Erstattungen/Widerrufe nehmen die gekaufte Zeit wieder weg */
+/* Abos mit automatischer Verlängerung: jede Abrechnung ist eine eigene Transaktion mit Ablaufdatum.
+   Das erste Konto, das ein Abo (originalTransactionId) meldet, ist sein Besitzer; Verlängerungen gehen nur an dieses Konto. */
+async function appleSubClaim(db, acc, t, ref) {
+  const exp = Number(t.expiresDate) || 0; if (!exp) return { ok: false, error: 'invalid', product: t.productId };
+  const own = appleOwnRef(t);
+  const o = await db.prepare("SELECT account_id FROM lic_events WHERE ref = ? AND kind = 'apple_sub_owner'").bind(own).first();
+  if (o && o.account_id !== acc.id) return { ok: false, error: 'other_account', product: t.productId };
+  if (!o) { const r = await licEvent(db, acc.id, 'apple_sub_owner', null, null, 'apple', own);
+    if (!(r.meta && r.meta.changes)) { const o2 = await db.prepare("SELECT account_id FROM lic_events WHERE ref = ? AND kind = 'apple_sub_owner'").bind(own).first();
+      if (!o2 || o2.account_id !== acc.id) return { ok: false, error: 'other_account', product: t.productId }; } }
+  const prev = await db.prepare("SELECT account_id FROM lic_events WHERE ref = ? AND kind = 'apple_sub'").bind(ref).first();
+  if (prev) return { ok: true, dup: true, product: t.productId, until: acc.license_until || null };
+  const trial = isFreeTrial(t), before = acc.license_until || 0, now = Date.now();
+  const after = Math.max(before, exp + SUB_GRACE);
+  const ev = await licEvent(db, acc.id, 'apple_sub', before, after, 'apple', ref);
+  if (!(ev.meta && ev.meta.changes)) return { ok: true, dup: true, product: t.productId };
+  if (after > before) {
+    const kind = trial ? 'apple_trial' : 'apple';
+    await db.prepare('UPDATE accounts SET license_until = ?, license_kind = ? WHERE id = ?').bind(after, kind, acc.id).run();
+    if (trial && !acc.trial_start) await db.prepare('UPDATE accounts SET trial_start = ? WHERE id = ? AND trial_start IS NULL').bind(Number(t.purchaseDate) || now, acc.id).run();
+  }
+  return { ok: true, product: t.productId, until: after, sub: true, trial, env: t.environment };
+}
+/* App Store Server Notifications V2: Verlängerungen eintragen, Erstattungen/Widerrufe nehmen die gekaufte Zeit wieder weg */
 export async function appleNotify(req, env, h) {
   const db = env.DB; await acctSchema(db);
   const J = (d, s) => h.json(req, env, d, s);
@@ -570,10 +599,19 @@ export async function appleNotify(req, env, h) {
   try { n = await verifyAppleJWS(String(b.signedPayload || ''), appleRoot(env)); } catch (e) { return J({ ok: false, error: 'invalid' }, 400); }
   const data = n.data || {};
   if (data.bundleId && data.bundleId !== APPLE_BUNDLE) return J({ ok: false, error: 'bundle' }, 400);
+  if (['DID_RENEW', 'SUBSCRIBED', 'OFFER_REDEEMED', 'DID_CHANGE_RENEWAL_PREF'].includes(n.notificationType) || (n.notificationType === 'DID_RECOVER')) {
+    const v = await appleTx(env, String(data.signedTransactionInfo || '')); if (v.err) return J({ ok: true, ignored: v.err });
+    if (APPLE_PRODUCTS[v.t.productId].sub) {
+      const o = await db.prepare("SELECT account_id FROM lic_events WHERE ref = ? AND kind = 'apple_sub_owner'").bind(appleOwnRef(v.t)).first();
+      if (o) { const a = await byId(db, o.account_id); if (a && !v.t.revocationDate) { const r = await appleSubClaim(db, a, v.t, appleRef(v.t)); return J({ ok: true, renewed: !!r.ok }); } }
+      return J({ ok: true, ignored: 'owner_unknown' }); // erster Kauf wird von der App gemeldet
+    }
+    return J({ ok: true });
+  }
   if (n.notificationType === 'REFUND' || n.notificationType === 'REVOKE') {
     const v = await appleTx(env, String(data.signedTransactionInfo || '')); if (v.err) return J({ ok: true, ignored: v.err });
     const ref = appleRef(v.t);
-    const ev = await db.prepare("SELECT account_id, until_before, until_after FROM lic_events WHERE ref = ? AND kind = 'apple'").bind(ref).first();
+    const ev = await db.prepare("SELECT account_id, until_before, until_after FROM lic_events WHERE ref = ? AND kind IN ('apple','apple_sub')").bind(ref).first();
     if (ev) {
       const a = await byId(db, ev.account_id);
       if (a) {
@@ -631,7 +669,7 @@ const FILTERS = {
   verified: 'verified IS NOT NULL', unverified: 'verified IS NULL', blocked: 'blocked IS NOT NULL',
   licensed: 'license_until > :now AND blocked IS NULL', expired: 'license_until IS NOT NULL AND license_until <= :now',
   nolicense: 'license_until IS NULL', promo: "license_kind = 'promo'", paid: "license_kind = 'paid'", manual: "license_kind = 'manual'",
-  apple: "license_kind = 'apple'", trial: "trial_start IS NOT NULL AND trial_start > :now - 604800000 AND (license_until IS NULL OR license_until <= :now)",
+  apple: "license_kind = 'apple'", trial: "((license_kind = 'apple_trial' AND license_until > :now) OR (trial_start IS NOT NULL AND trial_start > :now - 604800000 AND (license_until IS NULL OR license_until <= :now)))",
 };
 function where(url) {
   const q = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
@@ -678,7 +716,7 @@ export async function handleAdminAccounts(req, env, url, h) {
     const [list, total, sum, mails, stripe] = await Promise.all([
       db.prepare(`SELECT ${COLS} FROM accounts ${sql} ORDER BY created DESC LIMIT ? OFFSET ?`).bind(...b, limit, offset).all(),
       db.prepare(`SELECT COUNT(*) AS n FROM accounts ${sql}`).bind(...b).first(),
-      db.prepare(`SELECT COUNT(*) AS all_n, SUM(verified IS NOT NULL) AS verified, SUM(license_until > ? AND blocked IS NULL) AS licensed, SUM(license_kind='promo') AS promo, SUM(license_kind='paid') AS paid, SUM(license_kind='apple') AS apple, SUM(trial_start IS NOT NULL AND trial_start > ? AND (license_until IS NULL OR license_until <= ?)) AS trial, SUM(blocked IS NOT NULL) AS blocked FROM accounts`).bind(now, now - 7 * D, now).first(),
+      db.prepare(`SELECT COUNT(*) AS all_n, SUM(verified IS NOT NULL) AS verified, SUM(license_until > ? AND blocked IS NULL) AS licensed, SUM(license_kind='promo') AS promo, SUM(license_kind='paid') AS paid, SUM(license_kind='apple') AS apple, SUM((license_kind = 'apple_trial' AND license_until > ?) OR (trial_start IS NOT NULL AND trial_start > ? AND (license_until IS NULL OR license_until <= ?))) AS trial, SUM(blocked IS NOT NULL) AS blocked FROM accounts`).bind(now, now, now - 7 * D, now).first(),
       db.prepare('SELECT SUM(ok = 1) AS ok, SUM(ok = 0) AS fail, SUM(ok = 2) AS queued FROM mail_log WHERE ts > ?').bind(now - D).first(),
       db.prepare("SELECT COUNT(*) AS n FROM stripe_events WHERE status = 'unmatched'").first(),
     ]);
@@ -733,7 +771,7 @@ export async function handleAdminAccounts(req, env, url, h) {
       case 'testreset': // Test-/Prüfkonto (z. B. Apple-Prüfung): zurück auf „Test noch nicht gestartet“, ohne Lizenz; Apple-Testkäufe werden vom Konto gelöst
         await db.batch([
           db.prepare('UPDATE accounts SET license_until = NULL, license_kind = NULL, trial_start = NULL WHERE id = ?').bind(id),
-          db.prepare("DELETE FROM lic_events WHERE account_id = ? AND kind IN ('apple','apple_trial')").bind(id),
+          db.prepare("DELETE FROM lic_events WHERE account_id = ? AND kind IN ('apple','apple_trial','apple_sub','apple_sub_owner')").bind(id),
         ]);
         await licEvent(db, id, 'testreset', acc.license_until, null, 'admin', null);
         return J({ ok: true });
