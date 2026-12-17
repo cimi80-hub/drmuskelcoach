@@ -233,7 +233,7 @@ initMap(); renderList();
 if(cur){ toast(T('Eine unterbrochene Aufzeichnung wurde wiederhergestellt.')); if(!cur.paused){ startGPS(true); wakeOn(); } else startGPS(false); runTick(); }
 else startGPS(false);
 render();
-window.__RUN={onFix,get cur(){return cur;},start,pause,resume,finish};
+window.__RUN={onFix,get cur(){return cur;},get map(){return map;},start,pause,resume,finish,render};
 })();
 </script>
 </body>
