@@ -5327,7 +5327,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17h';
+const APP_VERSION='2026-12-17i';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6136,7 +6136,7 @@ const IAP=(function(){
     let key=''; if(MC.trialAvail) key='trialavail-'+new Date().toDateString(); else if(MC.lite) key='lite-'+(ACCT.get()||{}).id+'-'+MC.until; else if(MC.unlocked&&MC.daysLeft<=30&&!hasSub()) key='renew-'+(MC.daysLeft<=1?1:MC.daysLeft<=7?7:30)+'-'+MC.until;
     let seen=''; try{ seen=localStorage.getItem('mc_iap_pop')||''; }catch(e){}
     if(key&&seen!==key){ const go=()=>{ if(document.getElementById('onb')||document.querySelector('.acov')||document.getElementById('wnPop')){ setTimeout(go,1500); return; } try{ localStorage.setItem('mc_iap_pop',key); }catch(e){} show(); }; setTimeout(go,1200); } }
-  const diag=()=>{ let pa='?'; try{ pa=String(!!(window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('NativePurchases'))); }catch(e){} return `iOS-App: ${IS_IOS_APP?'ja':'nein'} · Kauf-Modul verfügbar: ${pa} · aktiv: ${on?'ja':'nein'} · Produkte geladen: ${Object.keys(prods).length}/4 (${ALL.map(id=>id.split('.').pop()+(prods[id]?' ✓':' ✗')).join(', ')})${npErr?' · Fehler: '+npErr:''}`; };
+  const diag=()=>{ let pa='?'; try{ pa=String(!!(window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('NativePurchases'))); }catch(e){} return `iOS-App: ${IS_IOS_APP?'ja':'nein'} · Kauf-Modul verfügbar: ${pa} · aktiv: ${on?'ja':'nein'} · Produkte geladen: ${Object.keys(prods).length}/4 (${ALL.map(id=>id.split('.').pop()+(prods[id]?' ✓':' ✗')).join(', ')})${[P_M,P_Y].filter(id=>prods[id]).map(id=>{ const q=prods[id], ip=q.introductoryPrice; return ' · '+id.split('.').pop()+'-Probe: '+(ip?`${ip.price} ${JSON.stringify(ip.subscriptionPeriod||{})} berechtigt=${q.introEligibility}`:'keine'); }).join('')}${npErr?' · Fehler: '+npErr:''}`; };
   const reload=()=>{ loading=null; npErr=''; return load(); };
   return {on,show,close,restore,card,boot,price,load,reload,diag,manage,subs,P_FULL,P_TRIAL,P_M,P_Y};
 })();
