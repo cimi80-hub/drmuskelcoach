@@ -135,6 +135,10 @@
 .iapbox h2{font-size:21px;margin:10px 0 6px}.iaplogo{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 28px rgba(255,40,40,.35)}
 .iapx{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:#222c35;color:#cfd8df;font-size:16px}
 .iapwhy,.iapst{font-size:14px;margin:6px 0}.iapbox .profeat{text-align:left;margin:12px 0}
+.iapopt{position:relative;display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 0;padding:13px 12px;border-radius:14px;border:2px solid var(--line,#2a2f36);background:var(--card,#171b20);color:inherit;text-align:left;font:inherit}
+.iapopt.on{border-color:var(--acc,#c6ff3d);background:rgba(198,255,61,.07)} .iaprad{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--mut,#8a929c)}
+.iapopt.on .iaprad{border-color:var(--acc,#c6ff3d);box-shadow:inset 0 0 0 4px var(--card,#171b20);background:var(--acc,#c6ff3d)} .iapot{flex:1;display:flex;flex-direction:column;line-height:1.25} .iapot b{font-size:15.5px} .iapot small{font-size:12.5px;color:var(--mut,#8a929c);margin-top:2px}
+.iappr{flex:none;font-weight:800;font-size:14.5px;white-space:nowrap} .iapopt em{position:absolute;top:-10px;right:12px;font-style:normal;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:20px;background:var(--acc,#c6ff3d);color:#111}
 .iapbtn{display:block;width:100%;margin:10px 0 4px;padding:14px;border:0;border-radius:14px;background:var(--acc,#c6ff3d);color:#111;font-weight:800;font-size:16px}
 .iapbtn.alt{background:#24303a;color:#fff;border:1px solid #3a4956}.iapbtn[disabled],.iaplink[disabled]{opacity:.5}
 .iapnote{font-size:12.5px;color:#a9b6c1;line-height:1.4;margin:4px 2px 8px}.iapmsg{background:#1f2a33;border-radius:12px;padding:10px;font-size:13.5px;margin:10px 0}
@@ -1203,6 +1207,8 @@ const MC=(function(){ const H='1o8nfmawtnm', TRIAL=7, D=864e5;
   if(saleMode&&uE&&['basic','trial','expired','renew'].includes(pv)){ o.preview=pv;
     if(pv==='renew'){ o.kind='code'; o.daysLeft=5; o.until=Date.now()+5*D; }
     else { o.unlocked=false; o.expired=pv==='expired'; o.left=pv==='trial'?7:0; o.trial=pv==='trial'; o.pro=pv==='trial'; } }
+  o.subTrial=!!(saleMode&&uE&&ac&&ac.lk==='apple_trial'&&acU>=untilE);
+  if(o.subTrial) o.daysLeft=Math.max(0,Math.ceil((untilE-6*3600e3-now)/D)); /* Server gibt 6 Std. Puffer auf das Abo-Ende */
   o.lite=saleMode&&!o.pro&&!o.needAcct;
   try{ localStorage.setItem('mc_tier',o.lite?'lite':o.needAcct?'acct':'full'); }catch(e){}
   o.grant=(k,months)=>{ try{ localStorage.removeItem('mc_dev_view'); }catch(e){} const now=Date.now(); const base=Math.max(now,(unlocked&&kind!=='master'?until:0));
@@ -5321,7 +5327,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17e';
+const APP_VERSION='2026-12-17f';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6016,7 +6022,8 @@ if(IS_IOS_APP){ BUY.stripe=''; BUY.paypal=''; }
  *   com.drmuskelcoach.app.full12  – „Vollversion 12 Monate“ (Abonnement ohne automatische Verlängerung)
  * Jeder Kauf wird vom eigenen Server geprüft (Apple-Signatur) und dem Konto gutgeschrieben – gilt damit auf allen Geräten. */
 const IAP=(function(){
-  const P_FULL='com.drmuskelcoach.app.full12', P_TRIAL='com.drmuskelcoach.app.trial7';
+  const P_FULL='com.drmuskelcoach.app.full12', P_TRIAL='com.drmuskelcoach.app.trial7', P_M='com.drmuskelcoach.app.sub.month', P_Y='com.drmuskelcoach.app.sub.year', ALL=[P_FULL,P_TRIAL,P_M,P_Y];
+  let selP=P_Y; /* Abo-Auswahl auf der Kaufseite, Jahr vorgewählt */
   let NP=null, npErr=''; if(MC.iap){ try{ const C=window.Capacitor; NP=window.__IAP_MOCK||(C&&C.Plugins&&C.Plugins.NativePurchases)||(C&&C.registerPlugin?C.registerPlugin('NativePurchases'):null); if(!NP) npErr='kein Plugin-Objekt'; }catch(e){ npErr=String(e&&e.message||e); } }
   const on=!!NP; let prods={}, loading=null, busy=false, ov=null, lastWhy='';
   const EULA='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
@@ -6027,9 +6034,16 @@ const IAP=(function(){
     ['🎙️','Sprach-Coach im Training','Sätze per Stimme eintragen – mit Rekord-Hinweis','Voice coach while training','Log sets by voice – with record alerts'],
     ['📈','Fortschritt, Rekorde & Abzeichen','Statistik, Körpermaße, Fotos, Grenztest','Progress, records & badges','Stats, body measurements, photos, max test']];
   function load(){ if(!NP) return Promise.resolve(); if(loading) return loading;
-    loading=NP.getProducts({productIdentifiers:[P_FULL,P_TRIAL],productType:'inapp'}).then(r=>{ (r&&r.products||[]).forEach(p=>{ prods[p.identifier]=p; }); if(ov) render(); }).catch(e=>{ npErr='Produkte: '+String(e&&e.message||e).slice(0,120); }).finally(()=>{ setTimeout(()=>{ loading=null; },30000); });
+    loading=NP.getProducts({productIdentifiers:ALL,productType:'inapp'}).then(r=>{ (r&&r.products||[]).forEach(p=>{ prods[p.identifier]=p; }); if(ov) render(); try{ pill(); renderAcctTab(); }catch(e){} }).catch(e=>{ npErr='Produkte: '+String(e&&e.message||e).slice(0,120); }).finally(()=>{ setTimeout(()=>{ loading=null; },30000); });
     return loading; }
-  const price=()=>prods[P_FULL]&&prods[P_FULL].priceString||'';
+  const price=()=>subs()?(prods[P_Y].priceString||''):(prods[P_FULL]&&prods[P_FULL].priceString||'');
+  /* Abos (Monat/Jahr) erst anbieten, wenn Apple beide liefert – vorher bleibt alles wie in Version 1.1 */
+  const subs=()=>!!(prods[P_M]&&prods[P_Y]);
+  const trialDays=pid=>{ const p=prods[pid], ip=p&&p.introductoryPrice; if(!ip||+ip.price!==0||p.introEligibility===1) return 0; const sp=ip.subscriptionPeriod||{}, n=+sp.numberOfUnits||0, u=+sp.unit;
+    return u===0?n:u===1?n*7:u===2?n*30:0; };
+  const money=(v,p)=>{ try{ return new Intl.NumberFormat(LANG==='en'?'en-GB':'de-DE',{style:'currency',currency:(p&&p.currencyCode)||'EUR'}).format(v); }catch(e){ return (Math.round(v*100)/100).toFixed(2)+' €'; } };
+  const hasSub=()=>{ if(typeof ACCT==='undefined') return false; const a=ACCT.get(); return !!(a&&/^apple/.test(a.lk||'')&&+a.lu>Date.now()); };
+  async function manage(){ try{ await NP.manageSubscriptions(); }catch(e){ msg(LX('Abos verwaltest du auf dem iPhone unter Einstellungen → dein Name → Abonnements.','Manage subscriptions on your iPhone under Settings → your name → Subscriptions.')); } }
   async function token(id){ try{ const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mc-apple|'+id))).slice(0,16);
     h[6]=(h[6]&15)|80; h[8]=(h[8]&63)|128; const x=[...h].map(b=>b.toString(16).padStart(2,'0')).join(''); return `${x.slice(0,8)}-${x.slice(8,12)}-${x.slice(12,16)}-${x.slice(16,20)}-${x.slice(20)}`; }catch(e){ return undefined; } }
   const pend=()=>{ try{ return JSON.parse(localStorage.getItem('mc_iap_pending')||'[]'); }catch(e){ return []; } };
@@ -6041,8 +6055,10 @@ const IAP=(function(){
     if(!j.ok){ setPend(pend().concat(list)); if(!quiet) msg(LX('Der Kauf ist bei Apple erfolgt, konnte aber gerade nicht übertragen werden. Er wird automatisch nachgetragen – oder tippe später auf „Käufe wiederherstellen“.','Your purchase went through at Apple but could not be transferred right now. It will be added automatically – or tap “Restore purchases” later.')); return {err:true}; }
     setPend(pend().filter(x=>!list.includes(x)));
     const before=JSON.stringify(ACCT.get()); ACCT.setFromPub(a.t,j.account); const changed=before!==JSON.stringify(ACCT.get());
-    const R=j.results||[], full=R.find(r=>r.ok&&r.until&&!r.dup), tri=R.find(r=>r.ok&&r.trial), used=R.find(r=>r.ok&&r.trial_used), other=R.find(r=>r.error==='other_account');
-    if(full){ close(); try{ cntHit('iap-full'); }catch(e){} celebrateUnlock(full.until,true); return {ok:true}; }
+    const R=j.results||[], stri=R.find(r=>r.ok&&r.sub&&r.trial&&!r.dup), full=R.find(r=>r.ok&&r.until&&!r.dup&&!r.trial), tri=R.find(r=>r.ok&&r.trial&&!r.sub), used=R.find(r=>r.ok&&r.trial_used), other=R.find(r=>r.error==='other_account');
+    if(stri){ close(); try{ cntHit('iap-subtrial'); }catch(e){} const mp=prods[P_M]&&prods[P_M].priceString||'4,99 €';
+      toast2(LX(`🎁 Deine 7 Tage gratis laufen! Danach ${mp} im Monat – kündbar jederzeit in den Apple-Einstellungen.`,`🎁 Your 7 free days have started! Then ${mp} per month – cancel anytime in your Apple settings.`)); setTimeout(()=>location.reload(),1800); return {ok:true}; }
+    if(full){ close(); try{ cntHit(full.sub?'iap-sub':'iap-full'); }catch(e){} if(full.sub&&quiet){ if(!MC.unlocked) location.reload(); return {ok:true}; } celebrateUnlock(full.until,true); return {ok:true}; }
     if(tri){ close(); try{ cntHit('iap-trial'); }catch(e){} toast2(LX('🎁 Deine 7 Tage Vollversion laufen – viel Spaß!','🎁 Your 7-day full access has started – enjoy!')); setTimeout(()=>location.reload(),900); return {ok:true}; }
     if(!quiet){ if(used) msg(LX('Die kostenlose Testphase wurde für dieses Konto schon genutzt. Die Vollversion kannst du jederzeit freischalten.','The free trial has already been used for this account. You can unlock the full version at any time.'));
       else if(other) msg(LX('Dieser Apple-Kauf gehört bereits zu einem anderen Dr.-Muskel-Coach-Konto. Melde dich mit dem Konto an, mit dem du gekauft hast.','This Apple purchase already belongs to another Dr. Muskel Coach account. Please sign in with the account you used to buy.'));
@@ -6059,7 +6075,7 @@ const IAP=(function(){
   async function restore(){ if(busy) return; const a=ACCT.get(); if(!a||!a.t){ close(); try{ ACCT.open('login'); }catch(e){} return; }
     busy=true; render(); let list=[];
     try{ try{ await NP.restorePurchases(); }catch(e){} const r=await NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:false});
-      list=(r&&r.purchases||[]).filter(p=>p&&(p.productIdentifier===P_FULL||p.productIdentifier===P_TRIAL)&&p.jwsRepresentation).map(p=>p.jwsRepresentation); }catch(e){}
+      list=(r&&r.purchases||[]).filter(p=>p&&ALL.includes(p.productIdentifier)&&p.jwsRepresentation).map(p=>p.jwsRepresentation); }catch(e){}
     busy=false;
     if(!list.length){ render(); msg(LX('Für deine Apple-ID wurden keine Käufe gefunden.','No purchases were found for your Apple ID.')); return; }
     const r=await claim(list.concat(pend())); render(); if(r&&r.ok&&!document.querySelector('.confpop')) msg(LX('✅ Käufe wiederhergestellt.','✅ Purchases restored.')); }
@@ -6074,6 +6090,14 @@ const IAP=(function(){
     if(!a||!a.t) act=`<p class="iapnote">${LX('Käufe gehören zu deinem kostenlosen Dr.-Muskel-Coach-Konto und gelten auf allen deinen Geräten.','Purchases belong to your free Dr. Muskel Coach account and work on all your devices.')}</p>
       <button type="button" class="iapbtn" data-a="reg">👤 ${LX('Konto erstellen','Create account')}</button><button type="button" class="iapbtn alt" data-a="login">${LX('Anmelden','Sign in')}</button>`;
     else if(!a.v) act=`<p class="iapnote">${LX('Bitte bestätige zuerst deine E-Mail-Adresse (Link in deinem Postfach) – danach kannst du testen oder kaufen.','Please confirm your e-mail address first (link in your inbox) – then you can start the trial or buy.')}</p><button type="button" class="iapbtn alt" data-a="resend">✉️ ${LX('Mail erneut senden','Resend e-mail')}</button>`;
+    else if(subs()){ const pm=prods[P_M], py=prods[P_Y], td=trialDays(P_M), tdy=trialDays(P_Y), save=Math.round(100-(+py.price)/((+pm.price)*12)*100), sel=selP===P_M?P_M:P_Y, std=sel===P_M?td:tdy;
+      const opt=(pid,ttl,pr,sub,badge)=>`<button type="button" class="iapopt${sel===pid?' on':''}" data-a="sel" data-p="${pid}"${busy?' disabled':''}><span class="iaprad"></span><span class="iapot"><b>${ttl}</b><small>${sub}</small></span><span class="iappr">${pr}</span>${badge?`<em>${badge}</em>`:''}</button>`;
+      act=hasSub()?`<p class="iapnote">${LX('Dein Abo ist aktiv. Wechseln oder kündigen kannst du es jederzeit über Apple.','Your subscription is active. You can switch or cancel it anytime via Apple.')}</p><button type="button" class="iapbtn alt" data-a="manage">⚙️ ${LX('Abo verwalten','Manage subscription')}</button>`
+      :opt(P_Y,LX('Jahres-Abo','Yearly'),py.priceString+LX(' / Jahr',' / year'),(tdy?LX(`${tdy} Tage gratis, dann `,`${tdy} days free, then `):'')+LX(`nur ${money((+py.price)/12,py)} im Monat`,`only ${money((+py.price)/12,py)} per month`),save>0?LX(`spar ${save} %`,`save ${save}%`):'')
+       +opt(P_M,LX('Monats-Abo','Monthly'),pm.priceString+LX(' / Monat',' / month'),td?LX(`${td} Tage gratis testen, dann ${pm.priceString} im Monat`,`${td} days free, then ${pm.priceString} per month`):LX('monatlich kündbar','cancel monthly'),'')
+       +`<button type="button" class="iapbtn" data-a="buy"${busy?' disabled':''}>${std?`🎁 ${LX(`${std} Tage gratis testen`,`Try ${std} days free`)}`:`⭐ ${sel===P_Y?LX(`Jahres-Abo für ${py.priceString}`,`Subscribe yearly · ${py.priceString}`):LX(`Monats-Abo für ${pm.priceString}`,`Subscribe monthly · ${pm.priceString}`)}`}</button>
+        <p class="iapnote">${std?LX(`Heute 0,00 €. Nach ${std} Tagen ${sel===P_Y?py.priceString+' pro Jahr':pm.priceString+' pro Monat'}, wenn du nicht vorher kündigst.`,`0.00 today. After ${std} days ${sel===P_Y?py.priceString+' per year':pm.priceString+' per month'} unless you cancel before.`)+' ':''}${LX(`Das Abo verlängert sich automatisch um ${sel===P_Y?'ein Jahr':'einen Monat'} zum angegebenen Preis, wenn es nicht mindestens 24 Stunden vor Ablauf gekündigt wird. Kündigen jederzeit in den Einstellungen deiner Apple-ID unter „Abonnements“.`,`The subscription renews automatically for ${sel===P_Y?'one year':'one month'} at the price shown unless cancelled at least 24 hours before the end of the current period. Cancel anytime in your Apple ID settings under “Subscriptions”.`)}</p>`;
+      act+=`<button type="button" class="iaplink" data-a="restore"${busy?' disabled':''}>${LX('Käufe wiederherstellen','Restore purchases')}</button>`; }
     else { const can=!!prods[P_FULL];
       act=(MC.trialAvail&&prods[P_TRIAL]?`<button type="button" class="iapbtn" data-a="trial"${busy?' disabled':''}>🎁 ${LX('7 Tage kostenlos testen','Try free for 7 days')}</button>
         <p class="iapnote">${LX('Kostenlos (0,00 €), kein Abo. Nach 7 Tagen geht die App automatisch in die kostenlose Lite-Version – es wird nichts berechnet.','Free (0.00), no subscription. After 7 days the app automatically switches to the free Lite version – you are not charged.')}</p>`:'')
@@ -6083,7 +6107,7 @@ const IAP=(function(){
       +`<button type="button" class="iaplink" data-a="restore"${busy?' disabled':''}>${LX('Käufe wiederherstellen','Restore purchases')}</button>`; }
     ov.innerHTML=`<div class="iapbox" role="dialog" aria-modal="true" aria-label="${LX('Vollversion','Full version')}">
       <button type="button" class="iapx" data-a="close" aria-label="${LX('Schließen','Close')}">✕</button>
-      <img src="icon-512.png" alt="" class="iaplogo"><h2>${MC.trialAvail?LX('7 Tage alles kostenlos testen','Try everything free for 7 days'):LX('Dr. Muskel Coach Vollversion','Dr. Muskel Coach full version')}</h2>
+      <img src="icon-512.png" alt="" class="iaplogo"><h2>${(subs()?(trialDays(P_M)&&!hasSub()):MC.trialAvail)?LX('7 Tage alles kostenlos testen','Try everything free for 7 days'):LX('Dr. Muskel Coach Vollversion','Dr. Muskel Coach full version')}</h2>
       ${W?`<p class="iapwhy">🔒 <b>${W}</b> ${LX('gehört zur Vollversion.','is part of the full version.')}</p>`:''}${st?`<p class="iapst">${st}</p>`:''}
       <ul class="profeat">${IAP_FEAT.map(f=>`<li><i>${f[0]}</i><div><b>${LX(f[1],f[3])}</b><small>${LX(f[2],f[4])}</small></div></li>`).join('')}</ul>
       <div class="iapmsg" hidden></div>${busy?`<p class="iapnote">⏳ ${LX('Einen Moment …','One moment …')}</p>`:''}${act}
@@ -6091,28 +6115,30 @@ const IAP=(function(){
       <button type="button" class="iaplater" data-a="close">${MC.unlocked||MC.trial?LX('Schließen','Close'):LX('Weiter mit der Lite-Version','Continue with the Lite version')}</button></div>`;
     ov.onclick=e=>{ const b=e.target.closest('[data-a]'); if(!b||b.disabled) return; const k=b.dataset.a;
       if(k==='close') close(); else if(k==='reg'||k==='login'){ close(); try{ ACCT.open(k); }catch(x){} } else if(k==='resend'){ try{ ACCT.resend(); }catch(x){} }
-      else if(k==='trial') buy(P_TRIAL); else if(k==='full') buy(P_FULL); else if(k==='restore') restore(); }; }
-  function show(why){ if(!on) return; lastWhy=why||''; if(!ov){ ov=document.createElement('div'); ov.className='iapov'; document.body.appendChild(ov); document.body.style.overflow='hidden'; } render(); if(!prods[P_FULL]) load(); }
-  function card(){ if(!on) return ''; const st=MC.unlocked?LX(`Vollversion bis <b>${new Date(MC.until).toLocaleDateString(LANG==='en'?'en-GB':'de-DE')}</b>`,`Full version until <b>${new Date(MC.until).toLocaleDateString(LANG==='en'?'en-GB':'de-DE')}</b>`):MC.trial?LX(`Testphase · noch <b>${MC.left} Tage</b>`,`Trial · <b>${MC.left} days</b> left`):MC.free?LX('Vollversion (kostenlos)','Full version (free)'):LX('Lite-Version','Lite version');
-    return `<h3 class="vh">⭐ ${LX('Vollversion','Full version')}</h3><div class="pcard"><p style="font-size:14px;margin:0 0 10px">${st}</p>${MC.free?'':`<button class="savebtn" type="button" onclick="IAP.show()">${MC.unlocked?LX('Verlängern','Extend'):MC.trialAvail?LX('7 Tage kostenlos testen','Try free for 7 days'):LX('Vollversion holen','Get full version')}</button>`}
+      else if(k==='trial') buy(P_TRIAL); else if(k==='full') buy(P_FULL); else if(k==='restore') restore();
+      else if(k==='sel'){ selP=b.dataset.p; render(); } else if(k==='buy') buy(selP===P_M?P_M:P_Y); else if(k==='manage') manage(); }; }
+  function show(why){ if(!on) return; lastWhy=why||''; if(!ov){ ov=document.createElement('div'); ov.className='iapov'; document.body.appendChild(ov); document.body.style.overflow='hidden'; } render(); if(!prods[P_FULL]&&!subs()) load(); }
+  function card(){ if(!on) return ''; const st=MC.subTrial?LX(`🎁 Testphase · noch <b>${MC.daysLeft} Tage</b> gratis, danach Abo`,`🎁 Trial · <b>${MC.daysLeft} days</b> free, then subscription`):MC.unlocked?LX(`Vollversion bis <b>${new Date(MC.until).toLocaleDateString(LANG==='en'?'en-GB':'de-DE')}</b>`,`Full version until <b>${new Date(MC.until).toLocaleDateString(LANG==='en'?'en-GB':'de-DE')}</b>`):MC.trial?LX(`Testphase · noch <b>${MC.left} Tage</b>`,`Trial · <b>${MC.left} days</b> left`):MC.free?LX('Vollversion (kostenlos)','Full version (free)'):LX('Lite-Version','Lite version');
+    return `<h3 class="vh">⭐ ${LX('Vollversion','Full version')}</h3><div class="pcard"><p style="font-size:14px;margin:0 0 10px">${st}</p>${MC.free?'':hasSub()&&subs()?`<button class="savebtn" type="button" onclick="IAP.manage()">⚙️ ${LX('Abo verwalten','Manage subscription')}</button>`:`<button class="savebtn" type="button" onclick="IAP.show()">${MC.unlocked?LX('Verlängern','Extend'):subs()?(trialDays(P_M)?LX('7 Tage kostenlos testen','Try free for 7 days'):LX('Abo wählen','Choose a plan')):MC.trialAvail?LX('7 Tage kostenlos testen','Try free for 7 days'):LX('Vollversion holen','Get full version')}</button>`}
       <button class="savebtn sec2" type="button" onclick="IAP.restore()">${LX('Käufe wiederherstellen','Restore purchases')}</button></div>`; }
-  function pill(){ if(MC.free||MC.needAcct||(MC.unlocked&&MC.daysLeft>30)) return; let b=document.getElementById('demoPill'); if(!b){ b=document.createElement('div'); b.id='demoPill'; b.className='demopill'; document.body.appendChild(b); }
+  function pill(){ if(MC.free||MC.needAcct||(MC.unlocked&&(MC.daysLeft>30||hasSub()))) return; let b=document.getElementById('demoPill'); if(!b){ b=document.createElement('div'); b.id='demoPill'; b.className='demopill'; document.body.appendChild(b); }
     b.classList.toggle('hot',(MC.trial&&MC.left<=2)||(MC.unlocked&&MC.daysLeft<=7));
-    b.innerHTML=`<button type="button" class="dpmain">${MC.unlocked?LX(`⭐ Vollversion · noch <b>${MC.daysLeft} Tage</b>`,`⭐ Full version · <b>${MC.daysLeft} days</b> left`):MC.trial?LX(`🎁 Test · noch <b>${MC.left} ${MC.left===1?'Tag':'Tage'}</b>`,`🎁 Trial · <b>${MC.left} ${MC.left===1?'day':'days'}</b> left`):MC.trialAvail?LX('🎁 <b>7 Tage kostenlos testen</b>','🎁 <b>Try free for 7 days</b>'):LX('🔓 Lite · <b>Vollversion holen</b>','🔓 Lite · <b>Get full version</b>')}</button>`;
+    b.innerHTML=`<button type="button" class="dpmain">${MC.unlocked?LX(`⭐ Vollversion · noch <b>${MC.daysLeft} Tage</b>`,`⭐ Full version · <b>${MC.daysLeft} days</b> left`):MC.trial?LX(`🎁 Test · noch <b>${MC.left} ${MC.left===1?'Tag':'Tage'}</b>`,`🎁 Trial · <b>${MC.left} ${MC.left===1?'day':'days'}</b> left`):(subs()?trialDays(P_M):MC.trialAvail)?LX('🎁 <b>7 Tage kostenlos testen</b>','🎁 <b>Try free for 7 days</b>'):LX('🔓 Lite · <b>Vollversion holen</b>','🔓 Lite · <b>Get full version</b>')}</button>`;
     b.querySelector('.dpmain').onclick=()=>show(); }
   /* Start: offene Käufe nachreichen, ausstehende Apple-Transaktionen abholen, einmalige Hinweise */
   function boot(){ if(!on) return; if(typeof ACCT==='undefined'||document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0),{once:true}); return; } load(); pill(); try{ renderAcctTab(); }catch(e){}
-    try{ NP.addListener('transactionUpdated',tx=>{ if(tx&&tx.jwsRepresentation&&(tx.productIdentifier===P_FULL||tx.productIdentifier===P_TRIAL)) claim([tx.jwsRepresentation],true); }); }catch(e){}
+    try{ NP.addListener('transactionUpdated',tx=>{ if(tx&&tx.jwsRepresentation&&ALL.includes(tx.productIdentifier)) claim([tx.jwsRepresentation],true); }); }catch(e){}
     const a=ACCT.get(); if(a&&a.t&&a.v){ const p=pend(); if(p.length) claim(p,true);
       let last=0; try{ last=+localStorage.getItem('mc_iap_sync')||0; }catch(e){}
-      if(Date.now()-last>864e5){ try{ localStorage.setItem('mc_iap_sync',String(Date.now())); }catch(e){}
-        NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:false}).then(r=>{ const l=(r&&r.purchases||[]).filter(x=>x&&(x.productIdentifier===P_FULL||x.productIdentifier===P_TRIAL)&&x.jwsRepresentation).map(x=>x.jwsRepresentation); if(l.length) claim(l,true); }).catch(()=>{}); } }
-    let key=''; if(MC.trialAvail) key='trialavail-'+new Date().toDateString(); else if(MC.lite) key='lite-'+(ACCT.get()||{}).id+'-'+MC.until; else if(MC.unlocked&&MC.daysLeft<=30) key='renew-'+(MC.daysLeft<=1?1:MC.daysLeft<=7?7:30)+'-'+MC.until;
+      const soon=/^apple/.test(a.lk||'')&&+a.lu&&+a.lu<Date.now()+864e5; /* Abo läuft bald ab → Verlängerung sofort abholen */
+      if(Date.now()-last>864e5||(soon&&Date.now()-last>6e5)){ try{ localStorage.setItem('mc_iap_sync',String(Date.now())); }catch(e){}
+        NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:false}).then(r=>{ const l=(r&&r.purchases||[]).filter(x=>x&&ALL.includes(x.productIdentifier)&&x.jwsRepresentation).map(x=>x.jwsRepresentation); if(l.length) claim(l,true); }).catch(()=>{}); } }
+    let key=''; if(MC.trialAvail) key='trialavail-'+new Date().toDateString(); else if(MC.lite) key='lite-'+(ACCT.get()||{}).id+'-'+MC.until; else if(MC.unlocked&&MC.daysLeft<=30&&!hasSub()) key='renew-'+(MC.daysLeft<=1?1:MC.daysLeft<=7?7:30)+'-'+MC.until;
     let seen=''; try{ seen=localStorage.getItem('mc_iap_pop')||''; }catch(e){}
     if(key&&seen!==key){ const go=()=>{ if(document.getElementById('onb')||document.querySelector('.acov')||document.getElementById('wnPop')){ setTimeout(go,1500); return; } try{ localStorage.setItem('mc_iap_pop',key); }catch(e){} show(); }; setTimeout(go,1200); } }
-  const diag=()=>{ let pa='?'; try{ pa=String(!!(window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('NativePurchases'))); }catch(e){} return `iOS-App: ${IS_IOS_APP?'ja':'nein'} · Kauf-Modul verfügbar: ${pa} · aktiv: ${on?'ja':'nein'} · Produkte geladen: ${Object.keys(prods).length}/2 (${[P_TRIAL,P_FULL].map(id=>id.split('.').pop()+(prods[id]?' ✓':' ✗')).join(', ')})${npErr?' · Fehler: '+npErr:''}`; };
+  const diag=()=>{ let pa='?'; try{ pa=String(!!(window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('NativePurchases'))); }catch(e){} return `iOS-App: ${IS_IOS_APP?'ja':'nein'} · Kauf-Modul verfügbar: ${pa} · aktiv: ${on?'ja':'nein'} · Produkte geladen: ${Object.keys(prods).length}/4 (${ALL.map(id=>id.split('.').pop()+(prods[id]?' ✓':' ✗')).join(', ')})${npErr?' · Fehler: '+npErr:''}`; };
   const reload=()=>{ loading=null; npErr=''; return load(); };
-  return {on,show,close,restore,card,boot,price,load,reload,diag,P_FULL,P_TRIAL};
+  return {on,show,close,restore,card,boot,price,load,reload,diag,manage,subs,P_FULL,P_TRIAL,P_M,P_Y};
 })();
 window.IAP=IAP;
 if(MC.iap){ try{ Object.defineProperty(BUY,'price',{get:()=>IAP.price()||LX('im App Store','in the App Store'),configurable:true}); Object.defineProperty(BUY,'sale',{get:()=>'',configurable:true}); BUY.old=''; }catch(e){} }
@@ -6247,7 +6273,8 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
 (function(){ const b=document.getElementById('tierBadge'); if(!b||MC.free||MC.needAcct) return;
   const fmt=t=>new Date(t).toLocaleDateString(LANG==='en'?'en-GB':'de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'});
   let cls='lite', h='';
-  if(MC.unlocked){ cls='full'; h=`⭐ ${LX('Vollversion','Full version')}`+(MC.kind!=='master'&&MC.until?`<small>${LX('bis','until')} ${fmt(MC.until)}</small>`:''); }
+  if(MC.subTrial){ cls='trial'+(MC.daysLeft<=2?' hot':''); h=`🎁 ${LX('Testversion','Trial')}<small>${LX(`noch ${MC.daysLeft} ${MC.daysLeft===1?'Tag':'Tage'}`,`${MC.daysLeft} ${MC.daysLeft===1?'day':'days'} left`)}</small>`; }
+  else if(MC.unlocked){ cls='full'; h=`⭐ ${LX('Vollversion','Full version')}`+(MC.kind!=='master'&&MC.until?`<small>${LX('bis','until')} ${fmt(MC.until)}</small>`:''); }
   else if(MC.trial){ cls='trial'+(MC.left<=2?' hot':''); h=`🎁 ${LX('Testversion','Trial')}<small>${LX(`noch ${MC.left} ${MC.left===1?'Tag':'Tage'}`,`${MC.left} ${MC.left===1?'day':'days'} left`)}</small>`; }
   else h=`🔓 ${LX('Lite-Version','Lite version')}`;
   b.className='tierb '+cls; b.innerHTML=h; b.hidden=false; document.body.classList.add('hastier');
