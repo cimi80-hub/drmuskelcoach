@@ -124,7 +124,7 @@ const kcalOf=(k,m)=>Math.round(KIND[k].met*KG*m/1000);
 
 /* ---------- Karte ---------- */
 function mkMap(el){ const m=L.map(el,{zoomControl:false,attributionControl:true}).setView([51.0,10.0],5); m.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'osm-dark',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'}).addTo(m); return m; }
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'osm-dark',attribution:lang==='en'?'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'}).addTo(m); return m; }
 function initMap(){ if(!window.L){ $('map').innerHTML='<div class="empty">🗺️</div>'; return; }
   map=mkMap('map'); line=L.polyline([],{color:'#c6f432',weight:5,opacity:.95}).addTo(map);
   meM=L.marker([0,0],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]})});
