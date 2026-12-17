@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;background:#000;overflow:hidden}#w{position:absolute;left:0;top:0;transform-origin:0 0}iframe{width:430px;height:932px;border:0;display:block}</style></head>
-<body><div id="w"><iframe id="f"></iframe></div>
+<body><div id="w"><iframe id="f" scrolling="no"></iframe></div>
 <script>
 // Nur für App-Store-Bilder: simulierte Strecke auf dem Tempelhofer Feld (Berlin)
 const q=new URLSearchParams(location.search), S=+q.get('s')||2, tx=+q.get('x')||0, ty=+q.get('y')||0, lang=q.get('lang')||'de';
@@ -14,9 +14,9 @@ f.onload=()=>setTimeout(()=>{ const W=f.contentWindow, R=W.__RUN, d=W.document;
   const pts=[]; for(let i=0;i<corners.length-1;i++){ const a=corners[i],b=corners[i+1]; const n=Math.round(Math.hypot((b[0]-a[0])*111000,(b[1]-a[1])*68000)/10); for(let k=0;k<n;k++){ const t=k/n; pts.push([a[0]+(b[0]-a[0])*t+Math.sin(k/7)*0.000012, a[1]+(b[1]-a[1])*t+Math.cos(k/9)*0.000015]); } }
   const pace=5.5*60/1000*1000; // ms per m -> 330 ms/m
   R.start(); const cur=R.cur; let t=FIX-pts.length*10*330-60000; cur.start=t-2000;
-  for(const p of pts){ t+=10*330+(Math.random()*200-100); R.onFix(p[0],p[1],6,t); }
+  for(const p of pts){ t+=10*330+(Math.sin(t/7777)*90); R.onFix(p[0],p[1],6,t); }
   cur.start=FIX-Math.round(cur.dist*330)-4000; R.render();
   const m=R.map; m.fitBounds(W.L.polyline(pts.map(p=>[p[0],p[1]])).getBounds(),{padding:[28,28]});
-  setInterval(()=>{ const g=d.getElementById('gps'); g.className='gps ok'; g.querySelector('span').textContent=(lang==='en'?'GPS good':'GPS gut')+' (± 5 m)'; R.render(); },500);
+  setInterval(()=>{ const bw=d.getElementById('bgWarn'); if(bw) bw.hidden=true; const g=d.getElementById('gps'); g.className='gps ok'; g.querySelector('span').textContent=(lang==='en'?'GPS good':'GPS gut')+' (± 5 m)'; R.render(); },500);
 },1500);
 </script></body></html>
