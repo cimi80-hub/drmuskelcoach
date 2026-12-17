@@ -420,6 +420,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   ul.ok li::before{content:"✓";color:var(--acc);font-weight:700}
   ul.no li::before{content:"✗";color:var(--acc2);font-weight:700}
   .yt{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:24px;padding:14px;border-radius:14px;background:#ff3b30;color:#fff;font-weight:700;text-decoration:none;font-size:15.5px}
+  .exwa{flex:none;width:100%;margin-top:24px;padding:13px 14px;border-radius:14px;text-align:left} .exwa span{display:flex;flex-direction:column;line-height:1.25} .exwa small{font-weight:500;font-size:12.5px;opacity:.9;margin-top:2px}
   .yt small{display:block;font-weight:500;opacity:.85;font-size:12px}
   .hint{color:var(--mut);font-size:12.5px;margin-top:8px;text-align:center}
   .hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -2692,7 +2693,6 @@ function vidMode(e){ const o=hasVid(e.id)&&VIDS[e.id], st=document.querySelector
 function openEx(id, push=true){
   const e=EX.find(x=>x.id===id); if(!e) return; if(isLocked(e)){ upsell(e.name); return; }
   cur=e;
-  const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(e.name.replace(/\(.*?\)/g,'')+' richtige Ausführung');
   $('detail').innerHTML=`
     <div class="stage studio">
       <div id="anim"></div>
@@ -2740,9 +2740,7 @@ function openEx(id, push=true){
     <div class="block"><h4>So geht's</h4><ol class="steps">${e.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>
     <div class="block"><h4>Tipps</h4><ul class="pts ok">${e.tips.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>
     <div class="block"><h4>Häufige Fehler</h4><ul class="pts no">${e.err.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>
-    <a class="wa full" target="_blank" rel="noopener" href="${waHref('🏋️ Schau dir diese Übung an: '+e.name+'\n'+appUrl()+'#'+e.id)}">${WA_ICON} Übung per WhatsApp teilen</a>
-    <a class="yt" href="${yt}" target="_blank" rel="noopener">▶ <span>Echtes Video ansehen<small>öffnet YouTube-Videos zu dieser Übung</small></span></a>
-    <button class="sharebtn" id="shareEx">🔗 Übung teilen</button><p class="hint" id="shareMsg"></p>`;
+    <a class="wa exwa" id="shareEx" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span>${LX('Übung per WhatsApp teilen','Share exercise via WhatsApp')}<small>${LX('Schick sie einem Freund, der die Übung gebrauchen kann 💪','Send it to a friend who could use this exercise 💪')}</small></span></a>`;
   updFav(); renderToPlan(); bindGrenz(e);
   IMGV.on=false; IMGV.id=e.id; IMGV.srcs=[]; $('detail').classList.remove('imgon','vidon'); vidMode(e);
   const is3d=G3.mount($('anim'),e);
@@ -2752,9 +2750,8 @@ function openEx(id, push=true){
   { const an=is3d&&G3.anat(); const sw=(c,v)=>document.querySelectorAll('#mlLeg .sw.'+c).forEach(x=>x.style.background=v);
     const pro=is3d&&G3.pro(); sw('p',an?'#8f1318':pro?'#ff2d20':'#ff6a1f'); sw('s',an?'#e3a59e':pro?'#d9a19a':'#f0b48c'); sw('o',an?'#dcd7cf':pro?'#a7a9ad':'#c08a66');
     $('mlLegT').onclick=()=>$('mlLeg').classList.toggle('min'); }
-  $('shareEx').onclick=async()=>{ const url=location.href.split('#')[0]+'#'+e.id;
-    try{ if(navigator.share){ await navigator.share({title:tr(e.name)+' – Muskel-Coach',text:trMsg('Schau dir diese Übung an: '+e.name),url}); return; } }catch(err){ if(err&&err.name==='AbortError') return; }
-    try{ await navigator.clipboard.writeText(url); $('shareMsg').textContent='Link kopiert ✓'; }catch(err){ $('shareMsg').textContent=url; } };
+  { const link=IS_IOS_APP?IOS_STORE_URL:(appUrl().split('#')[0]+'#'+e.id), nm=tr(e.name);
+    $('shareEx').href='https://wa.me/?text='+encodeURIComponent(LX(`💪 ${nm} – die Übung könnte dir helfen! Mit Anleitung und Video in Dr. Muskel Coach:\n${link}`,`💪 ${nm} – this exercise could help you! With instructions and video in Dr. Muskel Coach:\n${link}`)); }
   const kcUpd=()=>{ let v; if(e.id==='laufband') v=kcalFor('laufband',1,`${$('kcM').value} Min · ${$('kcV').value} km/h`); else v=kcalFor(e.id,$('kcS').value,$('kcR').value);
     $('kcOut').textContent=kTxt(v); const hw=parseFloat(String(prof.w||'').replace(',','.'))>=35;
     $('kcNote').innerHTML=`Geschätzt für ${fmt(bodyW(),0)} kg Körpergewicht inkl. Satzpausen.${hw?'':' <b>Profil unter „Mein Bedarf“ anlegen</b> für genaue Werte.'} Mehrere Sätze verschieden? z. B. <b>10 / 7 / 5</b> eingeben.`; };
@@ -5324,7 +5321,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17d';
+const APP_VERSION='2026-12-17e';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
