@@ -59,6 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;b
 .tog input{width:22px;height:22px;accent-color:var(--acc)}
 .leaflet-container{background:#0d0f0d;font:12px/1.3 -apple-system,sans-serif}
 .leaflet-control-attribution{background:rgba(0,0,0,.55)!important;color:#aaa!important}.leaflet-control-attribution a{color:#ccc!important}
+.osm-dark{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.6)}
 .me{width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #0b0f0a;box-shadow:0 0 0 4px rgba(198,244,50,.35)}
 </style>
 </head>
@@ -89,7 +90,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;b
   <p class="note" id="hint"></p>
   <h2 data-t="Deine letzten Strecken">Deine letzten Strecken</h2>
   <div id="list"></div>
-  <p class="note" data-t="Deine Strecken werden nur auf diesem Gerät gespeichert und nicht an uns übertragen. Für die Karte werden Kartenbilder von CARTO / OpenStreetMap geladen.">Deine Strecken werden nur auf diesem Gerät gespeichert und nicht an uns übertragen. Für die Karte werden Kartenbilder von CARTO / OpenStreetMap geladen.</p>
+  <p class="note" data-t="Deine Strecken werden nur auf diesem Gerät gespeichert und nicht an uns übertragen. Für die Karte werden Kartenbilder von OpenStreetMap geladen.">Deine Strecken werden nur auf diesem Gerät gespeichert und nicht an uns übertragen. Für die Karte werden Kartenbilder von OpenStreetMap geladen.</p>
 </main>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -99,7 +100,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;b
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
 let lang='de'; try{ lang=(localStorage.getItem('mc_lang')||'').replace(/"/g,'')==='en'?'en':'de'; }catch(e){}
-const EN={'Start':'Home','Laufen':'Running','Gehen':'Walking','Radfahren':'Cycling','GPS wird gesucht …':'Searching for GPS …','Kilometer':'Kilometres','Zeit':'Time','Tempo (min/km)':'Pace (min/km)','Ø Tempo':'Avg pace','Geschwindigkeit (km/h)':'Speed (km/h)','Ø km/h':'Avg km/h','Ansage nach jedem Kilometer':'Announce every kilometre','Deine letzten Strecken':'Your recent routes','Deine Strecken werden nur auf diesem Gerät gespeichert und nicht an uns übertragen. Für die Karte werden Kartenbilder von CARTO / OpenStreetMap geladen.':'Your routes are stored only on this device and are never sent to us. Map images are loaded from CARTO / OpenStreetMap.',
+const EN={'Start':'Home','Laufen':'Running','Gehen':'Walking','Radfahren':'Cycling','GPS wird gesucht …':'Searching for GPS …','Kilometer':'Kilometres','Zeit':'Time','Tempo (min/km)':'Pace (min/km)','Ø Tempo':'Avg pace','Geschwindigkeit (km/h)':'Speed (km/h)','Ø km/h':'Avg km/h','Ansage nach jedem Kilometer':'Announce every kilometre','Deine letzten Strecken':'Your recent routes','Deine Strecken werden nur auf diesem Gerät gespeichert und nicht an uns übertragen. Für die Karte werden Kartenbilder von OpenStreetMap geladen.':'Your routes are stored only on this device and are never sent to us. Map images are loaded from OpenStreetMap.',
  '▶ Start':'▶ Start','⏸ Pause':'⏸ Pause','▶ Weiter':'▶ Resume','■ Beenden':'■ Finish','GPS gut':'GPS good','GPS ungenau':'GPS inaccurate','Kein GPS-Signal':'No GPS signal','Noch keine Strecken – starte deine erste Aufzeichnung!':'No routes yet – start your first recording!','Strecke speichern?':'Save route?','Speichern':'Save','Verwerfen':'Discard','Löschen':'Delete','Schließen':'Close','Abschnitte':'Splits','km':'km','Zeit pro km':'Time per km','Diese Strecke wirklich löschen?':'Really delete this route?','Aufzeichnung beenden?':'Finish recording?','Die Strecke ist sehr kurz. Trotzdem speichern?':'The route is very short. Save anyway?','Standort nicht erlaubt. Bitte erlaube den Standort für Dr. Muskel Coach in den Einstellungen.':'Location not allowed. Please allow location access for Dr. Muskel Coach in Settings.','Einstellungen öffnen':'Open settings','Läuft auch bei gesperrtem Bildschirm weiter.':'Keeps recording with the screen locked.','Lass den Bildschirm während der Aufzeichnung an – im Browser stoppt das GPS, sobald das Handy gesperrt wird. In der iPhone-App läuft die Aufzeichnung auch bei gesperrtem Bildschirm.':'Keep the screen on while recording – in the browser, GPS stops as soon as the phone is locked. In the iPhone app, recording continues with the screen locked.','Dein Browser kann keinen Standort bestimmen.':'Your browser cannot determine your location.','Eine unterbrochene Aufzeichnung wurde wiederhergestellt.':'An interrupted recording has been restored.','Aufzeichnung läuft':'Recording','Dr. Muskel Coach zeichnet deine Strecke auf.':'Dr. Muskel Coach is recording your route.','Gespeichert ✓ – auch im Kalender eingetragen.':'Saved ✓ – also added to your calendar.','Höchstes Tempo':'Best pace','Verlauf':'History'};
 const T=s=>lang==='en'&&EN[s]?EN[s]:s;
 document.documentElement.lang=lang;
@@ -123,7 +124,7 @@ const kcalOf=(k,m)=>Math.round(KIND[k].met*KG*m/1000);
 
 /* ---------- Karte ---------- */
 function mkMap(el){ const m=L.map(el,{zoomControl:false,attributionControl:true}).setView([51.0,10.0],5); m.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'}).addTo(m); return m; }
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'osm-dark',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'}).addTo(m); return m; }
 function initMap(){ if(!window.L){ $('map').innerHTML='<div class="empty">🗺️</div>'; return; }
   map=mkMap('map'); line=L.polyline([],{color:'#c6f432',weight:5,opacity:.95}).addTo(map);
   meM=L.marker([0,0],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]})});
