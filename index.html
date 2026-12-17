@@ -5346,7 +5346,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17l';
+const APP_VERSION='2026-12-17m';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6787,6 +6787,7 @@ async function apiImport(){ const st=$('apiImpSt'), btn=$('apiImp'); if(!st||DEV
 </script>
 <style>
 /* ===== Freunde & Gruppen ===== */
+.qbtn[hidden]{display:none!important}
 .qbtn.q6 i{background:linear-gradient(135deg,rgba(175,82,222,.32),rgba(175,82,222,.08))}
 .qbtn{position:relative}.frbadge{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ff453a;color:#fff;font:700 12px/20px system-ui;text-align:center;font-style:normal}
 .frtabs{display:flex;gap:6px;margin:10px 0 4px;position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:1;background:var(--bg);padding:6px 0}
