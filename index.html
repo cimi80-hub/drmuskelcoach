@@ -949,6 +949,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
       <button class="qbtn q1" data-go="plan"><i>▶️</i><b>Training</b><span>Heutigen Plan öffnen</span></button>
       <button class="qbtn q2" data-go="ex"><i>🏋️</i><b>Übungen</b><span>129 Übungen mit echtem Video</span></button>
       <a class="qbtn q5" href="ernaehrung.html" style="text-decoration:none;color:inherit"><i>🍽️</i><b>Ernährung</b><span>33.000+ Lebensmittel, türkisch, Fastfood, Barcode</span></a>
+      <a class="qbtn q1" id="runTile" href="laufen.html" style="text-decoration:none;color:inherit" hidden><i>🏃</i><b>Laufen &amp; Strecke</b><span>GPS-Strecke, Tempo, Kalorien</span></a>
       <button type="button" class="qbtn q3" id="coCard" onclick="coOpenSheet()"><i>🧠</i><b>Dein KI-Personal-Trainer</b></button>
       <button type="button" class="qbtn q4" id="gymCard" onclick="openGym()"><i>🏢</i><b>Wie voll ist dein Studio?</b></button>
       <button type="button" class="qbtn q2" id="wnTile" onclick="showWhatsNew(true)"><i>🚀</i><b>Version 1.1.0 ist da!</b></button>
@@ -1155,6 +1156,9 @@ const IS_IOS_APP=(function(){ let on=false;
   try{ if(on) localStorage.setItem('mc_ios_app','1'); else if(localStorage.getItem('mc_ios_app')==='1'&&window.Capacitor) on=true; }catch(e){}
   if(on){ try{ document.documentElement.classList.add('iosapp'); }catch(e){} }
   return on; })();
+/* Laufen mit GPS: im Browser immer; in der iPhone-App erst ab der Version mit Hintergrund-Standort (1.3) – ältere App-Versionen zeigen die Kachel nicht */
+const RUN_OK=(function(){ try{ if(!IS_IOS_APP) return true; const C=window.Capacitor; if(C&&C.isPluginAvailable&&C.isPluginAvailable('BackgroundGeolocation')) return true; return localStorage.getItem('mc_run_dev')==='1'; }catch(e){ return false; } })();
+(function(){ const f=()=>{ const t=document.getElementById('runTile'); if(t&&RUN_OK){ t.hidden=false; if(IS_IOS_APP) t.href='laufen.html?app=ios'; } }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',f); else f(); })();
 /* Kauf über Apple (StoreKit) nur in App-Versionen mit eingebautem Kauf-Modul (ab 1.1). Ältere App-Versionen ohne Modul bleiben kostenlos (kein Verkauf ohne Apple-Kauf). */
 const IOS_IAP=IS_IOS_APP&&(function(){ try{ const C=window.Capacitor; if(C&&C.isPluginAvailable&&C.isPluginAvailable('NativePurchases')) return true; }catch(e){}
   try{ return /^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&!!window.__IAP_MOCK; }catch(e){ return false; } })();
@@ -2604,6 +2608,8 @@ Object.assign(HLX,{'glute-bridge':['glute','ham'],'single-leg-glute-bridge':['gl
   'gliding-mountain-climbers':['abs','quad'],'wall-angels':['back','delt','trap'],'y-raises':['back','delt','trap'],'incline-push-ups':['chest','tricep'],
   'cable-pull-through':['glute','ham'],'kettlebell-swing':['glute','ham'],'kabel-abduktion':['glute']});
 Object.assign(FW_TR,{'Mittel':'Intermediate'});
+Object.assign(I18N_D,{"Laufen & Strecke":"Running & route","GPS-Strecke, Tempo, Kalorien":"GPS route, pace, calories"});
+
 Object.assign(I18N_D,{"Zu Hause":"At home","Zu Hause – ohne Geräte":"At home – no equipment","Ganzkörper-Training mit dem eigenen Körpergewicht – du brauchst nur eine Matte und einen stabilen Stuhl. Jede Übung mit Video. Ideal für Einsteiger, zu Hause oder auf Reisen.":"Full-body bodyweight training – all you need is a mat and a sturdy chair. Every exercise with video. Ideal for beginners, at home or when travelling.","Tag 1 – Ganzkörper zu Hause A":"Day 1 – Full body at home A","Tag 2 – Ganzkörper zu Hause B":"Day 2 – Full body at home B","Tag 3 – Ganzkörper zu Hause C":"Day 3 – Full body at home C","10 pro Seite":"10 per side","10–12 pro Bein":"10–12 per leg","8–12 pro Bein":"8–12 per leg","20–40 s pro Seite":"20–40 s per side","Training zu Hause":"Training at home"});
 
 Object.assign(I18N_D,FW_TR);
@@ -5297,7 +5303,7 @@ function gcalUrl(rt){ const w=SCHED.wd.length?SCHED.wd:[0], d=nextDateFor(w[0]),
 async function deliverFile(blob,name,title){
   try{ const file=new File([blob],name,{type:blob.type}); if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title}); return true; } }catch(e){ if(e&&e.name==='AbortError') return false; }
   const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(url); a.remove();},4000); return true; }
-const BAK_KEYS=['mc_fr','mc_log','mc_plan','mc_prof','mc_sched','mc_favs','mc_body','mc_badges','mc_rem','mc_look','mc_tests','mc_opts','mc_dev_codes','mc_avatar'];
+const BAK_KEYS=['mc_runs','mc_fr','mc_log','mc_plan','mc_prof','mc_sched','mc_favs','mc_body','mc_badges','mc_rem','mc_look','mc_tests','mc_opts','mc_dev_codes','mc_avatar'];
 async function makeBackup(){ const data={}; BAK_KEYS.forEach(k=>{ const v=localStorage.getItem(k); if(v!==null) data[k]=v; });
   const photos=await photoAll(); const obj={app:'muskel-coach',v:1,date:new Date().toISOString(),data,photos};
   const ok=await deliverFile(new Blob([JSON.stringify(obj)],{type:'application/json'}),'muskel-coach-backup-'+ymd(new Date())+'.json','Muskel-Coach Backup');
@@ -5338,7 +5344,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17j';
+const APP_VERSION='2026-12-17k';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
