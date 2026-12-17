@@ -5327,7 +5327,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17f';
+const APP_VERSION='2026-12-17g';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -7329,6 +7329,7 @@ const ACCT=(function(){
   function del(){ const a=get(); if(!a) return;
     sheet(`<div style="font-size:46px;line-height:1">🗑️</div><h2>${LX('Konto endgültig löschen?','Delete account permanently?')}</h2>
       <p>${LX(`Dein Konto <b>${esc(a.e)}</b> wird mit allen Daten auf unserem Server sofort und endgültig gelöscht (E-Mail, Passwort-Hash, Lizenz, Anmeldungen, Umzugspaket). Das kann nicht rückgängig gemacht werden.`,`Your account <b>${esc(a.e)}</b> and all its data on our server will be deleted immediately and permanently (e-mail, password hash, licence, sessions, transfer package). This cannot be undone.`)}</p>
+      ${/^apple/.test(a.lk||'')&&+a.lu>Date.now()?`<p style="font-size:13.5px;background:#3a2a12;border:1px solid #a87a2a;border-radius:12px;padding:10px 12px">⚠️ ${LX('Ein Apple-Abo wird durch das Löschen <b>nicht</b> gekündigt. Kündige es vorher in den Einstellungen deiner Apple-ID unter „Abonnements“.','Deleting your account does <b>not</b> cancel an Apple subscription. Cancel it first in your Apple ID settings under “Subscriptions”.')}${window.IAP&&IAP.on?` <a href="#" onclick="IAP.manage();return false">${LX('Abo verwalten','Manage subscription')}</a>`:''}</p>`:''}
       <p class="muted" style="font-size:13px">${LX('Deine Trainings bleiben auf diesem Handy. Willst du auch die löschen, entferne danach die App.','Your workouts stay on this phone. To delete them too, remove the app afterwards.')}</p>
       <form id="acDelF" autocomplete="on"><input type="password" id="acDelPw" autocomplete="current-password" placeholder="${LX('Passwort zur Bestätigung','Password to confirm')}" style="width:100%;margin:8px 0">
       <button class="savebtn" type="submit" id="acDelGo" style="background:#c0392b">${LX('Konto jetzt löschen','Delete account now')}</button><div class="acerr" id="acDelErr" role="alert"></div></form>
