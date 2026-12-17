@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Dr. Muskel Coach · Verkaufs-Dashboard</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0d1014;--card:#161b21;--line:#262d36;--txt:#eef2f6;--mut:#8c96a3;--acc:#c6ff3d;--c1:#c6ff3d;--c2:#3dd6ff;--c3:#ffb53d;--c4:#ff6b6b;--c5:#a78bfa;--c6:#6b7684;--c7:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 40px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+header img{width:40px;height:40px;border-radius:10px}
+header h1{font-size:20px;margin:0;flex:1}
+header h1 small{display:block;font-size:12.5px;color:var(--mut);font-weight:500}
+a{color:var(--c2)}
+.btn{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+.btn.acc{background:var(--acc);color:#111;border:0;font-weight:700}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+select,input{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{display:block;font-size:26px;line-height:1.1}
+.kpi span{font-size:12.5px;color:var(--mut)}
+.kpi em{font-style:normal;font-size:12px;color:var(--mut);display:block;margin-top:4px}
+.kpi.hi b{color:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 4px}
+.card p.sub{margin:0 0 10px;font-size:12.5px;color:var(--mut)}
+.chartbox{position:relative;height:280px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:12px}
+.tscroll{overflow-x:auto}
+.ins{list-style:none;margin:0;padding:0}
+.ins li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ins li:last-child{border:0}
+.ins i{font-style:normal;font-size:20px}
+.ins b{display:block}
+.ins small{color:var(--mut);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12.5px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.funnel div{margin:6px 0}
+.funnel .fb{height:26px;border-radius:8px;background:var(--acc);color:#111;font-weight:700;font-size:12.5px;display:flex;align-items:center;padding:0 8px;min-width:fit-content;white-space:nowrap}
+.funnel small{color:var(--mut)}
+#login{max-width:380px;margin:12vh auto;text-align:center}
+#login input{width:100%;margin:12px 0}
+.muted{color:var(--mut);font-size:12.5px}
+.err{color:var(--c4);font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="login" hidden>
+    <img src="icon-192.png" alt="" style="width:64px;height:64px;border-radius:16px">
+    <h1 style="font-size:20px">Verkaufs-Dashboard</h1>
+    <p class="muted">Mit deinem Server-Schlüssel aus dem Entwicklermodus anmelden. Er bleibt nur in diesem Tab gespeichert.</p>
+    <form id="lf"><input type="password" id="lk" autocomplete="current-password" placeholder="Server-Schlüssel"><button class="btn acc" style="width:100%">Anmelden</button></form>
+    <p class="err" id="lerr"></p>
+  </div>
+
+  <div id="app" hidden>
+    <header>
+      <img src="icon-192.png" alt="">
+      <h1>Verkaufs-Dashboard<small id="stand">Lade …</small></h1>
+      <a class="btn" href="index.html">← Zur App</a>
+    </header>
+    <div class="bar">
+      <label class="muted">Monat <select id="mon"></select></label>
+      <label class="muted"><input type="checkbox" id="tst"> Testkäufe (TestFlight) einrechnen</label>
+      <label class="muted">Ohne Konten: <input id="ex" style="width:220px" placeholder="E-Mails, mit Komma"></label>
+      <button class="btn" id="rl">🔄 Aktualisieren</button>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid">
+      <div class="card"><h2>Wo stehen deine Nutzer gerade?</h2><p class="sub">Alle Konten, Stand jetzt</p><div class="chartbox"><canvas id="cPie"></canvas></div><div class="legend" id="pieLeg"></div></div>
+      <div class="card"><h2>Vom Download zum Kauf</h2><p class="sub" id="funSub">Ausgewählter Monat</p><div class="funnel" id="funnel"></div></div>
+    </div>
+    <div class="card"><h2>Monat für Monat</h2><p class="sub">Registrierungen, Testphasen und Käufe pro Monat (jeder Monat zählt neu von null)</p><div class="chartbox"><canvas id="cBar"></canvas></div></div>
+    <div class="grid">
+      <div class="card"><h2>Umsatz pro Monat</h2><p class="sub">Kundenpreise inkl. MwSt. – was Apple dir überweist, steht in App Store Connect › Zahlungen</p><div class="chartbox" style="height:230px"><canvas id="cRev"></canvas></div></div>
+      <div class="card"><h2>Welches Abo wird gewählt?</h2><p class="sub">Neukäufe, alle Monate</p><div class="chartbox" style="height:230px"><canvas id="cMix"></canvas></div></div>
+    </div>
+    <div class="card"><h2>💡 Was die Zahlen sagen</h2><p class="sub">Automatische Hinweise – Richtwerte, keine Garantie</p><ul class="ins" id="ins"></ul></div>
+    <div class="card"><h2>Tabelle</h2><p class="sub">Neueste Monate oben</p><div class="tscroll"><table id="tbl"></table></div></div>
+    <p class="muted">„Installationen“ = Geräte, die die iPhone-App zum ersten Mal geöffnet haben (gezählt ab 17.12.2026). Die genauen App-Store-Downloads stehen in App Store Connect › Analyse. Testkäufe aus TestFlight werden standardmäßig nicht mitgezählt.</p>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+(function(){
+const API=(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&(()=>{try{return localStorage.getItem('mc_api_test')}catch(e){return ''}})())||'https://muskel-coach-server.cimi80.workers.dev';
+const $=id=>document.getElementById(id);
+const key=()=>{ try{ return sessionStorage.getItem('mc_api_key')||''; }catch(e){ return ''; } };
+const C={pay:'#c6ff3d',trial:'#3dd6ff',lite:'#ffb53d',never:'#a78bfa',former:'#ff6b6b',unver:'#6b7684',gift:'#4ade80'};
+const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const mName=k=>{ const [y,m]=k.split('-'); return MN[+m-1]+' '+y; };
+const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+let DATA=null, charts={};
+try{ $('ex').value=localStorage.getItem('mc_dash_ex')||'appreview@cimi3.de'; $('tst').checked=localStorage.getItem('mc_dash_test')==='1'; }catch(e){}
+
+function showLogin(msg){ $('app').hidden=true; $('login').hidden=false; $('lerr').textContent=msg||''; }
+$('lf').onsubmit=e=>{ e.preventDefault(); const k=$('lk').value.trim(); if(!k) return; try{ sessionStorage.setItem('mc_api_key',k); }catch(x){} load(); };
+$('rl').onclick=()=>load();
+$('tst').onchange=()=>{ try{ localStorage.setItem('mc_dash_test',$('tst').checked?'1':'0'); }catch(e){} load(); };
+$('ex').onchange=()=>{ try{ localStorage.setItem('mc_dash_ex',$('ex').value); }catch(e){} load(); };
+$('mon').onchange=()=>render();
+
+async function load(){
+  const k=key(); if(!k){ showLogin(); return; }
+  $('stand').textContent='Lade …';
+  try{
+    const q='?ex='+encodeURIComponent($('ex').value)+($('tst').checked?'&test=1':'');
+    const r=await fetch(API.replace(/\/$/,'')+'/admin/accounts-report'+q,{cache:'no-store',headers:{Authorization:'Bearer '+k}});
+    if(r.status===401||r.status===403){ try{ sessionStorage.removeItem('mc_api_key'); }catch(e){} showLogin(r.status===403?'Der Server-Schlüssel ist zu schwach (mind. 16 Zeichen).':'Schlüssel falsch.'); return; }
+    if(r.status===429){ showLogin('Zu viele Fehlversuche – bitte in einer Stunde erneut versuchen.'); return; }
+    const j=await r.json(); if(!j.ok) throw new Error(j.error||'Fehler');
+    DATA=j; $('login').hidden=true; $('app').hidden=false; fillMonths(); render();
+  }catch(e){ $('stand').textContent='Keine Verbindung zum Server ('+String(e.message||e).slice(0,60)+')'; }
+}
+function curKey(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7); }
+function fillMonths(){
+  const s=$('mon'), sel=s.value||curKey(); const ks=new Set(DATA.months.map(m=>m.month)); ks.add(curKey());
+  s.innerHTML=[...ks].sort().reverse().map(k=>`<option value="${k}">${mName(k)}</option>`).join('')+'<option value="all">Gesamt (alle Monate)</option>';
+  s.value=[...s.options].some(o=>o.value===sel)?sel:curKey();
+}
+const zero={reg:0,reg_ios:0,verified:0,trials:0,new_month:0,new_year:0,new_once:0,renewals:0,converted:0,refunds:0,cancels:0,revenue:0,refunded:0,installs_ios:0,new_devices:0};
+function pick(k){ if(k==='all') return DATA.months.reduce((a,m)=>{ for(const x in zero) a[x]+=m[x]||0; return a; },{...zero});
+  return Object.assign({...zero},DATA.months.find(m=>m.month===k)||{}); }
+function prevKey(k){ if(k==='all') return null; const [y,m]=k.split('-').map(Number); const d=new Date(Date.UTC(y,m-2,1)); return d.toISOString().slice(0,7); }
+
+function render(){
+  const k=$('mon').value, M=pick(k), P=k==='all'?null:pick(prevKey(k)), S=DATA.snap;
+  const buys=M.new_month+M.new_year+M.new_once, pbuys=P?P.new_month+P.new_year+P.new_once:null;
+  const mrr=Math.round(S.paying_month*499+S.paying_year*1999/12);
+  const diff=(a,b)=>b==null?'':(a>=b?'▲ ':'▼ ')+'Vormonat '+b;
+  $('stand').textContent='Stand '+new Date(DATA.at).toLocaleString('de-DE')+(DATA.test?' · inkl. Testkäufe':'')+(DATA.excluded?' · '+DATA.excluded+' Konto ausgeblendet':'');
+  const K=[
+    ['hi',S.paying,'Zahlende Kunden jetzt',`${S.paying_month} Monat · ${S.paying_year} Jahr · ${S.paying_once} Einmal`],
+    ['',eur(M.revenue),'Umsatz '+(k==='all'?'gesamt':mName(k)),P?diff(M.revenue,P.revenue).replace(/(\d+)$/,m=>eur(+m)):''],
+    ['',buys,'Neue Käufe',P?diff(buys,pbuys):''],
+    ['',M.renewals,'Abo-Verlängerungen',''],
+    ['',M.reg,'Registrierungen',`davon iPhone ${M.reg_ios}`+(P?' · '+diff(M.reg,P.reg):'')],
+    ['',M.installs_ios,'iPhone-Installationen','erste Öffnung der App'],
+    ['',S.trial,'In Testphase jetzt',''],
+    ['',pct(M.converted,M.trials),'Kaufquote nach Gratis-Woche',`${M.converted} von ${M.trials} Teststarts`],
+    ['',eur(mrr),'Wiederkehrender Umsatz / Monat','aus laufenden Abos (geschätzt)'],
+    ['',S.renew_off,'Gekündigt, läuft noch aus',M.cancels?`${M.cancels} Kündigungen im Monat`:''],
+  ];
+  $('kpis').innerHTML=K.map(([c,v,l,e])=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span>${e?`<em>${e}</em>`:''}</div>`).join('');
+  // Kuchen
+  const pie=[['Zahlende Kunden',S.paying,C.pay],['In Testphase',S.trial,C.trial],['Test vorbei – nicht gekauft (Lite)',S.lite_after_trial,C.lite],['Registriert – Test nie gestartet',S.never_trial,C.never],['Früher gekauft – abgelaufen',S.former,C.former],['E-Mail nicht bestätigt',S.unverified,C.unver],['Geschenkt / Aktion / manuell',S.gifted,C.gift]];
+  draw('cPie',{type:'doughnut',data:{labels:pie.map(x=>x[0]),datasets:[{data:pie.map(x=>x[1]),backgroundColor:pie.map(x=>x[2]),borderColor:'#161b21',borderWidth:2}]},options:{plugins:{legend:{display:false}},cutout:'55%'}});
+  const tot=pie.reduce((a,x)=>a+x[1],0)||1;
+  $('pieLeg').innerHTML=pie.map(x=>`<span><i style="background:${x[2]}"></i>${x[0]}: <b>${x[1]}</b> (${Math.round(x[1]/tot*100)} %)</span>`).join('');
+  // Trichter
+  const fun=[['📲 iPhone-Installationen',M.installs_ios],['👤 Registrierungen',M.reg],['✉️ E-Mail bestätigt',M.verified],['🎁 Gratis-Woche gestartet',M.trials],['⭐ Gekauft',buys]];
+  const mx=Math.max(1,...fun.map(f=>f[1]));
+  $('funSub').textContent=(k==='all'?'Alle Monate':mName(k))+' · Balken = Anzahl, % = Anteil vom Schritt davor';
+  $('funnel').innerHTML=fun.map((f,i)=>`<div><small>${f[0]}${i?` · ${pct(f[1],fun[i-1][1])}`:''}</small><div class="fb" style="width:${Math.max(8,f[1]/mx*100)}%">${f[1]}</div></div>`).join('');
+  // Monate
+  const ms=DATA.months.slice(-12), lab=ms.map(m=>mName(m.month).replace(/ (\d{2})(\d{2})$/,' $2'));
+  draw('cBar',{type:'bar',data:{labels:lab,datasets:[
+    {label:'Registrierungen',data:ms.map(m=>m.reg),backgroundColor:C.never},
+    {label:'Gratis-Woche gestartet',data:ms.map(m=>m.trials),backgroundColor:C.trial},
+    {label:'Neukäufe',data:ms.map(m=>m.new_month+m.new_year+m.new_once),backgroundColor:C.pay},
+    {label:'Verlängerungen',data:ms.map(m=>m.renewals),backgroundColor:C.gift}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:'#eef2f6'}}},scales:{x:{ticks:{color:'#8c96a3'},grid:{color:'#262d36'}},y:{beginAtZero:true,ticks:{color:'#8c96a3',precision:0},grid:{color:'#262d36'}}}}});
+  draw('cRev',{type:'line',data:{labels:lab,datasets:[{label:'Umsatz €',data:ms.map(m=>m.revenue/100),borderColor:C.pay,backgroundColor:'rgba(198,255,61,.15)',fill:true,tension:.3}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8c96a3'},grid:{color:'#262d36'}},y:{beginAtZero:true,ticks:{color:'#8c96a3',callback:v=>v+' €'},grid:{color:'#262d36'}}}}});
+  const A=pick('all');
+  draw('cMix',{type:'doughnut',data:{labels:['Monats-Abo','Jahres-Abo','12 Monate einmalig (alt)'],datasets:[{data:[A.new_month,A.new_year,A.new_once],backgroundColor:[C.trial,C.pay,C.lite],borderColor:'#161b21',borderWidth:2}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#eef2f6'}}},cutout:'55%'}});
+  // Tabelle
+  const rows=[...DATA.months].reverse();
+  $('tbl').innerHTML=`<tr><th>Monat</th><th>Installationen</th><th>Registrierungen</th><th>bestätigt</th><th>Gratis-Woche</th><th>Neu Monat</th><th>Neu Jahr</th><th>Einmal</th><th>Verlängert</th><th>Kaufquote</th><th>Kündigungen</th><th>Erstattet</th><th>Umsatz</th></tr>`+
+    rows.map(m=>`<tr><td>${mName(m.month)}</td><td>${m.installs_ios}</td><td>${m.reg} <span class="muted">(📱${m.reg_ios})</span></td><td>${m.verified}</td><td>${m.trials}</td><td>${m.new_month}</td><td>${m.new_year}</td><td>${m.new_once}</td><td>${m.renewals}</td><td>${pct(m.converted,m.trials)}</td><td>${m.cancels}</td><td>${m.refunds}</td><td>${eur(m.revenue)}</td></tr>`).join('')||'<tr><td colspan="13">Noch keine Daten</td></tr>';
+  insights(A,S);
+}
+function insights(A,S){
+  const L=[], buys=A.new_month+A.new_year+A.new_once;
+  if(A.trials<30) L.push(['🌱','Noch wenig Daten',`Bisher ${A.trials} Gratis-Wochen und ${buys} Käufe. Quoten werden erst ab etwa 30–50 Testphasen verlässlich – bis dahin auf Trends achten, nicht auf einzelne Prozente.`]);
+  if(A.installs_ios>=20&&A.reg/A.installs_ios<0.5) L.push(['🚪','Viele öffnen die App, aber registrieren sich nicht',`Nur ${pct(A.reg,A.installs_ios)} der Installationen führen zu einem Konto. Die Registrierung ist vermutlich die größte Hürde – Idee: vorher kurz zeigen, was man bekommt (Übungsvideos, Plan), oder den Nutzen auf dem Registrier-Bildschirm klarer machen.`]);
+  if(A.verified>=10&&A.trials/A.verified<0.5) L.push(['🎁','Viele starten die Gratis-Woche nicht',`Nur ${pct(A.trials,A.verified)} der bestätigten Konten starten den Test. Bei Abos muss man dafür bei Apple bestätigen – manche schreckt das ab. Idee: Auf der Kaufseite deutlicher sagen „heute 0 €, jederzeit kündbar, Erinnerung vor Ablauf“.`]);
+  if(A.trials>=20){ const q=A.converted/A.trials;
+    if(q<0.1) L.push(['🔍','Wenige kaufen nach der Gratis-Woche',`Kaufquote ${pct(A.converted,A.trials)}. Mögliche Gründe: Nutzen in den 7 Tagen nicht spürbar, Preis wirkt zu hoch, oder Nutzer vergessen die App. Ideen: Erinnerung am Tag 5, Trainingsplan am Tag 1 fertig erstellen lassen, Feedback-Frage an Abbrecher.`]);
+    else if(q>0.4) L.push(['🚀','Sehr hohe Kaufquote',`${pct(A.converted,A.trials)} kaufen nach dem Test. Das ist stark – der Preis könnte eher zu niedrig sein. Ein vorsichtiger Preistest (z. B. Monat 5,99 €) wäre eine Überlegung.`]);
+    else L.push(['✅','Kaufquote im grünen Bereich',`${pct(A.converted,A.trials)} kaufen nach der Gratis-Woche.`]); }
+  const subs=A.new_month+A.new_year;
+  if(subs>=10){ if(A.new_month/subs>0.7) L.push(['📅','Fast alle nehmen das Monats-Abo',`${pct(A.new_month,subs)} wählen Monat. Das Jahres-Abo spart 67 % – das kommt offenbar nicht an. Idee: Ersparnis größer zeigen („nur 1,67 € im Monat“) oder nach 2–3 Monaten ein Angebot zum Wechsel auf Jahr.`]);
+    else if(A.new_year/subs>0.6) L.push(['💰','Das Jahres-Abo zieht',`${pct(A.new_year,subs)} wählen das Jahr – gut für planbare Einnahmen.`]); }
+  if(buys>=10&&A.refunds/buys>0.05) L.push(['↩️','Auffällig viele Erstattungen',`${A.refunds} Erstattungen bei ${buys} Käufen. Prüfe Bewertungen und Feedback – oft sind es Erwartungen, die die App nicht erfüllt, oder versehentliche Käufe.`]);
+  if(S.paying>=5&&S.renew_off/S.paying>0.3) L.push(['⚠️','Viele haben schon gekündigt',`${S.renew_off} von ${S.paying} zahlenden Kunden haben die Verlängerung ausgeschaltet. Idee: In der App fragen, was fehlt, oder neue Inhalte ankündigen.`]);
+  if(S.lite_after_trial>=10) L.push(['🔓',`${S.lite_after_trial} Nutzer bleiben in der Lite-Version`,'Sie kennen die App, kaufen aber nicht. Das ist deine beste Zielgruppe für Angebote (z. B. Apple-Angebotscodes oder ein Rückgewinnungsangebot).']);
+  if(!L.length) L.push(['📊','Alles im Rahmen','Keine Auffälligkeiten – weiter beobachten.']);
+  $('ins').innerHTML=L.map(([i,t,s])=>`<li><i>${i}</i><div><b>${t}</b><small>${s}</small></div></li>`).join('');
+}
+function draw(id,cfg){ if(!window.Chart){ return; } Chart.defaults.color='#8c96a3'; if(charts[id]) charts[id].destroy(); charts[id]=new Chart($(id),cfg); }
+load();
+})();
+</script>
+</body>
+</html>

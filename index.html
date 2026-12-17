@@ -1306,7 +1306,7 @@ function track(){ if(!statOk()) return; const today=bDay();
   try{ if(!localStorage.getItem('mc_counted')){ cntHit('users').then(v=>{ if(v!==null){ localStorage.setItem('mc_counted','1'); cntHit('n-'+today); } }); }
     const sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
     if(sa&&!localStorage.getItem('mc_cnt_inst')){ cntHit('inst').then(v=>{ if(v!==null) localStorage.setItem('mc_cnt_inst','1'); }); }
-    if(IS_IOS_APP&&apiOn()&&!localStorage.getItem('mc_cnt_ios')){ apiHit('ios').then(v=>{ if(v!==null) localStorage.setItem('mc_cnt_ios','1'); }); }
+    if(IS_IOS_APP&&apiOn()&&!localStorage.getItem('mc_cnt_ios')){ apiHit('ios').then(v=>{ if(v!==null){ localStorage.setItem('mc_cnt_ios','1'); apiHit('iosn-'+today); } }); }
     if(!isDevDev()&&localStorage.getItem('mc_day')!==today){ localStorage.setItem('mc_day',today); cntHit('d-'+today).then(v=>{ if(v===null) localStorage.removeItem('mc_day'); }); if(sa&&apiOn()) apiHit('di-'+today); if(IS_IOS_APP&&apiOn()) apiHit('dios-'+today); }
     if(MC.unlocked&&MC.kind!=='master'&&!localStorage.getItem('mc_cnt_pro')){ cntHit('pro-users').then(v=>{ if(v!==null) localStorage.setItem('mc_cnt_pro','1'); }); }
   }catch(e){} }
@@ -5327,7 +5327,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17g';
+const APP_VERSION='2026-12-17h';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6635,7 +6635,7 @@ function custBadges(a){ const now=Date.now(); const b=[];
   else b.push('<span class="acbadge">keine Lizenz</span>');
   return b.join(''); }
 async function custAdmin(){ const box=$('custBox'); if(!box) return;
-  box.innerHTML=`<b>👥 Kunden &amp; Konten</b><div id="cmSum" class="cmsum"><div><b>…</b><small>Konten</small></div><div><b>…</b><small>bestätigt</small></div><div><b>…</b><small>mit Lizenz</small></div></div>
+  box.innerHTML=`<a class="savebtn" href="dashboard.html" style="display:block;text-align:center;text-decoration:none;margin:0 0 12px;background:var(--acc);color:#111">📊 Verkaufs-Dashboard öffnen</a><b>👥 Kunden &amp; Konten</b><div id="cmSum" class="cmsum"><div><b>…</b><small>Konten</small></div><div><b>…</b><small>bestätigt</small></div><div><b>…</b><small>mit Lizenz</small></div></div>
    <p class="muted" id="cmInfo" style="font-size:12px;margin:4px 0"></p>
    <div class="cmrow"><input id="cmQ" type="search" placeholder="E-Mail oder Konto-ID suchen" value="${esc(CUST.q)}" autocapitalize="off"><select id="cmF">${[['','Alle'],['verified','Bestätigt'],['unverified','Unbestätigt'],['licensed','Lizenz aktiv'],['expired','Lizenz abgelaufen'],['nolicense','Ohne Lizenz'],['apple','🍏 Apple-Käufer'],['trial','🎁 In Testphase'],['promo','Aktion 2027'],['paid','Bezahlt (Web, alt)'],['manual','Manuell'],['blocked','Gesperrt']].map(([k,l])=>`<option value="${k}"${CUST.f===k?' selected':''}>${l}</option>`).join('')}</select></div>
    <div class="cmrow"><button class="savebtn sec2" style="margin:0" id="cmCsv">⬇️ CSV-Export (aktuelle Auswahl)</button></div>
