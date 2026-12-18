@@ -906,6 +906,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   .cott small{font-size:11.5px;color:#9aa3ad;display:flex;align-items:center;gap:5px;white-space:nowrap}.cott small i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
   .comsgs{padding:16px 14px;gap:11px}
   .comsg{font-size:15.5px;line-height:1.5;padding:12px 15px;border-radius:20px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .comsg.a[data-i]{cursor:pointer} .comsg.a.rd{box-shadow:0 0 0 2px #22d3a5}
   .comsg.a{background:linear-gradient(160deg,#1a1f28,#141820);color:#eef2f6;border:1px solid rgba(255,255,255,.08);border-left:3px solid #22d3a5;border-bottom-left-radius:6px}
   .comsg.u{background:linear-gradient(135deg,#d4ff3a,#8be04e);color:#10160a;border:0;font-weight:600;border-bottom-right-radius:6px;box-shadow:0 6px 18px rgba(150,255,80,.2)}
   .coai{color:#7bd8bd}
@@ -3942,8 +3943,8 @@ async function vcRecNative(o,S){ vcRecKill(); try{ const ss=window.speechSynthes
     VREC.finish=null; VREC.nat=null; VREC.on=false; VC.on=false; o.onState(false); const t=heard.trim(); if(t) o.onFinal(t); else o.onError(why||'no-speech'); };
   try{ let p=await S.checkPermissions(); if(p.speechRecognition!=='granted') p=await S.requestPermissions(); if(p.speechRecognition!=='granted'){ o.onError('not-allowed'); return; } }catch(e){}
   VREC.nat=S; VREC.finish=()=>finish(); VREC.on=true; VC.on=true; o.onState(true);
-  try{ lst.push(await S.addListener('partialResults',d=>{ const m=((d&&d.matches&&d.matches[0])||'').trim(); if(!m) return; heard=m; o.onText(m); clearTimeout(silence); silence=T(()=>finish(),1600); })); }catch(e){}
-  T(()=>{ if(!heard) finish('start-timeout'); },9000); T(()=>finish(),20000);
+  try{ lst.push(await S.addListener('partialResults',d=>{ const m=((d&&d.matches&&d.matches[0])||'').trim(); if(!m) return; heard=m; o.onText(m); clearTimeout(silence); silence=T(()=>finish(),2500); })); }catch(e){}
+  T(()=>{ if(!heard) finish('start-timeout'); },7000); T(()=>finish(),25000);
   try{ const r=await S.start({language:LANG==='en'?'en-US':'de-DE',maxResults:1,partialResults:true,popup:false}); const m=r&&r.matches&&r.matches[0]; if(m&&!heard){ heard=m; } }catch(e){ if(!handled) finish(heard?null:'start-failed'); } }
 function vcRec(o){ const NS=vcNSR(); if(NS){ vcRecNative(o,NS); return; } const SR=vcSR(); if(!SR){ o.onError('unsupported'); return; }
   vcRecKill(); vcAudioKick(); const wait=0; /* iPhone: Mikrofon MUSS direkt im Tipp starten – jede Verzögerung (z. B. nach der Sprachausgabe) blockiert iOS still */
@@ -4012,7 +4013,9 @@ function vcSpeakable(t){ t=String(t||'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\
   if(LANG!=='en') t=t.replace(/\bz\. ?B\./g,'zum Beispiel').replace(/\bca\./g,'circa').replace(/\bu\. ?a\./g,'unter anderem').replace(/\bbzw\./g,'beziehungsweise').replace(/\bMin\./g,'Minuten').replace(/\bSek\./g,'Sekunden').replace(/\bWdh\./g,'Wiederholungen').replace(/(\d)\s?g\b/g,'$1 Gramm').replace(/\bkg\b/g,'Kilo').replace(/\bkcal\b/g,'Kilokalorien').replace(/\bTL\b/g,'Teelöffel').replace(/\bEL\b/g,'Esslöffel').replace(/\bml\b/g,'Milliliter');
   else t=t.replace(/\be\.g\./g,'for example').replace(/\bapprox\./g,'about').replace(/\bmin\b/g,'minutes').replace(/(\d)\s?g\b/g,'$1 grams').replace(/\bkg\b/g,'kilos').replace(/\bkcal\b/g,'calories').replace(/\btbsp\b/g,'tablespoons').replace(/\btsp\b/g,'teaspoons');
   return t.replace(/([:;,!?])\s*\./g,'$1').replace(/\.\s*\./g,'.').replace(/\s{2,}/g,' ').trim(); }
-function vcStopSpeak(){ VCV.seq++; try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} try{ if(vcSil&&!vcSil.paused) vcSil.pause(); }catch(e){} }
+/* iPhone-App: Apples native Sprachausgabe (Capacitor-Plugin, Kategorie „Wiedergabe“) – zuverlässiger als die Browser-Stimme im WebView */
+function vcNTTS(){ try{ const C=window.Capacitor; if(C&&C.isPluginAvailable&&C.isPluginAvailable('TextToSpeech')) return (C.Plugins&&C.Plugins.TextToSpeech)||C.registerPlugin('TextToSpeech'); }catch(e){} return null; }
+function vcStopSpeak(){ VCV.seq++; try{ const N=vcNTTS(); if(N) N.stop().catch(()=>{}); }catch(e){} try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} try{ if(vcSil&&!vcSil.paused) vcSil.pause(); }catch(e){} }
 function vcPcmToWav(b64,rate){ const bin=atob(b64), n=bin.length, buf=new ArrayBuffer(44+n), v=new DataView(buf); const w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
   w(0,'RIFF'); v.setUint32(4,36+n,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n,true);
   const u=new Uint8Array(buf,44); for(let i=0;i<n;i++) u[i]=bin.charCodeAt(i); return URL.createObjectURL(new Blob([buf],{type:'audio/wav'})); }
@@ -4022,7 +4025,7 @@ async function vcAIUrl(txt,voice){ const key=voice+'|'+LANG+'|'+txt; if(VCV.cach
     if(!r.ok) throw new Error(r.status); const d=await r.json(); if(!d||!d.pcm) throw new Error('leer'); const url=vcPcmToWav(d.pcm,d.rate||24000);
     if(VCV.cache.size>40){ const k=VCV.cache.keys().next().value; try{ URL.revokeObjectURL(VCV.cache.get(k)); }catch(e){} VCV.cache.delete(k); } VCV.cache.set(key,url); return url; }
   finally{ clearTimeout(to); } }
-function vcPlayUrl(url){ return new Promise(res=>{ try{ if(!vcSil){ vcSil=new Audio(); vcSil.setAttribute('playsinline',''); } const a=vcSil; a.onended=a.onerror=()=>res(); a.src=url; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>res('blocked')); }catch(e){ res('blocked'); } }); }
+function vcPlayUrl(url){ return new Promise(res=>{ try{ if(!vcSil){ vcSil=new Audio(); vcSil.setAttribute('playsinline',''); } const a=vcSil; a.onended=()=>res(); a.onerror=()=>res('error'); a.src=url; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>res('blocked')); }catch(e){ res('blocked'); } }); }
 const VC_FEM=/\b(anna|helena|petra|katja|amala|seraphina|marlene|vicki|sandra|lisa|sara|samantha|ava|allison|karen|moira|serena|zoe|nicky|susan|victoria|tessa|fiona|emma|jenny|aria|michelle|female|frau|weiblich)\b|google deutsch\b|google us english/i;
 const VC_MAL=/\b(markus|yannick|viktor|martin|conrad|florian|killian|jonas|hans|stefan|daniel|tom|evan|alex|aaron|fred|arthur|oliver|rishi|gordon|andrew|brian|guy|davis|male|mann|männlich)\b|google uk english male/i;
 function vcLocalVoice(lang){ const ss=window.speechSynthesis; if(!ss) return null; const pref=vcVoicePref(), all=ss.getVoices()||[];
@@ -4037,7 +4040,9 @@ function vcLocalVoice(lang){ const ss=window.speechSynthesis; if(!ss) return nul
     if(v.lang.toLowerCase().replace('_','-')===(L==='de'?'de-de':'en-us')) sc+=6; if(v.localService) sc+=2; if(sc>bs){ bs=sc; best=v; } }
   return best; }
 const VC_LMOOD={info:[1,1],start:[1.03,1.02],confirm:[1.08,1],pr:[1.05,1.06],rest:[0.92,0.98],finish:[1.02,1.03],error:[0.95,0.99],food:[0.98,1]};
-function vcLocalSpeak(txt,lang,mood){ try{ const ss=window.speechSynthesis; if(!ss) return; ss.cancel();
+function vcLocalSpeak(txt,lang,mood){ const N=vcNTTS(); if(N){ const P=vcPersona(), M=VC_LMOOD[mood]||VC_LMOOD.info; VC.ntts=true;
+    return N.speak({text:txt,lang:lang||(LANG==='en'?'en-US':'de-DE'),rate:Math.min(1.4,P.rate*M[0]*vcRate()),pitch:1,volume:1,category:'playback'}).catch(()=>{}).finally(()=>{ VC.ntts=false; }); }
+  try{ const ss=window.speechSynthesis; if(!ss) return; ss.cancel();
   setTimeout(()=>{ try{ ss.resume(); const P=vcPersona(), M=VC_LMOOD[mood]||VC_LMOOD.info; const u=new SpeechSynthesisUtterance(txt); u.lang=lang||(LANG==='en'?'en-US':'de-DE');
     u.rate=Math.min(1.5,P.rate*M[0]*vcRate()); const v=vcLocalVoice(u.lang); if(v){ u.voice=v; u.lang=v.lang; }
     // Tonhöhe nur leicht anpassen, wenn die Handy-Stimme nicht zum Charakter passt (sonst klingt sie künstlich)
@@ -4059,9 +4064,9 @@ async function vcTTS(txt,lang,moodHint){ if(muted()) return; VC.ttsAt=Date.now()
   if(VCS.on===null) await vcSrvOk();
   if(my!==VCV.seq) return;
   if(vcUseAI()&&!/^local:/.test(vcVoicePref())){ const t0=performance.now();
-    try{ const url=await vcAudioUrl(say,mood); if(my!==VCV.seq) return; VCS.last=Math.round(performance.now()-t0); const r=await vcPlayUrl(url); if(r!=='blocked') return; }
+    try{ const url=await vcAudioUrl(say,mood); if(my!==VCV.seq) return; VCS.last=Math.round(performance.now()-t0); const r=await vcPlayUrl(url); if(r!=='blocked'&&r!=='error') return; }
     catch(e){ VCS.fail=Date.now()+5*60e3; } if(my!==VCV.seq) return; }
-  vcLocalSpeak(say,lang,mood); }
+  return vcLocalSpeak(say,lang,mood); }
 try{ if(window.speechSynthesis){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices(); } }catch(e){}
 try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
 /* Stimmen-Menü im Personal Trainer */
@@ -4411,7 +4416,9 @@ function coClose(){ if(CO.vm){ CO.vm=false; try{ coVMState(); }catch(e){} } cons
 function coTtsBtn(){ const b=$('coTts'); if(b) b.textContent=vcTTSon()?'🔊':'🔇'; }
 function coPush(who,txt,silent,html){ CO.hist.push({who,txt,html:html||''}); if(CO.hist.length>60) CO.hist.splice(0,CO.hist.length-60); if(who==='a'&&!silent) coSpeak(txt); }
 function coSpeak(txt){ if(!vcTTSon()) return; vcTTS(txt); }
-function coRender(){ const m=$('coMsgs'); if(!m) return; m.innerHTML=CO.hist.map(x=>`<div class="comsg ${x.who}">${esc(x.txt)}</div>${x.html||''}`).join('')+(CO.typing?'<div class="comsg a typing"><i></i><i></i><i></i></div>':'');
+function coRender(){ const m=$('coMsgs'); if(!m) return; if(!m.dataset.rd){ m.dataset.rd=1; m.addEventListener('click',e=>{ const d=e.target.closest('.comsg.a[data-i]'); if(!d||e.target.closest('a,button')) return; const x=CO.hist[+d.dataset.i]; if(!x) return;
+    try{ vcRecKill(); }catch(er){} vcStopSpeak(); d.classList.add('rd'); setTimeout(()=>d.classList.remove('rd'),900); const was=localStorage.getItem('mc_vc_tts'); if(was==='0') try{ localStorage.setItem('mc_vc_tts','1'); coTtsBtn(); }catch(er){} vcTTS(x.txt); }); }
+  m.innerHTML=CO.hist.map((x,i)=>`<div class="comsg ${x.who}"${x.who==='a'?` data-i="${i}" title="${LX('Antippen zum Vorlesen','Tap to read aloud')}"`:''}>${esc(x.txt)}</div>${x.html||''}`).join('')+(CO.typing?'<div class="comsg a typing"><i></i><i></i><i></i></div>':'');
   const muC=CO.ctx&&CO.ctx.type==='mu'&&CO.kb&&CO.kb.muscles?(()=>{ const me=CO.kb.muscles.find(x=>x.id===CO.ctx.id); return me?CO.kb.muscles.filter(x=>x.grp===me.grp&&x.id!==me.id).slice(0,6).map(x=>{ const n=coMuName(x).replace(/\s*\(.*?\)/g,''); return LX(n+' trainieren','Train '+n.toLowerCase()); }):null; })():null;
   const tpC=CO.ctx&&CO.ctx.type==='topic'&&CO.kb?(()=>{ const tp=CO.kb.topics.find(x=>x.id===CO.ctx.id); if(!tp) return null; const a=(tp.x?[LX('Mehr dazu','More')]:[]).concat(tp.s?tp.s[coL()]:[]); return a.length?a:null; })():null;
   const fdC=CO.ctx&&CO.ctx.type==='food'?(CO.ctx.kind==='plan'?LX(['Anderer Plan','Vegetarisch','Vegan','Snacks für unterwegs','Nachtisch-Ideen'],['Another plan','Vegetarian','Vegan','Snacks on the go','Dessert ideas']):LX(['Mehr Ideen','Mein Ernährungsplan','Frühstück','Mittagessen','Abendessen','Snacks','Nachtisch','Beilagen'],['More ideas','My meal plan','Breakfast','Lunch','Dinner','Snacks','Dessert','Sides'])):null;
@@ -4444,7 +4451,7 @@ async function coSend(q){ q=String(q||'').trim(); if(!q||CO.typing) return;
   else { coPush('a',ans,false,h); coRender(); } }
 /* ===== Voice-Gespräch mit der KI: 🎧 an → sprechen → KI antwortet mit Stimme → hört automatisch wieder zu ===== */
 async function coSayWait(txt){ try{ await vcTTS(txt); }catch(e){}
-  for(let i=0;i<160;i++){ let busy=false; try{ busy=!!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)); }catch(e){} if(!busy) break; await new Promise(r=>setTimeout(r,250)); if(!CO.vm) break; } }
+  for(let i=0;i<160;i++){ let busy=!!VC.ntts; try{ busy=busy||!!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)); }catch(e){} if(!busy) break; await new Promise(r=>setTimeout(r,250)); if(!CO.vm) break; } }
 function coVMState(st){ CO.vmSt=st; const b=$('coVM'); if(!b) return; b.classList.toggle('on',!!CO.vm);
   b.innerHTML=!CO.vm?'🎧 '+LX('Voice-Gespräch mit KI starten','Start voice chat with AI')
     :(st==='think'?'🤔 '+LX('Denke nach …','Thinking …'):st==='speak'?'🔊 '+LX('Spreche … (tippen = beenden)','Speaking … (tap = end)'):'🔴 '+LX('Ich höre zu – sprich einfach (tippen = beenden)','Listening – just talk (tap = end)')); }
@@ -5685,7 +5692,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18o';
+const APP_VERSION='2026-12-18p';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
