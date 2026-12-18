@@ -3943,7 +3943,7 @@ async function vcRecNative(o,S){ vcRecKill(); try{ const ss=window.speechSynthes
     VREC.finish=null; VREC.nat=null; VREC.on=false; VC.on=false; o.onState(false); const t=heard.trim(); if(t) o.onFinal(t); else o.onError(why||'no-speech'); };
   try{ let p=await S.checkPermissions(); if(p.speechRecognition!=='granted') p=await S.requestPermissions(); if(p.speechRecognition!=='granted'){ o.onError('not-allowed'); return; } }catch(e){}
   VREC.nat=S; VREC.finish=()=>finish(); VREC.on=true; VC.on=true; o.onState(true);
-  try{ lst.push(await S.addListener('partialResults',d=>{ const m=((d&&d.matches&&d.matches[0])||'').trim(); if(!m) return; heard=m; o.onText(m); clearTimeout(silence); silence=T(()=>finish(),2500); })); }catch(e){}
+  try{ lst.push(await S.addListener('partialResults',d=>{ const m=((d&&d.matches&&d.matches[0])||'').trim(); if(!m) return; if(!heard) T(()=>finish(),11000); /* nach Sprechbeginn höchstens 11 s zuhören – sonst hält ein Fernseher im Hintergrund das Mikro offen */ heard=m; o.onText(m); clearTimeout(silence); silence=T(()=>finish(),2500); })); }catch(e){}
   T(()=>{ if(!heard) finish('start-timeout'); },7000); T(()=>finish(),25000);
   try{ const r=await S.start({language:LANG==='en'?'en-US':'de-DE',maxResults:1,partialResults:true,popup:false}); const m=r&&r.matches&&r.matches[0]; if(m&&!heard){ heard=m; } }catch(e){ if(!handled) finish(heard?null:'start-failed'); } }
 function vcRec(o){ const NS=vcNSR(); if(NS){ vcRecNative(o,NS); return; } const SR=vcSR(); if(!SR){ o.onError('unsupported'); return; }
@@ -5697,7 +5697,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18r';
+const APP_VERSION='2026-12-18s';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
