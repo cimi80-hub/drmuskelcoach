@@ -152,7 +152,7 @@ function render(){
     if(PERM==='granted') h+=`<div class="card nbox"><div style="font-size:26px">🔔</div><div class="t"><b>${L('Erinnerungen sind an','Reminders are on')}</b><span>${L('Dein iPhone erinnert dich zu jeder Uhrzeit – mit Apple Watch auch am Handgelenk.','Your iPhone reminds you at each time – with an Apple Watch on your wrist too.')}</span></div></div>`;
     else if(SUP.length) h+=`<div class="card nbox"><div style="font-size:26px">🔕</div><div class="t"><b>${L('Erinnerungen sind aus','Reminders are off')}</b><span>${PERM==='denied'?L('Mitteilungen sind blockiert. Erlaube sie in den iPhone-Einstellungen unter Mitteilungen › Dr. Muskel Coach.','Notifications are blocked. Allow them in iPhone Settings › Notifications › Dr. Muskel Coach.'):L('Erlaube Mitteilungen, damit dein iPhone dich erinnert.','Allow notifications so your iPhone can remind you.')}</span></div>${PERM==='denied'?'':`<button class="btn2 acc" id="permBtn">${L('Erlauben','Allow')}</button>`}</div>`;
   } else {
-    h+=`<div class="card nbox"><div style="font-size:26px">📲</div><div class="t"><b>${L('Erinnerungen in der iPhone-App','Reminders in the iPhone app')}</b><span>${L('Hier im Browser kannst du abhaken. Mitteilungen zur Uhrzeit gibt es in der App „Dr. Muskel Coach“ aus dem App Store.','In the browser you can tick off doses. Timed notifications are available in the “Dr. Muskel Coach” app from the App Store.')}</span></div></div><p class="note" style="margin:-6px 4px 12px">${esc(techTxt())}</p>`;
+    h+=`<div class="card nbox"><div style="font-size:26px">📲</div><div class="t"><b>${L('Erinnerungen in der iPhone-App','Reminders in the iPhone app')}</b><span>${L('Hier im Browser kannst du abhaken. Mitteilungen zur Uhrzeit gibt es in der App „Dr. Muskel Coach“ aus dem App Store.','In the browser you can tick off doses. Timed notifications are available in the “Dr. Muskel Coach” app from the App Store.')}</span></div></div>`;
   }
   /* Heute */
   h+=`<h2>${L('Heute','Today')}${doses.length?` · ${[...done].filter(k=>doses.some(d=>d.key===k)).length}/${doses.length}`:''}</h2>`;
@@ -171,13 +171,11 @@ function render(){
       h+=`<div><div class="d">${WD[wdOf(d)]}</div><div class="bar"><i style="height:${p||0}%"></i></div><div class="p">${p==null?'–':p+'%'}</div></div>`; }
     h+=`</div><p class="note" style="margin:10px 0 0">${tot?L(`${tk} von ${tot} Einnahmen abgehakt (${Math.round(tk/tot*100)} %).`,`${tk} of ${tot} doses ticked off (${Math.round(tk/tot*100)}%).`):''}</p></div>`;
   }
-  h+=`<div class="card"><div class="nbox"><div style="font-size:26px">🧪</div><div class="t"><b>${L('Erinnerung testen','Test reminder')}</b><span>${L('Schickt in 10 Sekunden eine Probe-Mitteilung. Danach das iPhone sperren.','Sends a test notification in 10 seconds. Lock your iPhone afterwards.')}</span></div><button class="btn2" id="testBtn">${L('Testen','Test')}</button></div><p class="note" id="diag" style="margin:10px 0 0"></p></div>`;
   h+=`<p class="note">${L('Die App gibt keine Dosierung vor – die Menge trägst du selbst ein. Bei Fragen zur Einnahme, bei Vorerkrankungen oder Medikamenten sprich bitte mit deinem Arzt oder Apotheker. Deine Einträge bleiben nur auf diesem Gerät.','The app does not recommend doses – you enter the amount yourself. If you have questions about intake, health conditions or medication, please talk to your doctor or pharmacist. Your entries stay on this device only.')}</p>`;
   $('main').innerHTML=h;
   $('main').querySelectorAll('.dose').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; const a=new Set(LOG[today]||[]); if(a.has(k)) a.delete(k); else { a.add(k); if(navigator.vibrate) try{navigator.vibrate(15)}catch(e){} } LOG[today]=[...a]; saveLog(); render(); });
   $('main').querySelectorAll('.sup').forEach(b=>b.onclick=()=>edit(+b.dataset.i));
   $('addBtn').onclick=()=>edit(-1);
-  $('testBtn').onclick=testNotif; diag();
   if($('permBtn')) $('permBtn').onclick=async()=>{ const r=await resched(true); render(); if(r==='denied') toast(L('Mitteilungen wurden nicht erlaubt','Notifications were not allowed')); };
 }
 
