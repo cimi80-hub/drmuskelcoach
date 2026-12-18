@@ -1994,9 +1994,13 @@ const TTS_API='https://muskel-coach-server.cimi80.workers.dev/tts';
 let ttsEl=null, ttsSeq=0, ttsSrvFail=0;
 function ttsKick(){ try{ if(!ttsEl){ ttsEl=new Audio(); ttsEl.setAttribute('playsinline',''); }
     if(!ttsEl._ok){ ttsEl.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; const pr=ttsEl.play(); if(pr&&pr.then) pr.then(()=>{ ttsEl._ok=1; }).catch(()=>{}); } }catch(e){}
-  try{ const ss=window.speechSynthesis; if(ss&&!ttsKick.ss){ ttsKick.ss=1; const u=new SpeechSynthesisUtterance(' '); u.volume=0; ss.speak(u); } }catch(e){} }
+}
 document.addEventListener('touchend',ttsKick,{passive:true}); document.addEventListener('click',ttsKick);
-function ttsStop(){ ttsSeq++; try{ ttsEl&&ttsEl.pause(); }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} try{ const N=nPlug('TextToSpeech'); if(N) N.stop().catch(()=>{}); }catch(e){} }
+function fStopBtn(on){ let b=document.getElementById('fStopBtn'); if(!b){ if(!on) return; b=document.createElement('button'); b.id='fStopBtn'; b.type='button';
+    b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:9999;padding:12px 22px;border-radius:999px;border:0;background:#ff453a;color:#fff;font:800 16px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none';
+    b.onclick=e=>{ e.stopPropagation(); ttsStop(); }; document.body.appendChild(b); }
+  b.textContent=F.lang==='en'?'⏹ Stop reading':'⏹ Vorlesen stoppen'; b.style.display=on?'block':'none'; }
+function ttsStop(){ ttsSeq++; try{ fStopBtn(false); }catch(e){} try{ ttsEl&&ttsEl.pause(); }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} try{ const N=nPlug('TextToSpeech'); if(N) N.stop().catch(()=>{}); }catch(e){} }
 function speakLocal(txt){ const N=nPlug('TextToSpeech'); if(N){ N.speak({text:txt.replace(/kcal/g,F.lang==='en'?'calories':'Kalorien').replace(/ g /g,F.lang==='en'?' grams ':' Gramm '),lang:F.lang==='en'?'en-US':'de-DE',rate:1,pitch:1,volume:1,category:'playback'}).catch(()=>{}); return; }
   if(!window.speechSynthesis) return; try{ speechSynthesis.cancel(); setTimeout(()=>{ try{ speechSynthesis.resume(); const u=new SpeechSynthesisUtterance(txt.replace(/kcal/g,'Kalorien').replace(/ g /g,' Gramm ')); const v=bestVoice(); if(v){ u.voice=v; u.lang=v.lang; } else u.lang=F.lang==='en'?'en-GB':'de-DE'; u.rate=1.02; speechSynthesis.speak(u); }catch(e){} },120); }catch(e){} }
 async function speak(txt){ if(!tts||!txt) return; const my=++ttsSeq; const say=String(txt).replace(/[*_#•✓✔︎✅⚠️ⓘ]/g,' ').replace(/\s+/g,' ').trim().slice(0,600); if(!say) return;
@@ -2005,10 +2009,10 @@ async function speak(txt){ if(!tts||!txt) return; const my=++ttsSeq; const say=S
     try{ let voice='mia'; try{ const v=localStorage.getItem('mc_vc_persona'); if(['mia','luna','leon','alex'].includes(v)) voice=v; }catch(e){}
       const r=await fetch(TTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:say,voice,lang:F.lang==='en'?'en':'de',mood:'info',rate:1}),signal:ac.signal});
       if(!r.ok) throw new Error('tts '+r.status); const blob=await r.blob(); if(!blob.size) throw new Error('leer'); if(my!==ttsSeq) return;
-      if(!ttsEl){ ttsEl=new Audio(); ttsEl.setAttribute('playsinline',''); } const url=URL.createObjectURL(blob); try{ if(ttsEl._url) URL.revokeObjectURL(ttsEl._url); }catch(e){} ttsEl._url=url; ttsEl.src=url;
-      await ttsEl.play(); ttsEl.onerror=()=>{ if(my===ttsSeq) speakLocal(say); }; return; }
+      if(!ttsEl){ ttsEl=new Audio(); ttsEl.setAttribute('playsinline',''); } if(!ttsEl._sb){ ttsEl._sb=1; ttsEl.addEventListener('playing',()=>{ if(ttsEl.duration>0.3) fStopBtn(true); }); ['pause','ended','emptied'].forEach(ev=>ttsEl.addEventListener(ev,()=>fStopBtn(false))); } const url=URL.createObjectURL(blob); try{ if(ttsEl._url) URL.revokeObjectURL(ttsEl._url); }catch(e){} ttsEl._url=url; ttsEl.src=url;
+      await ttsEl.play(); return; }
     catch(e){ if(!(e&&e.name==='NotAllowedError')) ttsSrvFail=Date.now()+5*60e3; } finally{ clearTimeout(to); } }
-  if(my===ttsSeq) speakLocal(say); }
+  /* keine Apple-Stimme als Ersatz – lieber still */ }
 
 // ---------- VERLAUF ----------
 let range=7;
