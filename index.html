@@ -157,6 +157,18 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 .item.litelk{opacity:.42;filter:grayscale(1)}
 .item.litelk .nm::after{content:' 🔒'}
 #days button.lk,.preset.lk{opacity:.5}
+.aic{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.02);font-size:14px}
+.aih{display:flex;align-items:center;gap:8px;margin-bottom:10px}.aih b{font-size:15px}.aisum{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(198,244,50,.12);color:#c6f432;white-space:nowrap}
+.aitabs{display:flex;gap:4px;padding:3px;background:rgba(255,255,255,.05);border-radius:10px;margin-bottom:10px}.aitabs button{flex:1;border:0;background:none;color:var(--mut,#9aa3a0);font:600 13px Inter,system-ui,sans-serif;padding:7px 6px;border-radius:8px;cursor:pointer}.aitabs button.on{background:#c6f432;color:#0b0f0a}
+.aist{font-size:12.5px;color:var(--mut,#9aa3a0);line-height:1.5;margin:0 0 8px}
+.aiseg{display:flex;gap:6px;margin-bottom:8px}.aiseg button{flex:1;border:1px solid var(--line);background:none;color:inherit;font:600 12.5px Inter,system-ui,sans-serif;padding:7px;border-radius:9px;cursor:pointer}.aiseg button.on{border-color:#c6f432;color:#c6f432;background:rgba(198,244,50,.08)}
+.airow{display:flex;gap:6px;margin:6px 0}
+.aiin{flex:1;min-width:0;width:100%;box-sizing:border-box;font:14px Inter,system-ui,sans-serif;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:inherit;letter-spacing:0;text-align:left}
+.aib{border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font:600 13px Inter,system-ui,sans-serif;padding:8px 12px;border-radius:9px;cursor:pointer;white-space:nowrap}.aib.pri{flex:1;background:#c6f432;color:#0b0f0a;border-color:#c6f432}.aib:disabled{opacity:.6}
+.aires{font-size:12.5px;white-space:pre-wrap;line-height:1.45;min-height:0;margin:4px 0}
+.aihint{font-size:11.5px;color:var(--mut,#9aa3a0);margin:8px 0 0;line-height:1.4}
+.aiprov{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:0 0 8px}.aiprov button{border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:600 12px Inter,system-ui,sans-serif;padding:7px 4px;border-radius:9px;cursor:pointer;text-align:center;line-height:1.2}.aiprov button small{display:block;font-weight:500;font-size:10px;color:var(--mut,#9aa3a0)}.aiprov button.on{border-color:#c6f432;background:rgba(198,244,50,.1)}
+.aifl{margin:6px 0}.aifl label{display:block;font-size:11px;color:var(--mut,#9aa3a0);margin:0 0 3px 2px}
 </style>
 <style>
   :root{
@@ -5701,7 +5713,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18w';
+const APP_VERSION='2026-12-18x';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6978,11 +6990,11 @@ async function nutritionCameraAdmin(scan) {
 async function aiKeyAdmin(){
  const st=$('aiKeyStatus'),inp=$('aiKeyIn'),res=$('aiKeyRes'); if(!st||!inp) return;
  let slot=1;
- const pick=n=>{ slot=n; $('aiSlot1').className='savebtn'+(n===1?'':' sec2'); $('aiSlot2').className='savebtn'+(n===2?'':' sec2'); inp.placeholder='Schlüssel '+n+(n===1?' (Haupt)':' (Reserve)')+' – AQ.… oder AIza…'; res.textContent=''; };
+ const pick=n=>{ slot=n; $('aiSlot1').classList.toggle('on',n===1); $('aiSlot2').classList.toggle('on',n===2); inp.placeholder='Schlüssel '+n+(n===1?' (Haupt)':' (Reserve)')+' – AQ.… oder AIza…'; res.textContent=''; };
  $('aiSlot1').onclick=()=>pick(1); $('aiSlot2').onclick=()=>pick(2);
  const call=async(opt)=>{ const r=await fetch(API_URL+'/admin/ai-key',Object.assign({cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey()}},opt||{})); const j=await r.json().catch(()=>({})); if(r.status===401) throw Error('Server-Schlüssel fehlt oder falsch'); if(r.status===404) throw Error('Server noch nicht aktualisiert'); return j; };
  const show=async()=>{ try{ const j=await call(); const sl=j.slots||[{slot:1,set:j.set,hint:j.hint,today:j.today}];
-   st.innerHTML=sl.map(x=>'<div>'+(x.set?'✅':'⭕')+' <b>Schlüssel '+x.slot+'</b>'+(x.slot===1?' (Haupt)':' (Reserve)')+': '+(x.set?esc(x.hint)+' · heute '+x.today+' / '+j.cap:'nicht eingetragen')+'</div>').join('')+(j.set?'':'<div>Coach antwortet nur offline</div>'); }catch(e){ st.textContent=e.message; } };
+   st.innerHTML=sl.map(x=>'<div>'+(x.set?'✅':'⭕')+' Schlüssel '+x.slot+': '+(x.set?esc(x.hint)+' · heute '+x.today+'/'+j.cap:'leer')+'</div>').join('')+(j.set?'':'<div>Coach antwortet nur offline</div>'); window.__aiG=j.set; aiSumUpd(); }catch(e){ st.textContent=e.message; } };
  $('aiKeyPaste').onclick=async()=>{ try{ inp.value=(await navigator.clipboard.readText()).trim(); }catch(e){ inp.focus(); toast2('Lange ins Feld tippen → „Einsetzen“'); } };
  $('aiKeySave').onclick=async()=>{ const k=inp.value.replace(/[^A-Za-z0-9_.\-]/g,''); if(!k){ res.textContent='Bitte zuerst den Schlüssel einfügen.'; return; }
    const b=$('aiKeySave'); b.disabled=true; res.textContent='⏳ Teste Schlüssel '+slot+' bei Google …';
@@ -6993,22 +7005,45 @@ async function aiKeyAdmin(){
  $('aiKeyDel').onclick=async()=>{ if(!confirm('Schlüssel '+slot+' entfernen?')) return; try{ await call({method:'POST',body:JSON.stringify({action:'delete',slot})}); res.textContent='Schlüssel '+slot+' entfernt.'; }catch(e){ res.textContent='❌ '+e.message; } show(); };
  pick(1); show();
 }
-/* ===== Zusätzliche Coach-KI (OpenAI-kompatibel) – Entwicklermodus ===== */
+/* ===== Coach-KI: Reiter + weitere Anbieter (OpenAI-kompatibel) ===== */
+const AI_PROV=[
+ ['OpenRouter','viele Gratis-Modelle','https://openrouter.ai/api/v1','meta-llama/llama-3.3-70b-instruct:free'],
+ ['Groq','sehr schnell','https://api.groq.com/openai/v1','llama-3.3-70b-versatile'],
+ ['Cerebras','sehr schnell','https://api.cerebras.ai/v1','llama-3.3-70b'],
+ ['Mistral','aus Europa','https://api.mistral.ai/v1','mistral-small-latest'],
+ ['OpenAI','ChatGPT','https://api.openai.com/v1','gpt-4o-mini'],
+ ['DeepSeek','günstig','https://api.deepseek.com/v1','deepseek-chat'],
+ ['xAI','Grok','https://api.x.ai/v1','grok-3-mini'],
+ ['Together','Gratis-Modell','https://api.together.xyz/v1','meta-llama/Llama-3.3-70B-Instruct-Turbo-Free'],
+ ['GitHub Models','mit GitHub-Konto','https://models.github.ai/inference','openai/gpt-4o-mini'],
+ ['Hugging Face','Router','https://router.huggingface.co/v1','meta-llama/Llama-3.3-70B-Instruct'],
+ ['NVIDIA','NIM','https://integrate.api.nvidia.com/v1','meta/llama-3.3-70b-instruct'],
+ ['SambaNova','schnell','https://api.sambanova.ai/v1','Meta-Llama-3.3-70B-Instruct'],
+ ['Fireworks','schnell','https://api.fireworks.ai/inference/v1','accounts/fireworks/models/llama-v3p3-70b-instruct'],
+ ['Perplexity','mit Websuche','https://api.perplexity.ai','sonar'],
+ ['Anderer','eigene Adresse','','']];
+function aiSumUpd(){ const e=$('aiSum'); if(!e) return; const a=window.__aiAlt; e.textContent=a&&a.on?'aktiv: '+(AI_PROV.find(p=>p[2]===a.base)||['Zusatz-KI'])[0]+' + Gemini':window.__aiG?'aktiv: Gemini':'nur offline'; }
 async function altAdmin(){
  const st=$('altStatus'), res=$('altRes'); if(!st) return; let cur=null;
+ document.querySelectorAll('.aitabs button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.aitabs button').forEach(x=>x.classList.toggle('on',x===b)); $('aiTabG').hidden=b.dataset.at!=='g'; $('aiTabO').hidden=b.dataset.at!=='o'; });
+ const pv=$('altProv'); pv.innerHTML=AI_PROV.map((p,i)=>`<button type="button" data-i="${i}">${esc(p[0])}<small>${esc(p[1])}</small></button>`).join('');
+ const mark=()=>{ const b=$('altBase').value.trim(); pv.querySelectorAll('button').forEach(x=>{ const p=AI_PROV[+x.dataset.i]; x.classList.toggle('on',!!b&&p[2]===b); }); };
+ pv.querySelectorAll('button').forEach(x=>x.onclick=()=>{ const p=AI_PROV[+x.dataset.i]; $('altBase').value=p[2]; $('altModel').value=p[3]; mark(); if(!p[2]) $('altBase').focus(); else $('altKey').focus(); });
+ $('altBase').oninput=mark;
  const call=async(opt)=>{ const r=await fetch(API_URL+'/admin/ai-alt',Object.assign({cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey()}},opt||{})); const j=await r.json().catch(()=>({})); if(r.status===401) throw Error('Server-Schlüssel fehlt oder falsch'); if(r.status===404) throw Error('Server noch nicht aktualisiert'); return j; };
- const show=async()=>{ try{ cur=await call(); st.innerHTML=cur.set?(cur.on?'✅ <b>Aktiv</b>':'⏸️ <b>Ausgeschaltet</b>')+' · '+esc(cur.model)+'<br><small>'+esc(cur.base)+' · Schlüssel '+esc(cur.hint)+'</small>':'⭕ Nicht eingetragen – der Coach nutzt Gemini.';
-   if(cur.set){ if(!$('altBase').value) $('altBase').value=cur.base; if(!$('altModel').value) $('altModel').value=cur.model; } $('altToggle').textContent=cur.on?'Ausschalten':'Einschalten'; }catch(e){ st.textContent=e.message; } };
- $('altPreset').onchange=e=>{ const v=e.target.value; if(!v||v==='custom'){ if(v==='custom'){ $('altBase').value=''; $('altModel').value=''; $('altBase').focus(); } return; } const [b,m]=v.split('|'); $('altBase').value=b; $('altModel').value=m; };
+ const show=async()=>{ try{ cur=await call(); window.__aiAlt=cur.set?cur:null; const nm=cur.set?(AI_PROV.find(p=>p[2]===cur.base)||['Eigener Anbieter'])[0]:'';
+   st.innerHTML=cur.set?(cur.on?'✅ <b>Aktiv</b>':'⏸️ <b>Aus</b>')+' · '+esc(nm)+' · '+esc(cur.model)+' · '+esc(cur.hint):'⭕ Kein Anbieter eingetragen – der Coach nutzt Gemini.';
+   if(cur.set){ if(!$('altBase').value) $('altBase').value=cur.base; if(!$('altModel').value) $('altModel').value=cur.model; } $('altToggle').textContent=cur.on?'Aus':'Ein'; $('altToggle').disabled=!cur.set; $('altDel').disabled=!cur.set; mark(); aiSumUpd(); }catch(e){ st.textContent=e.message; } };
+ $('altPaste').onclick=async()=>{ try{ $('altKey').value=(await navigator.clipboard.readText()).trim(); }catch(e){ $('altKey').focus(); toast2('Lange ins Feld tippen → „Einsetzen“'); } };
  $('altSave').onclick=async()=>{ const base=$('altBase').value.trim(), model=$('altModel').value.trim(), key=$('altKey').value.trim();
-   if(!base||!model){ res.textContent='Bitte Adresse und Modell eintragen (oder oben einen Anbieter wählen).'; return; } if(!key&&!(cur&&cur.set)){ res.textContent='Bitte den API-Schlüssel einfügen.'; return; }
-   const b=$('altSave'); b.disabled=true; res.textContent='⏳ Teste die KI …';
+   if(!base||!model){ res.textContent='Bitte oben einen Anbieter antippen (oder Adresse und Modell eintragen).'; return; } if(!key&&!(cur&&cur.set)){ res.textContent='Bitte den API-Schlüssel einfügen.'; return; }
+   const b=$('altSave'); b.disabled=true; res.textContent='⏳ Teste …';
    try{ const j=await call({method:'POST',body:JSON.stringify({base,model,key,on:true})});
-     if(j.ok){ res.textContent='✅ Gespeichert und aktiv – der Coach antwortet jetzt zuerst damit.\nTest-Antwort ('+j.model+'): „'+(j.a||'')+'“'; $('altKey').value=''; }
-     else res.textContent='❌ '+(j.error==='base'?'Die Adresse muss mit https:// beginnen.':j.error==='missing'?'Modell oder Schlüssel fehlt.':'Test fehlgeschlagen: '+(j.detail||j.error||'')); }
+     if(j.ok){ res.textContent='✅ Gespeichert und aktiv.\nTest-Antwort: „'+(j.a||'')+'“'; $('altKey').value=''; }
+     else res.textContent='❌ '+(j.error==='base'?'Die Adresse muss mit https:// beginnen.':j.error==='missing'?'Modell oder Schlüssel fehlt.':/401|403|invalid|unauthor/i.test(j.detail||'')?'Der Anbieter lehnt den Schlüssel ab – bitte nochmal komplett kopieren.':/404|model/i.test(j.detail||'')?'Modell nicht gefunden – Modellnamen beim Anbieter prüfen.\n'+(j.detail||''):/429|rate|quota/i.test(j.detail||'')?'Kontingent gerade aufgebraucht – später nochmal.':'Test fehlgeschlagen: '+(j.detail||j.error||'')); }
    catch(e){ res.textContent='❌ '+e.message; } finally{ b.disabled=false; show(); } };
- $('altToggle').onclick=async()=>{ if(!cur||!cur.set){ res.textContent='Erst eine KI eintragen.'; return; } try{ const j=await call({method:'POST',body:JSON.stringify({action:'toggle',on:!cur.on})}); res.textContent=j.on?'✅ Eingeschaltet.':'⏸️ Ausgeschaltet – der Coach nutzt wieder nur Gemini.'; }catch(e){ res.textContent='❌ '+e.message; } show(); };
- $('altDel').onclick=async()=>{ if(!confirm('Zusätzliche KI entfernen?')) return; try{ await call({method:'POST',body:JSON.stringify({action:'delete'})}); res.textContent='Entfernt.'; $('altBase').value=''; $('altModel').value=''; }catch(e){ res.textContent='❌ '+e.message; } show(); };
+ $('altToggle').onclick=async()=>{ if(!cur||!cur.set) return; try{ const j=await call({method:'POST',body:JSON.stringify({action:'toggle',on:!cur.on})}); res.textContent=j.on?'✅ Eingeschaltet.':'⏸️ Ausgeschaltet – der Coach nutzt nur Gemini.'; }catch(e){ res.textContent='❌ '+e.message; } show(); };
+ $('altDel').onclick=async()=>{ if(!confirm('Anbieter entfernen?')) return; try{ await call({method:'POST',body:JSON.stringify({action:'delete'})}); res.textContent='Entfernt.'; $('altBase').value=''; $('altModel').value=''; }catch(e){ res.textContent='❌ '+e.message; } show(); };
  show(); }
 async function licenseModeAdmin(){
  const status=$('licenseModeStatus'),button=$('licenseModeSwitch');if(!status||!button)return;
@@ -7111,7 +7146,22 @@ function apiBoxRender(){ try{ devBioRender(); }catch(e){} const b=$('apiBox'); i
     if(BIO.has('dev')&&DEV_PW&&BIO.rec('dev').api_k!==k.slice(-6)) BIO.store('dev',{pw:DEV_PW,api:k},{api:true,api_k:k.slice(-6)}).then(()=>{ toast2('✅ Server-Schlüssel in Face ID gespeichert'); devBioRender(); }).catch(er=>toast2(BIO.err(er))); DEVA.fallback=false; apiBoxRender(); devStats(true); fbAdminRender(); }; return; }
   b.innerHTML=`<div class="apirow"><span id="devUpd"></span><button class="iconbtn" id="apiRef" aria-label="Aktualisieren">🔄</button><button class="iconbtn" id="apiOut" aria-label="Abmelden">🔒</button></div>
     <div style="margin:10px 0">${[['barcode','Barcode-Scan'],['photo','Foto-Scan']].map(([scan,label])=>`<div><b>${label}</b><p id="nutritionCameraStatus-${scan}" role="status">Status wird geladen …</p><button type="button" class="savebtn sec2" id="nutritionCameraToggle-${scan}" disabled>Status laden</button></div>`).join('')}</div>
-    <div style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><b>🧪 Zusätzliche Coach-KI (OpenAI-kompatibel)</b><p class="muted" style="margin:4px 0 8px">Zum Ausprobieren, z. B. OpenRouter, Groq oder Mistral. Ist sie aktiv, antwortet zuerst sie – klappt es nicht, springt Gemini ein.</p><div id="altStatus" role="status" class="muted" style="margin:6px 0">Status wird geprüft …</div><select id="altPreset" class="devin" style="width:100%;margin:4px 0"><option value="">Anbieter wählen …</option><option value="https://openrouter.ai/api/v1|meta-llama/llama-3.3-70b-instruct:free">OpenRouter (Gratis-Modelle)</option><option value="https://api.groq.com/openai/v1|llama-3.3-70b-versatile">Groq</option><option value="https://api.mistral.ai/v1|mistral-small-latest">Mistral</option><option value="https://api.deepseek.com/v1|deepseek-chat">DeepSeek</option><option value="https://api.together.xyz/v1|meta-llama/Llama-3.3-70B-Instruct-Turbo-Free">Together</option><option value="custom">Anderer Anbieter …</option></select><input id="altBase" class="devin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Adresse, z. B. https://openrouter.ai/api/v1" style="width:100%;margin:4px 0"><input id="altModel" class="devin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Modell, z. B. meta-llama/llama-3.3-70b-instruct:free" style="width:100%;margin:4px 0"><input id="altKey" type="password" class="devin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="API-Schlüssel (leer lassen = bisheriger)" style="width:100%;margin:4px 0"><div style="display:flex;gap:6px;margin-top:6px"><button class="savebtn" id="altSave" style="flex:1">Testen &amp; speichern</button><button class="savebtn sec2" id="altToggle" style="flex:1">Ein/Aus</button><button class="savebtn sec2" id="altDel" style="flex:0 0 auto">🗑</button></div><div id="altRes" class="muted" style="white-space:pre-wrap;margin-top:6px"></div></div><div style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><b>🤖 Coach-KI (Gemini) für alle</b><div id="aiKeyStatus" role="status" class="muted" style="margin:6px 0">Status wird geprüft …</div><div style="display:flex;gap:6px;margin:6px 0"><button class="savebtn" id="aiSlot1" style="flex:1">Schlüssel 1 (Haupt)</button><button class="savebtn sec2" id="aiSlot2" style="flex:1">Schlüssel 2 (Reserve)</button></div><input id="aiKeyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gemini-Schlüssel (AQ.… oder AIza…)" style="width:100%;margin:6px 0"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="savebtn" id="aiKeyPaste" style="flex:1">📋 Einfügen</button><button class="savebtn" id="aiKeySave" style="flex:2">Speichern &amp; testen</button><button class="savebtn sec2" id="aiKeyDel" style="flex:1">Entfernen</button></div><p id="aiKeyRes" class="muted" style="white-space:pre-wrap"></p><small class="muted">Schlüssel werden verschlüsselt auf deinem Server gespeichert und gelten sofort für alle. Ist Schlüssel 1 am Tageslimit oder bei Google aufgebraucht, springt der Coach automatisch auf Schlüssel 2. Der Coach fragt die KI nur, wenn er offline keine Antwort weiß (je Nutzer max. 40/Std., 120/Tag; Ernährungs-Coach max. 25/Tag). Tipp: Schlüssel 2 aus einem anderen Google-Konto, sonst teilen sich beide dasselbe Kontingent.</small></div><div style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><b>Lizenz- und Verkaufssteuerung (weltweit)</b><p id="licenseModeStatus" role="status">Serverstatus wird geprüft …</p><button class="savebtn sec2" id="licenseModeSwitch" disabled>Bitte warten …</button><p class="muted" style="font-size:12px">Gilt weltweit ohne neues Update: beim nächsten Öffnen der App bzw. spätestens nach 5 Minuten. Offline gilt der zuletzt bestätigte Modus. Konten mit Lizenz, Codes und Kauflizenzen bleiben in beiden Modi gültig.</p></div><div id="custBox" style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"></div><details class="apiimp"><summary>📥 Altdaten aus Abacus übernehmen</summary><p class="muted" style="margin:6px 0">Liest einmalig alle bisherigen Zähler (Gesamtzahlen, jeder Tag, Länder, Sicherheitsprotokoll, deine Codes) und übernimmt sie. Dauert wegen des Abacus-Limits einige Minuten – App so lange geöffnet lassen. Kann gefahrlos wiederholt werden: Werte werden nur erhöht, nie verringert oder doppelt gezählt.</p><button class="savebtn sec2" id="apiImp">Import starten</button><div id="apiImpSt" class="muted" style="margin-top:6px"></div></details>`;
+    <div class="aic"><div class="aih"><b>🤖 Coach-KI</b><span id="aiSum" class="aisum"></span></div>
+<div class="aitabs" role="tablist"><button type="button" class="on" data-at="g">Gemini</button><button type="button" data-at="o">Weitere Anbieter</button></div>
+<div id="aiTabG"><div id="aiKeyStatus" role="status" class="aist">Status wird geprüft …</div>
+<div class="aiseg"><button type="button" class="on" id="aiSlot1">Schlüssel 1 · Haupt</button><button type="button" id="aiSlot2">Schlüssel 2 · Reserve</button></div>
+<div class="airow"><input id="aiKeyIn" class="aiin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gemini-Schlüssel (AQ.… oder AIza…)"><button type="button" class="aib" id="aiKeyPaste" aria-label="Einfügen">📋</button></div>
+<div class="airow"><button type="button" class="aib pri" id="aiKeySave">Speichern &amp; testen</button><button type="button" class="aib" id="aiKeyDel">Entfernen</button></div>
+<div id="aiKeyRes" class="aires"></div>
+<p class="aihint">Verschlüsselt auf deinem Server, gilt sofort für alle. Ist Schlüssel 1 am Limit, springt der Coach auf Schlüssel 2 – am besten aus einem anderen Google-Konto.</p></div>
+<div id="aiTabO" hidden><div id="altStatus" role="status" class="aist">Status wird geprüft …</div>
+<div class="aiprov" id="altProv"></div>
+<div class="aifl"><label>Adresse</label><input id="altBase" class="aiin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/v1"></div>
+<div class="aifl"><label>Modell</label><input id="altModel" class="aiin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Modellname"></div>
+<div class="aifl"><label>API-Schlüssel</label><div class="airow" style="margin:0"><input id="altKey" class="aiin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel einfügen (leer = bisheriger)"><button type="button" class="aib" id="altPaste" aria-label="Einfügen">📋</button></div></div>
+<div class="airow"><button type="button" class="aib pri" id="altSave">Testen &amp; speichern</button><button type="button" class="aib" id="altToggle">Ein/Aus</button><button type="button" class="aib" id="altDel" aria-label="Entfernen">🗑</button></div>
+<div id="altRes" class="aires"></div>
+<p class="aihint">Ist ein Anbieter aktiv, antwortet zuerst er – klappt es nicht, springt Gemini automatisch ein.</p></div></div><div style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><b>Lizenz- und Verkaufssteuerung (weltweit)</b><p id="licenseModeStatus" role="status">Serverstatus wird geprüft …</p><button class="savebtn sec2" id="licenseModeSwitch" disabled>Bitte warten …</button><p class="muted" style="font-size:12px">Gilt weltweit ohne neues Update: beim nächsten Öffnen der App bzw. spätestens nach 5 Minuten. Offline gilt der zuletzt bestätigte Modus. Konten mit Lizenz, Codes und Kauflizenzen bleiben in beiden Modi gültig.</p></div><div id="custBox" style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"></div><details class="apiimp"><summary>📥 Altdaten aus Abacus übernehmen</summary><p class="muted" style="margin:6px 0">Liest einmalig alle bisherigen Zähler (Gesamtzahlen, jeder Tag, Länder, Sicherheitsprotokoll, deine Codes) und übernimmt sie. Dauert wegen des Abacus-Limits einige Minuten – App so lange geöffnet lassen. Kann gefahrlos wiederholt werden: Werte werden nur erhöht, nie verringert oder doppelt gezählt.</p><button class="savebtn sec2" id="apiImp">Import starten</button><div id="apiImpSt" class="muted" style="margin-top:6px"></div></details>`;
   $('apiRef').onclick=()=>devStats(true); $('apiOut').onclick=apiLogout; $('apiImp').onclick=apiImport; nutritionCameraAdmin('barcode'); nutritionCameraAdmin('photo'); licenseModeAdmin(); aiKeyAdmin(); altAdmin(); custAdmin(); updLine(DEVA.busy?'load':''); }
 function updLine(state){ const e=$('devUpd'); if(!e) return; const D=apiCache(); const tm=D&&D.at?new Date(D.at).toLocaleTimeString('de-DE'):null;
   e.innerHTML=state==='load'?`⏳ Wird aktualisiert …${tm?' <small>(Stand '+tm+')</small>':''}`
