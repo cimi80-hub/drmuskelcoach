@@ -4762,7 +4762,7 @@ $('f_tempo').onclick=e=>{const b=e.target.closest('button'); if(!b)return; prof.
 $('f_zw').addEventListener('input',()=>{readForm(); renderResults(); saveProf();});
 $('f_goal').onclick=e=>{const b=e.target.closest('button'); if(!b)return; prof.goal=b.dataset.v; fillForm(); renderResults(); saveProf();};
 $('psave').onclick=()=>{readForm(); saveProf(); toast2('Gespeichert ✓'); closeProfile();};
-{ const op=$('openProfile'); if(op) op.onclick=openProfile; }
+{ const op=$('openProfile'); if(op) op.onclick=()=>{ setView('prof'); try{ ptShow('K'); }catch(e){} window.scrollTo({top:0}); }; }
 
 
 
@@ -5671,7 +5671,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18k';
+const APP_VERSION='2026-12-18l';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -5746,11 +5746,11 @@ const WN_VER='3.4';
 const WN_IOS_BASE='3.4'; /* iPhone-App startet mit 3.4: alter Verlauf dort nicht zeigen, erst neue Updates */
 const WN_OFF=()=>false; /* iPhone-App: zeigt Web-Version 3.4 als „Version 1.0“ */
 /* Aktuelle App-Store-Version: erst auf '1.3.0' stellen, wenn 1.3 bei Apple freigegeben ist */
-const WN_CUR='1.1.0';
+const WN_CUR='1.3.1';
 const WN_LABEL=()=>WN_CUR; /* überall dieselbe Nummer wie im App Store */
 const WN_SUB_11=()=>LX('AI + Gym-Übungen + Ernährungs-Tracker – neueste echte KI 🤖','AI + gym exercises + nutrition tracker – latest real AI 🤖');
-const WN_SUB_13=()=>LX('Laufen mit GPS + Training zu Hause + neue Startseite 🏃','GPS running + home training + new home screen 🏃');
-const WN_SUB=()=>WN_CUR==='1.3.0'?WN_SUB_13():WN_SUB_11();
+const WN_SUB_13=()=>LX('Calisthenics + Supplement-Erinnerungen + Laufen mit GPS 🤸','Calisthenics + supplement reminders + GPS running 🤸');
+const WN_SUB=()=>WN_CUR!=='1.1.0'?WN_SUB_13():WN_SUB_11();
 const WN_HL_11=[
   ['🏠',LX('Training zu Hause','Training at home'),LX('Neu: 27 Übungen ohne Geräte – jede mit Video – und der fertige Plan „Zu Hause – ohne Geräte“. Du brauchst nur eine Matte und einen Stuhl.','New: 27 exercises without equipment – each with video – and the ready-made plan “At home – no equipment”. All you need is a mat and a chair.')],
   ['🤖',LX('Echte KI – neueste Generation','Real AI – latest generation'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung, auch per Sprache.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition, by voice too.')],
@@ -5759,13 +5759,14 @@ const WN_HL_11=[
   ['🍑',LX('Frauen-Training','Women’s training'),LX('3 Tage, 2 Level, 5 Ziele – mit Po-Fokus und automatischer Steigerung.','3 days, 2 levels, 5 goals – glute focus and automatic progression.')],
 ];
 const WN_HL_13=[
+  ['🤸',LX('Calisthenics','Calisthenics'),LX('Neu: 45 Übungen mit dem eigenen Körpergewicht – vom Liegestütz bis zu Muscle-up, Handstand und Front Lever – jede mit Video, dazu ein fertiger 3-Tage-Plan.','New: 45 bodyweight exercises – from push-ups to muscle-ups, handstands and the front lever – each with video, plus a ready-made 3-day plan.')],
+  ['💊',LX('Supplement-Erinnerungen','Supplement reminders'),LX('Neu: Vitamin D3, Kreatin, Omega-3 & Co. mit Uhrzeit eintragen – dein iPhone und deine Apple Watch erinnern dich an die Einnahme. Abhaken und Wochenübersicht inklusive.','New: add vitamin D3, creatine, omega-3 & more with a time – your iPhone and Apple Watch remind you. Tick-off and weekly overview included.')],
   ['🏃',LX('Laufen & Strecke','Running & route'),LX('Neu: Lauf- und Radstrecken mit GPS aufzeichnen – mit Karte, Tempo, Distanz und verbrannten Kalorien.','New: record running and cycling routes with GPS – with map, pace, distance and calories burned.')],
   ['🏠',LX('Training zu Hause','Training at home'),LX('27 Übungen ohne Geräte – jede mit Video – und der fertige Plan „Zu Hause – ohne Geräte“. Du brauchst nur eine Matte und einen Stuhl.','27 exercises without equipment – each with video – and the ready-made plan “At home – no equipment”. All you need is a mat and a chair.')],
-  ['🗂️',LX('Neue Startseite','New home screen'),LX('Alles logisch sortiert: oben dein Training (GYM-Plan, zu Hause, Laufen), in der Mitte der Food Tracker, unten Statistik und Freunde. Die Neuigkeiten findest du jetzt jederzeit unter Profil › Konto.','Everything sorted logically: your training at the top (gym plan, home, running), the food tracker in the middle, stats and friends at the bottom. You can now find what’s new anytime under Profile › Account.')],
   ['⭐',LX('Vollversion als Abo','Full version as subscription'),LX('7 Tage gratis testen, danach Monats-Abo oder günstiges Jahres-Abo – jederzeit in deinen Apple-Einstellungen kündbar.','Try 7 days free, then a monthly or a great-value yearly subscription – cancel anytime in your Apple settings.')],
   ['🤖',LX('Echte KI-Coaches','Real AI coaches'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition.')],
 ];
-const WN_HIGHLIGHTS=WN_CUR==='1.3.0'?WN_HL_13:WN_HL_11;
+const WN_HIGHLIGHTS=WN_CUR!=='1.1.0'?WN_HL_13:WN_HL_11;
 function whatsNewHTML(){
   return `<div class="wnbox wnfit wn2" style="--wf:15px;--wg:10px;--wl:3"><button class="wnx" id="wnX" aria-label="${LX('Schließen','Close')}">✕</button>
     <div class="wnhd"><span>🚀</span><div><b>${LX('Version '+WN_LABEL()+' ist da!','Version '+WN_LABEL()+' is here!')}</b><small>${WN_SUB()}</small></div></div>
@@ -7437,7 +7438,7 @@ function ptReveal(el){ try{ const tab=el.closest&&el.closest('.ptab'); if(tab&&t
   const mk=id=>{ const d=document.createElement('div'); d.id=id; d.className='ptab'; return d; };
   const P=mk('ptP'), B=mk('ptB'), S=mk('ptS');
   const bar=document.createElement('div'); bar.id='ptabs'; bar.className='ptabs'; bar.setAttribute('role','tablist');
-  bar.innerHTML=[['P','👤 '+LX('Profil','Profile')],['B','📊 '+LX('Bedarf','Needs')],['K','🔑 '+LX('Konto','Account')],['S','⚙️ '+LX('Mehr','More')]].map(([k,l])=>`<button type="button" role="tab" data-pt="${k}">${l}</button>`).join('');
+  bar.innerHTML=[['K','🔑 '+LX('Konto','Account')],['P','👤 '+LX('Profil','Profile')],['B','📊 '+LX('Bedarf','Needs')],['S','⚙️ '+LX('Einstellungen','Settings')]].map(([k,l])=>`<button type="button" role="tab" data-pt="${k}">${l}</button>`).join('');
   card.parentNode.insertBefore(bar,card);
   card.insertBefore(P,form); P.appendChild(form); P.appendChild(save);
   card.appendChild(B); { const n=document.createElement('p'); n.className='muted'; n.style.cssText='font-size:12.5px;margin:0 0 8px'; n.textContent=LX('Orientierungswerte nach anerkannten Formeln (z. B. Mifflin-St Jeor) – keine ärztliche oder Ernährungsberatung.','Guide values based on established formulas (e.g. Mifflin-St Jeor) – not medical or dietary advice.'); B.appendChild(n); } B.appendChild(res); if(how){ const d=document.createElement('details'); d.className='howcalc'; d.innerHTML=`<summary>ℹ️ ${LX('So wird gerechnet (Orientierungswerte)','How it is calculated (guide values)')}</summary>`; d.appendChild(how); B.appendChild(d); }
