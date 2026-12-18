@@ -3231,7 +3231,7 @@ function setView(v){
   if(changed) window.scrollTo({top:0});
 }
 $('tabbar').onclick=e=>{const b=e.target.closest('button'); if(b) setView(b.dataset.v);};
-document.querySelector('.qgrid').onclick=e=>{const b=e.target.closest('[data-go]'); if(b) setView(b.dataset.go);};
+document.querySelector('.qgrid').onclick=e=>{const b=e.target.closest('[data-go]'); if(!b) return; setView(b.dataset.go); if(b.dataset.go==='prof'){ try{ ptShow(calc(prof)?'B':'P'); }catch(x){} window.scrollTo({top:0}); } }; /* Kachel „Kalorien & Makros“ öffnet immer den Bedarf, nicht den zuletzt offenen Reiter */
 if(location.hash==='#bedarf'){ setTimeout(()=>{ try{ setView('prof'); window.history.replaceState(null,'',location.pathname+location.search); }catch(e){} },400); } // Link aus Ernährung › Ziele
 function toast2(t){const el=$('toast2'); el.textContent=t; el.classList.add('on'); clearTimeout(toast2.t); toast2.t=setTimeout(()=>el.classList.remove('on'),1800);}
 $('nav').onclick=e=>{const b=e.target.closest('button'); if(b) setView(b.dataset.v);};
@@ -5673,7 +5673,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18m';
+const APP_VERSION='2026-12-18n';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
