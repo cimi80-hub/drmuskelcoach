@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<title>Supplements – Dr. Muskel Coach</title>
+<style>
+@font-face{font-family:Oswald;src:url(fonts/oswald.woff) format('woff');font-display:swap}
+:root{--bg:#0b0f0a;--card:#151a14;--card2:#1e241c;--line:#2b3328;--txt:#f3f6ef;--mut:#9aa392;--acc:#c6f432;--red:#ff453a;--r:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;z-index:100;background:rgba(11,15,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header a.back{color:var(--mut);text-decoration:none;font-size:15px;white-space:nowrap;min-width:70px}
+header .ttl{flex:1;text-align:center;font-family:Oswald,sans-serif;font-size:22px;letter-spacing:.5px;color:var(--acc);text-transform:uppercase}
+header .hb{min-width:70px}
+main{max-width:640px;margin:0 auto;padding:12px 14px calc(30px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+h2{font-family:Oswald,sans-serif;font-size:20px;letter-spacing:.4px;text-transform:uppercase;margin:18px 2px 10px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);line-height:1.45}
+.dose{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:8px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dose .tm{font-family:Oswald,sans-serif;font-size:20px;min-width:56px;color:var(--mut)}
+.dose .nm{flex:1;min-width:0}.dose .nm b{display:block}.dose .nm span{font-size:13px;color:var(--mut)}
+.dose .ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;color:#111;flex:0 0 30px}
+.dose.done{border-color:rgba(198,244,50,.45);background:rgba(198,244,50,.07)}
+.dose.done .ck{background:var(--acc);border-color:var(--acc)}
+.dose.done .nm b{color:var(--acc)}
+.sup{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:8px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.sup .ic{font-size:26px;width:36px;text-align:center}
+.sup .nm{flex:1;min-width:0}.sup .nm b{display:block}.sup .nm span{font-size:13px;color:var(--mut)}
+.sup .ed{color:var(--mut);font-size:20px}
+.sup.off{opacity:.5}
+.add{width:100%;font:inherit;font-weight:800;font-size:17px;padding:15px;border-radius:16px;border:0;background:var(--acc);color:#111;cursor:pointer;margin:4px 0 8px}
+.nbox{display:flex;align-items:center;gap:12px}
+.nbox .t{flex:1}.nbox .t b{display:block}.nbox .t span{font-size:13px;color:var(--mut)}
+.btn2{font:inherit;font-weight:700;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--txt);cursor:pointer;white-space:nowrap}
+.btn2.acc{background:var(--acc);color:#111;border-color:var(--acc)}
+.empty{color:var(--mut);text-align:center;padding:14px 8px;font-size:14px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.week .d{font-size:12px;color:var(--mut)}
+.week .bar{height:64px;background:var(--card2);border-radius:10px;position:relative;overflow:hidden;margin:4px 0}
+.week .bar i{position:absolute;left:0;right:0;bottom:0;background:var(--acc);border-radius:10px}
+.week .p{font-size:12px}
+.sheet{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{font-family:Oswald,sans-serif;font-size:24px;margin:2px 0 12px;text-transform:uppercase}
+.lbl{font-size:13px;color:var(--mut);margin:14px 2px 6px;display:block}
+.inp{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:inherit;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--txt);cursor:pointer}
+.chips button.on{border-color:var(--acc);background:rgba(198,244,50,.14);color:var(--acc)}
+.times{display:flex;flex-direction:column;gap:8px}
+.times .tr{display:flex;gap:8px}.times .tr input{flex:1}
+.times .tr button{width:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--red);font-size:20px}
+.row{display:flex;gap:10px;margin-top:18px}.row button{flex:1;font:inherit;font-weight:700;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);cursor:pointer}
+.row button.save{background:var(--acc);color:#111;border-color:var(--acc)}
+.row button.del{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222a1f;border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:14px;font-size:14px;z-index:300;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="index.html" id="back">‹ <span id="tStart">Start</span></a>
+  <div class="ttl" id="ttl">Supplements</div>
+  <div class="hb"></div>
+</header>
+<main id="main"></main>
+<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+let lang='de'; try{ lang=(localStorage.getItem('mc_lang')||'').replace(/"/g,'')==='en'?'en':'de'; }catch(e){}
+const L=(de,en)=>lang==='en'?en:de;
+document.documentElement.lang=lang;
+$('tStart').textContent=L('Start','Home');
+const qs=new URLSearchParams(location.search); if(qs.get('app')==='ios'||localStorage.getItem('mc_ios_app')==='1') $('back').href='index.html?app=ios';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const wdOf=d=>(d.getDay()+6)%7; /* Mo=0 … So=6 */
+const WD=lang==='en'?['Mo','Tu','We','Th','Fr','Sa','Su']:['Mo','Di','Mi','Do','Fr','Sa','So'];
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2200); }
+
+/* Vorlagen: nur Name und Symbol – die Menge trägt jeder selbst ein (keine Dosierungsempfehlung) */
+const PRESETS=[
+ ['💊','Vitamin D3','Vitamin D3','08:00'],['⚡','Kreatin','Creatine','08:00'],['🐟','Omega-3','Omega-3','08:00'],
+ ['🌙','Magnesium','Magnesium','21:00'],['🔩','Zink','Zinc','21:00'],['🥤','Eiweißshake','Protein shake','17:00'],
+ ['🧪','Multivitamin','Multivitamin','08:00'],['🍊','Vitamin C','Vitamin C','08:00'],['🦴','Kollagen','Collagen','08:00'],
+ ['💧','Elektrolyte','Electrolytes','16:00'],['☕','Pre-Workout','Pre-workout','16:30'],['🧬','Vitamin B12','Vitamin B12','08:00']];
+
+let SUP=LS.get('mc_sup',[]); if(!Array.isArray(SUP)) SUP=[];
+let LOG=LS.get('mc_sup_log',{}); if(!LOG||typeof LOG!=='object') LOG={};
+const saveSup=()=>LS.set('mc_sup',SUP);
+const saveLog=()=>{ const cut=ymd(new Date(Date.now()-60*864e5)); Object.keys(LOG).forEach(k=>{ if(k<cut) delete LOG[k]; }); LS.set('mc_sup_log',LOG); };
+const dueOn=(s,d)=>s.on!==false&&!(s.since&&ymd(d)<s.since)&&(!s.days||!s.days.length||s.days.length===7||s.days.includes(wdOf(d)));
+function dosesFor(d){ const out=[]; SUP.forEach(s=>{ if(!dueOn(s,d)) return; (s.times||[]).forEach(t=>out.push({s,t,key:s.id+'@'+t})); }); return out.sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0); }
+function trainDays(){ try{ const sc=JSON.parse(localStorage.getItem('mc_sched')||'null'); if(sc&&Array.isArray(sc.wd)&&sc.wd.length) return sc.wd.slice().sort(); }catch(e){} return null; }
+function daysTxt(s){ const d=s.days||[]; if(!d.length||d.length===7) return L('täglich','daily'); const tr=trainDays(); if(tr&&tr.join()===d.slice().sort().join()) return L('an Trainingstagen','on training days'); return d.slice().sort().map(i=>WD[i]).join(', '); }
+
+/* ---------- Mitteilungen (nur iPhone-App, Capacitor Local Notifications) ---------- */
+const NID0=7300, NMAX=60;
+const C=window.Capacitor;
+const N=(()=>{ try{ if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin) return C.registerPlugin('LocalNotifications'); }catch(e){} return null; })();
+let PERM='na';
+async function permState(){ if(!N) return 'na'; try{ const p=await N.checkPermissions(); return p.display; }catch(e){ return 'na'; } }
+function buildNotifs(){
+  const slots={}; /* Uhrzeit → Wochentag → Supplements */
+  SUP.forEach(s=>{ if(s.on===false) return; const days=(s.days&&s.days.length&&s.days.length<7)?s.days:[0,1,2,3,4,5,6];
+    (s.times||[]).forEach(t=>{ slots[t]=slots[t]||{}; days.forEach(w=>{ (slots[t][w]=slots[t][w]||[]).push(s); }); }); });
+  const list=[]; let id=NID0;
+  Object.keys(slots).sort().forEach(t=>{ const [h,m]=t.split(':').map(Number); const byW=slots[t];
+    const sig=w=>(byW[w]||[]).map(s=>s.id).join(',');
+    const all=[0,1,2,3,4,5,6].every(w=>byW[w]&&sig(w)===sig(0));
+    const body=arr=>arr.map(s=>s.amt?`${s.name} (${s.amt})`:s.name).join(', ');
+    const title=L('💊 Zeit für deine Supplements','💊 Time for your supplements');
+    if(all){ list.push({id:id++,title,body:body(byW[0]),schedule:{on:{hour:h,minute:m},repeats:true,allowWhileIdle:true}}); }
+    else Object.keys(byW).forEach(w=>{ list.push({id:id++,title,body:body(byW[w]),schedule:{on:{weekday:((+w+1)%7)+1,hour:h,minute:m},repeats:true,allowWhileIdle:true}}); });
+  });
+  return list;
+}
+async function resched(ask){
+  if(!N) return 'na';
+  try{
+    const pend=await N.getPending().catch(()=>({notifications:[]}));
+    const old=(pend.notifications||[]).filter(n=>n.id>=NID0&&n.id<NID0+100).map(n=>({id:n.id}));
+    if(old.length) await N.cancel({notifications:old});
+    const list=buildNotifs();
+    if(!list.length){ PERM=await permState(); return 'ok'; }
+    let p=await N.checkPermissions(); if(p.display!=='granted'&&ask) p=await N.requestPermissions();
+    PERM=p.display; if(p.display!=='granted') return 'denied';
+    await N.schedule({notifications:list.slice(0,NMAX)});
+    return list.length>NMAX?'many':'ok';
+  }catch(e){ return 'err'; }
+}
+
+/* ---------- Anzeige ---------- */
+function render(){
+  const now=new Date(), today=ymd(now), done=new Set(LOG[today]||[]), doses=dosesFor(now);
+  let h='';
+  /* Mitteilungs-Status */
+  if(N){
+    if(PERM==='granted') h+=`<div class="card nbox"><div style="font-size:26px">🔔</div><div class="t"><b>${L('Erinnerungen sind an','Reminders are on')}</b><span>${L('Dein iPhone erinnert dich zu jeder Uhrzeit – mit Apple Watch auch am Handgelenk.','Your iPhone reminds you at each time – with an Apple Watch on your wrist too.')}</span></div></div>`;
+    else if(SUP.length) h+=`<div class="card nbox"><div style="font-size:26px">🔕</div><div class="t"><b>${L('Erinnerungen sind aus','Reminders are off')}</b><span>${PERM==='denied'?L('Mitteilungen sind blockiert. Erlaube sie in den iPhone-Einstellungen unter Mitteilungen › Dr. Muskel Coach.','Notifications are blocked. Allow them in iPhone Settings › Notifications › Dr. Muskel Coach.'):L('Erlaube Mitteilungen, damit dein iPhone dich erinnert.','Allow notifications so your iPhone can remind you.')}</span></div>${PERM==='denied'?'':`<button class="btn2 acc" id="permBtn">${L('Erlauben','Allow')}</button>`}</div>`;
+  } else {
+    h+=`<div class="card nbox"><div style="font-size:26px">📲</div><div class="t"><b>${L('Erinnerungen in der iPhone-App','Reminders in the iPhone app')}</b><span>${L('Hier im Browser kannst du abhaken. Mitteilungen zur Uhrzeit gibt es in der App „Dr. Muskel Coach“ aus dem App Store.','In the browser you can tick off doses. Timed notifications are available in the “Dr. Muskel Coach” app from the App Store.')}</span></div></div>`;
+  }
+  /* Heute */
+  h+=`<h2>${L('Heute','Today')}${doses.length?` · ${[...done].filter(k=>doses.some(d=>d.key===k)).length}/${doses.length}`:''}</h2>`;
+  if(!doses.length) h+=`<div class="empty">${SUP.length?L('Heute ist nichts geplant.','Nothing planned for today.'):L('Lege dein erstes Supplement an – z. B. Vitamin D3, Kreatin oder Omega-3.','Add your first supplement – e.g. vitamin D3, creatine or omega-3.')}</div>`;
+  doses.forEach(d=>{ const ok=done.has(d.key); h+=`<button class="dose${ok?' done':''}" data-k="${esc(d.key)}"><span class="tm">${esc(d.t)}</span><span class="nm"><b>${esc(d.s.ic||'💊')} ${esc(d.s.name)}</b>${d.s.amt?`<span>${esc(d.s.amt)}</span>`:''}</span><span class="ck">${ok?'✓':''}</span></button>`; });
+  /* Liste */
+  h+=`<h2>${L('Deine Supplements','Your supplements')}</h2>`;
+  SUP.forEach((s,i)=>{ h+=`<button class="sup${s.on===false?' off':''}" data-i="${i}"><span class="ic">${esc(s.ic||'💊')}</span><span class="nm"><b>${esc(s.name)}${s.amt?` · ${esc(s.amt)}`:''}</b><span>${(s.times||[]).map(esc).join(' · ')} · ${esc(daysTxt(s))}${s.on===false?' · '+L('pausiert','paused'):''}</span></span><span class="ed">›</span></button>`; });
+  h+=`<button class="add" id="addBtn">＋ ${L('Supplement hinzufügen','Add supplement')}</button>`;
+  /* Woche */
+  if(SUP.length){
+    h+=`<h2>${L('Letzte 7 Tage','Last 7 days')}</h2><div class="card"><div class="week">`;
+    let tot=0, tk=0;
+    for(let i=6;i>=0;i--){ const d=new Date(now); d.setDate(d.getDate()-i); const ds=dosesFor(d), dn=new Set(LOG[ymd(d)]||[]); const n=ds.filter(x=>dn.has(x.key)).length; tot+=ds.length; tk+=n;
+      const p=ds.length?Math.round(n/ds.length*100):null;
+      h+=`<div><div class="d">${WD[wdOf(d)]}</div><div class="bar"><i style="height:${p||0}%"></i></div><div class="p">${p==null?'–':p+'%'}</div></div>`; }
+    h+=`</div><p class="note" style="margin:10px 0 0">${tot?L(`${tk} von ${tot} Einnahmen abgehakt (${Math.round(tk/tot*100)} %).`,`${tk} of ${tot} doses ticked off (${Math.round(tk/tot*100)}%).`):''}</p></div>`;
+  }
+  h+=`<p class="note">${L('Die App gibt keine Dosierung vor – die Menge trägst du selbst ein. Bei Fragen zur Einnahme, bei Vorerkrankungen oder Medikamenten sprich bitte mit deinem Arzt oder Apotheker. Deine Einträge bleiben nur auf diesem Gerät.','The app does not recommend doses – you enter the amount yourself. If you have questions about intake, health conditions or medication, please talk to your doctor or pharmacist. Your entries stay on this device only.')}</p>`;
+  $('main').innerHTML=h;
+  $('main').querySelectorAll('.dose').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; const a=new Set(LOG[today]||[]); if(a.has(k)) a.delete(k); else { a.add(k); if(navigator.vibrate) try{navigator.vibrate(15)}catch(e){} } LOG[today]=[...a]; saveLog(); render(); });
+  $('main').querySelectorAll('.sup').forEach(b=>b.onclick=()=>edit(+b.dataset.i));
+  $('addBtn').onclick=()=>edit(-1);
+  if($('permBtn')) $('permBtn').onclick=async()=>{ const r=await resched(true); render(); if(r==='denied') toast(L('Mitteilungen wurden nicht erlaubt','Notifications were not allowed')); };
+}
+
+/* ---------- Bearbeiten ---------- */
+function edit(i){
+  const isNew=i<0; const tr=trainDays();
+  const s=isNew?{id:'s'+Date.now().toString(36),since:ymd(new Date()),ic:'💊',name:'',amt:'',times:['08:00'],days:[],on:true}:JSON.parse(JSON.stringify(SUP[i]));
+  const close=()=>{ $('sheet').classList.remove('on'); document.body.style.overflow=''; };
+  function draw(){
+    let h=`<h3>${isNew?L('Supplement hinzufügen','Add supplement'):esc(s.name)}</h3>`;
+    if(isNew){ h+=`<span class="lbl">${L('Schnell auswählen','Quick pick')}</span><div class="chips" id="pre">${PRESETS.map((p,k)=>`<button data-p="${k}" class="${s.name===L(p[1],p[2])?'on':''}">${p[0]} ${esc(L(p[1],p[2]))}</button>`).join('')}</div>`; }
+    h+=`<label class="lbl" for="fName">${L('Name','Name')}</label><input class="inp" id="fName" maxlength="40" value="${esc(s.name)}" placeholder="${L('z. B. Vitamin D3','e.g. vitamin D3')}">`;
+    h+=`<label class="lbl" for="fAmt">${L('Menge (trägst du selbst ein)','Amount (you enter it)')}</label><input class="inp" id="fAmt" maxlength="40" value="${esc(s.amt)}" placeholder="${L('z. B. 1 Kapsel, 5 g, 1 Messlöffel','e.g. 1 capsule, 5 g, 1 scoop')}">`;
+    h+=`<span class="lbl">${L('Uhrzeit','Time')}</span><div class="times" id="times">${s.times.map((t,k)=>`<div class="tr"><input class="inp" type="time" value="${esc(t)}" data-t="${k}">${s.times.length>1?`<button data-rm="${k}" aria-label="${L('Entfernen','Remove')}">×</button>`:''}</div>`).join('')}</div>`;
+    if(s.times.length<4) h+=`<div class="chips" style="margin-top:8px"><button id="addT">＋ ${L('weitere Uhrzeit','another time')}</button></div>`;
+    const all=!s.days.length||s.days.length===7;
+    h+=`<span class="lbl">${L('Tage','Days')}</span><div class="chips" id="days"><button data-d="all" class="${all?'on':''}">${L('Täglich','Daily')}</button>${tr?`<button data-d="train" class="${!all&&tr.join()===s.days.slice().sort().join()?'on':''}">🏋️ ${L('Trainingstage','Training days')}</button>`:''}</div><div class="chips" style="margin-top:8px" id="wd">${WD.map((w,k)=>`<button data-w="${k}" class="${all||s.days.includes(k)?'on':''}">${w}</button>`).join('')}</div>`;
+    if(!isNew) h+=`<div class="chips" style="margin-top:16px"><button id="pause">${s.on===false?'▶ '+L('Wieder aktivieren','Resume'):'⏸ '+L('Pausieren','Pause')}</button></div>`;
+    h+=`<div class="row">${isNew?'':`<button class="del" id="del">${L('Löschen','Delete')}</button>`}<button id="cancel">${L('Abbrechen','Cancel')}</button><button class="save" id="save">${L('Speichern','Save')}</button></div>`;
+    $('sheetIn').innerHTML=h;
+    const sync=()=>{ s.name=$('fName').value.trim(); s.amt=$('fAmt').value.trim(); $('sheetIn').querySelectorAll('[data-t]').forEach(x=>{ s.times[+x.dataset.t]=x.value||s.times[+x.dataset.t]; }); };
+    if($('pre')) $('pre').querySelectorAll('button').forEach(b=>b.onclick=()=>{ sync(); const p=PRESETS[+b.dataset.p]; s.ic=p[0]; s.name=L(p[1],p[2]); if(s.times.length===1&&s.times[0]==='08:00') s.times=[p[3]]; draw(); $('fAmt').focus(); });
+    $('sheetIn').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ sync(); s.times.splice(+b.dataset.rm,1); draw(); });
+    if($('addT')) $('addT').onclick=()=>{ sync(); s.times.push('20:00'); draw(); };
+    $('days').querySelectorAll('button').forEach(b=>b.onclick=()=>{ sync(); s.days=b.dataset.d==='all'?[]:tr.slice(); draw(); });
+    $('wd').querySelectorAll('button').forEach(b=>b.onclick=()=>{ sync(); const k=+b.dataset.w; let d=(!s.days.length||s.days.length===7)?[0,1,2,3,4,5,6]:s.days.slice(); d=d.includes(k)?d.filter(x=>x!==k):d.concat(k); if(!d.length) return; s.days=d.length===7?[]:d.sort(); draw(); });
+    if($('pause')) $('pause').onclick=()=>{ sync(); s.on=s.on===false; draw(); };
+    $('cancel').onclick=close;
+    if($('del')) $('del').onclick=async()=>{ if(!confirm(L(`„${SUP[i].name}“ löschen?`,`Delete “${SUP[i].name}”?`))) return; SUP.splice(i,1); saveSup(); close(); await resched(false); render(); toast(L('Gelöscht','Deleted')); };
+    $('save').onclick=async()=>{ sync(); if(!s.name){ $('fName').focus(); toast(L('Bitte einen Namen eingeben','Please enter a name')); return; }
+      s.times=[...new Set(s.times.filter(t=>/^\d\d:\d\d$/.test(t)))].sort(); if(!s.times.length) s.times=['08:00'];
+      if(isNew) SUP.push(s); else SUP[i]=s; saveSup(); close();
+      const r=await resched(true); render();
+      toast(r==='ok'&&PERM==='granted'?L('Gespeichert – Erinnerung ist eingestellt 🔔','Saved – reminder is set 🔔'):r==='many'?L('Gespeichert – zu viele Erinnerungen, nicht alle sind aktiv','Saved – too many reminders, not all are active'):L('Gespeichert ✓','Saved ✓')); };
+  }
+  draw(); $('sheet').classList.add('on'); document.body.style.overflow='hidden';
+}
+$('sheet').addEventListener('click',e=>{ if(e.target===$('sheet')){ $('sheet').classList.remove('on'); document.body.style.overflow=''; } });
+
+/* Start: Erinnerungen still neu planen (ohne Nachfrage), dann anzeigen */
+render();
+(async()=>{ PERM=await permState(); if(PERM==='granted'&&SUP.length) await resched(false); render();
+  if(qs.get('neu')==='1'&&!SUP.length) edit(-1); })();
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) render(); });
+window.__SUP={buildNotifs,resched,render,get SUP(){return SUP;}};
+})();
+</script>
+</body>
+</html>
