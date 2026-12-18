@@ -833,8 +833,56 @@ async function geminiAsk(env, sys, contents, key, fast) {
   }
   const err = new Error(last); err.code = 'provider'; throw err;
 }
+/* ===== Zusätzliche KI (OpenAI-kompatibel, z. B. OpenRouter, Groq, Mistral …) – im Entwicklermodus eintragbar ===== */
+let altCache = { v: undefined, at: 0 };
+async function getAltLlm(env) {
+  if (altCache.v === undefined || Date.now() - altCache.at > 60e3) {
+    let v = null;
+    try { await aiStoreReady(env.DB); const r = await env.DB.prepare('SELECT v FROM app_secrets WHERE k = ?').bind('llm_alt').first();
+      if (r && r.v) { const [iv, data] = r.v.split('.'); v = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, await aiCryptoKey(env), b64d(data)))); } } catch (e) {}
+    altCache = { v, at: Date.now() };
+  }
+  return altCache.v;
+}
+async function setAltLlm(env, cfg) {
+  await aiStoreReady(env.DB);
+  if (!cfg) await env.DB.prepare('DELETE FROM app_secrets WHERE k = ?').bind('llm_alt').run();
+  else { const iv = crypto.getRandomValues(new Uint8Array(12)); const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aiCryptoKey(env), new TextEncoder().encode(JSON.stringify(cfg)));
+    await env.DB.prepare('INSERT INTO app_secrets (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts').bind('llm_alt', b64e(iv) + '.' + b64e(data), Date.now()).run(); }
+  altCache = { v: undefined, at: 0 };
+}
+async function altAsk(cfg, sys, contents) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const messages = [{ role: 'system', content: sys }, ...contents.map((c) => ({ role: c.role === 'model' ? 'assistant' : 'user', content: (c.parts || []).map((p) => p.text || '').join('') }))];
+    const r = await fetch(cfg.base.replace(/\/+$/, '') + '/chat/completions', { method: 'POST', signal: ctl.signal,
+      headers: { Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://drmuskelcoach.com', 'X-Title': 'Dr. Muskel Coach' },
+      body: JSON.stringify({ model: cfg.model, messages, max_tokens: 900, temperature: 0.5 }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(r.status + ' ' + String((d.error && (d.error.message || d.error)) || '').slice(0, 120));
+    const m = d.choices && d.choices[0] && d.choices[0].message;
+    const t = String((m && m.content) || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/\*\*?/g, '').trim();
+    if (!t) throw new Error('leere Antwort');
+    return { a: t, model: cfg.model };
+  } catch (e) { throw new Error(e.name === 'AbortError' ? 'Zeitüberschreitung' : String(e.message || e)); }
+  finally { clearTimeout(to); }
+}
+async function adminAiAlt(req, env) {
+  if (req.method === 'GET') { const c = await getAltLlm(env); return json(req, env, { ok: true, set: !!c, on: !!(c && c.on), base: c ? c.base : '', model: c ? c.model : '', hint: c ? c.key.slice(0, 4) + '…' + c.key.slice(-4) : '' }); }
+  const b = await req.json().catch(() => null); if (!b) return json(req, env, { ok: false, error: 'json' }, 400);
+  if (b.action === 'delete') { await setAltLlm(env, null); return json(req, env, { ok: true }); }
+  const old = await getAltLlm(env);
+  if (b.action === 'toggle') { if (!old) return json(req, env, { ok: false, error: 'none' }, 400); old.on = !!b.on; await setAltLlm(env, old); return json(req, env, { ok: true, on: old.on }); }
+  const base = String(b.base || '').trim(), model = String(b.model || '').trim().slice(0, 120), key = String(b.key || '').trim().replace(/\s/g, '') || (old && old.key) || '';
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[\w.\-\/]*)?$/i.test(base)) return json(req, env, { ok: false, error: 'base' }, 400);
+  if (!model || !key) return json(req, env, { ok: false, error: 'missing' }, 400);
+  const cfg = { base, model, key, on: b.on !== false };
+  try { const r = await altAsk(cfg, 'Antworte kurz auf Deutsch.', [{ role: 'user', parts: [{ text: 'Sag in einem Satz Hallo.' }] }]);
+    await setAltLlm(env, cfg); return json(req, env, { ok: true, set: true, on: cfg.on, a: r.a.slice(0, 200), model: r.model, hint: key.slice(0, 4) + '…' + key.slice(-4) }); }
+  catch (e) { return json(req, env, { ok: false, error: 'test', detail: String(e.message).slice(0, 200) }, 400); }
+}
 async function askHandler(req, env) {
-  const keys = await getAiKeys(env), enabled = keys.length > 0;
+  const keys = await getAiKeys(env), alt = await getAltLlm(env), altOn = !!(alt && alt.on), enabled = keys.length > 0 || altOn;
   if (req.method === 'GET') return json(req, env, { ok: true, enabled });
   if (req.method !== 'POST') return json(req, env, { ok: false, error: 'method' }, 405);
   if (!enabled) return json(req, env, { ok: false, error: 'off' }, 503);
@@ -847,7 +895,7 @@ async function askHandler(req, env) {
   if (food && await countSince(db, k, 'aif', now - 86400e3) >= AI_FOOD_DAILY) return json(req, env, { ok: false, error: 'limit_food', max: AI_FOOD_DAILY }, 429);
   const usable = [];
   for (const x of keys) if (await aiUsed(db, x.slot) < cap) usable.push(x);
-  if (!usable.length) return json(req, env, { ok: false, error: 'daily' }, 429);
+  if (!usable.length && !altOn) return json(req, env, { ok: false, error: 'daily' }, 429);
   const contents = [];
   if (Array.isArray(b.hist)) for (const m of b.hist.slice(-6)) if (m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string' && m.t.trim()) contents.push({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.t.slice(0, 600) }] });
   while (contents.length && contents[0].role !== 'user') contents.shift();
@@ -862,6 +910,7 @@ async function askHandler(req, env) {
     ? '\nYou are talking by VOICE right now: answer naturally and conversationally in 1–3 short spoken sentences, no lists, no emojis, no special characters, no abbreviations. You may end with a short follow-up question.'
     : '\nIhr sprecht gerade per SPRACHE miteinander: antworte natürlich und locker in 1–3 kurzen, gesprochenen Sätzen, ohne Aufzählungen, Emojis, Sonderzeichen oder Abkürzungen (schreib z. B. „Kilo“ statt „kg“). Du darfst mit einer kurzen Rückfrage enden.';
   let last = '';
+  if (altOn) { try { const r = await altAsk(alt, sys, contents); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: 'alt' }); } catch (e) { last = 'Zusatz-KI: ' + e.message; } }
   for (const x of usable) {
     await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
     try { const r = await geminiAsk(env, sys, contents, x.key, !!b.voice); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: x.slot }); }
@@ -1135,6 +1184,7 @@ export default {
         if (a === 'locked') return json(req, env, { ok: false, error: 'locked' }, 429);
         if (a !== 'ok') return json(req, env, { ok: false, error: 'unauthorized' }, 401);
         if (url.pathname === '/admin/ai-key') return await adminAiKey(req, env);
+        if (url.pathname === '/admin/ai-alt') return await adminAiAlt(req, env);
         if (url.pathname === '/admin/license-mode' && req.method === 'POST') {
           const body = await req.json().catch(() => null);
           if (!body || !['free', 'sale'].includes(body.mode)) return json(req, env, { ok: false, error: 'invalid_mode' }, 400);
