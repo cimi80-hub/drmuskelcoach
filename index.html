@@ -4064,7 +4064,12 @@ async function vcTTS(txt,lang,moodHint){ /* Coach-Stimme hat ihren eigenen 🔊-
   if(VCS.on===null) await vcSrvOk();
   if(my!==VCV.seq) return;
   if(vcUseAI()&&!/^local:/.test(vcVoicePref())){ const t0=performance.now();
-    try{ const url=await vcAudioUrl(say,mood); if(my!==VCV.seq) return; VCS.last=Math.round(performance.now()-t0); const r=await vcPlayUrl(url); if(r!=='blocked'&&r!=='error') return; }
+    try{ /* schneller Start: erst den ersten Satz vertonen und abspielen, den Rest währenddessen holen */
+      const m=say.match(/^(.{25,180}?[.!?])\s+(.{20,})$/s), parts=m?[m[1],m[2]]:[say];
+      const urls=parts.map(t=>vcAudioUrl(t,mood)); urls.forEach(u=>u.catch(()=>{}));
+      let r='';
+      for(let i=0;i<urls.length;i++){ const url=await urls[i]; if(my!==VCV.seq) return; if(!i) VCS.last=Math.round(performance.now()-t0); r=await vcPlayUrl(url); if(my!==VCV.seq) return; if(r==='blocked'||r==='error') break; }
+      if(r!=='blocked'&&r!=='error') return; }
     catch(e){ VCS.fail=Date.now()+5*60e3; } if(my!==VCV.seq) return; }
   return vcLocalSpeak(say,lang,mood); }
 try{ if(window.speechSynthesis){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices(); } }catch(e){}
@@ -5692,7 +5697,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18q';
+const APP_VERSION='2026-12-18r';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
