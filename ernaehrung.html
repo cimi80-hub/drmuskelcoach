@@ -118,7 +118,8 @@ table.nt tr.sub td:first-child{padding-left:14px;color:var(--mut)}
 .chat{display:flex;flex-direction:column;gap:8px;min-height:120px}
 .msg{max-width:88%;padding:10px 13px;border-radius:16px;white-space:pre-wrap}
 .msg.me{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:4px}
-.msg.co{align-self:flex-start;background:var(--card2);border-bottom-left-radius:4px}
+.msg.co{align-self:flex-start;background:var(--card2);border-bottom-left-radius:4px;cursor:pointer}
+.msg.co.rd{box-shadow:0 0 0 2px #22d3a5}
 .review .it{border-top:1px solid var(--line);padding:10px 0}
 .review .it:first-child{border-top:0}
 .flag{font-size:12px;color:var(--warn);margin-top:4px}
@@ -1881,7 +1882,10 @@ $('#cEx').innerHTML=EX.map(e=>`<span class="chip">${esc(e)}</span>`).join('');
 $$('#cEx .chip').forEach(c=>c.onclick=()=>{$('#cIn').value=c.textContent;sendCoach();});
 $('#cSend').onclick=sendCoach;
 $('#cIn').onkeydown=(e)=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendCoach();}};
-function bubble(txt,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=txt;$('#chat').prepend(d);return d;}
+function bubble(txt,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=txt;if(who==='co') d.title=F.lang==='en'?'Tap to read aloud':'Antippen zum Vorlesen';$('#chat').prepend(d);return d;}
+/* Coach-Nachricht antippen = vorlesen (jedes Antippen startet neu) */
+document.addEventListener('click',e=>{ const d=e.target.closest&&e.target.closest('#chat .msg.co'); if(!d||e.target.closest('a,button,select,input')) return; const t=d.textContent.trim(); if(!t||/^💭/.test(t)) return;
+  d.classList.add('rd'); setTimeout(()=>d.classList.remove('rd'),900); if(!tts){ tts=true; try{ localStorage.setItem('dmc_food_tts','1'); $('#ttsBtn').textContent='🔊'; }catch(x){} } try{ ttsStop(); }catch(x){} speak(t); });
 async function sendCoach(){
   let txt=$('#cIn').value.trim(); if(!txt) return; $('#cIn').value='';
   if(mealHint){ if(!/fr(ü|ue)hst|mittag|abend|snack|breakfast|lunch|dinner/i.test(txt)) txt=mealName(mealHint)+': '+txt; mealHint=null; }
@@ -1937,9 +1941,23 @@ function reviewCard(p){
 }
 // Sprache rein (Mikrofon)
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null, recOn=false;
+/* iPhone-App: Apples native Spracherkennung (mit Rauschunterdrückung) und Sprachausgabe */
+function nPlug(n){ try{ const C=window.Capacitor; if(C&&C.isPluginAvailable&&C.isPluginAvailable(n)) return (C.Plugins&&C.Plugins[n])||C.registerPlugin(n); }catch(e){} return null; }
+let nRec=null;
+async function micNative(S){ if(nRec){ nRec(); return; }
+  try{ ttsStop(); }catch(e){}
+  try{ let p=await S.checkPermissions(); if(p.speechRecognition!=='granted') p=await S.requestPermissions(); if(p.speechRecognition!=='granted'){ micKb(F.lang==='en'?'Speech recognition not allowed – you can use 🎙️ on the keyboard.':'Spracherkennung nicht erlaubt – du kannst 🎙️ auf der Tastatur nutzen.'); return; } }catch(e){}
+  const inp=$('#cIn'), btn=$('#micBtn'); let heard='', done=false, sil=0; const tms=[], lst=[]; const T=(f,ms)=>{ const t=setTimeout(f,ms); tms.push(t); return t; };
+  const fin=async()=>{ if(done) return; done=true; nRec=null; tms.forEach(clearTimeout); try{ await S.stop(); }catch(e){} lst.forEach(l=>{ try{ l.remove(); }catch(e){} });
+    btn.classList.remove('rec'); inp.placeholder=inp.dataset.ph||inp.placeholder; if(heard.trim()){ inp.value=heard.trim(); sendCoach(); } else toast(F.lang==='en'?'Didn’t hear anything – tap 🎙️ and speak right away.':'Nichts gehört – tippe auf 🎙️ und sprich direkt los.'); };
+  nRec=fin; btn.classList.add('rec'); if(!inp.dataset.ph) inp.dataset.ph=inp.placeholder; inp.placeholder=F.lang==='en'?'Listening … (tap again = done)':'Ich höre zu … (nochmal tippen = fertig)';
+  try{ lst.push(await S.addListener('partialResults',d=>{ const m=((d&&d.matches&&d.matches[0])||'').trim(); if(!m) return; if(!heard) T(fin,11000); heard=m; inp.value=m; clearTimeout(sil); sil=T(fin,2500); })); }catch(e){}
+  T(()=>{ if(!heard) fin(); },7000);
+  try{ await S.start({language:F.lang==='en'?'en-US':'de-DE',maxResults:1,partialResults:true,popup:false}); }catch(e){ fin(); } }
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function micKb(msg){ const i=$('#cIn'); try{ i.focus({preventScroll:true}); }catch(e){ i.focus(); } toast(msg||'Tippe auf der Tastatur unten auf 🎙️ (Diktieren), sprich und dann ➤'); }
 $('#micBtn').onclick=()=>{
+  { const NS=nPlug('SpeechRecognition'); if(NS){ micNative(NS); return; } }
   if(!SR){ micKb('Spracheingabe hier nicht verfügbar – nutze 🎙️ auf der Tastatur.'); return; }
   if(recOn){ try{ rec.stop(); }catch(e){} return; }
   // Nach 2 Fehlversuchen auf dem iPhone: direkt Tastatur-Diktat (lange drücken = nochmal direkt probieren)
@@ -1978,7 +1996,9 @@ function ttsKick(){ try{ if(!ttsEl){ ttsEl=new Audio(); ttsEl.setAttribute('play
     if(!ttsEl._ok){ ttsEl.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; const pr=ttsEl.play(); if(pr&&pr.then) pr.then(()=>{ ttsEl._ok=1; }).catch(()=>{}); } }catch(e){}
   try{ const ss=window.speechSynthesis; if(ss&&!ttsKick.ss){ ttsKick.ss=1; const u=new SpeechSynthesisUtterance(' '); u.volume=0; ss.speak(u); } }catch(e){} }
 document.addEventListener('touchend',ttsKick,{passive:true}); document.addEventListener('click',ttsKick);
-function speakLocal(txt){ if(!window.speechSynthesis) return; try{ speechSynthesis.cancel(); setTimeout(()=>{ try{ speechSynthesis.resume(); const u=new SpeechSynthesisUtterance(txt.replace(/kcal/g,'Kalorien').replace(/ g /g,' Gramm ')); const v=bestVoice(); if(v){ u.voice=v; u.lang=v.lang; } else u.lang=F.lang==='en'?'en-GB':'de-DE'; u.rate=1.02; speechSynthesis.speak(u); }catch(e){} },120); }catch(e){} }
+function ttsStop(){ ttsSeq++; try{ ttsEl&&ttsEl.pause(); }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} try{ const N=nPlug('TextToSpeech'); if(N) N.stop().catch(()=>{}); }catch(e){} }
+function speakLocal(txt){ const N=nPlug('TextToSpeech'); if(N){ N.speak({text:txt.replace(/kcal/g,F.lang==='en'?'calories':'Kalorien').replace(/ g /g,F.lang==='en'?' grams ':' Gramm '),lang:F.lang==='en'?'en-US':'de-DE',rate:1,pitch:1,volume:1,category:'playback'}).catch(()=>{}); return; }
+  if(!window.speechSynthesis) return; try{ speechSynthesis.cancel(); setTimeout(()=>{ try{ speechSynthesis.resume(); const u=new SpeechSynthesisUtterance(txt.replace(/kcal/g,'Kalorien').replace(/ g /g,' Gramm ')); const v=bestVoice(); if(v){ u.voice=v; u.lang=v.lang; } else u.lang=F.lang==='en'?'en-GB':'de-DE'; u.rate=1.02; speechSynthesis.speak(u); }catch(e){} },120); }catch(e){} }
 async function speak(txt){ if(!tts||!txt) return; const my=++ttsSeq; const say=String(txt).replace(/[*_#•✓✔︎✅⚠️ⓘ]/g,' ').replace(/\s+/g,' ').trim().slice(0,600); if(!say) return;
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
   if(Date.now()>ttsSrvFail){ const ac=new AbortController(), to=setTimeout(()=>ac.abort(),9000);
@@ -1986,7 +2006,7 @@ async function speak(txt){ if(!tts||!txt) return; const my=++ttsSeq; const say=S
       const r=await fetch(TTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:say,voice,lang:F.lang==='en'?'en':'de',mood:'info',rate:1}),signal:ac.signal});
       if(!r.ok) throw new Error('tts '+r.status); const blob=await r.blob(); if(!blob.size) throw new Error('leer'); if(my!==ttsSeq) return;
       if(!ttsEl){ ttsEl=new Audio(); ttsEl.setAttribute('playsinline',''); } const url=URL.createObjectURL(blob); try{ if(ttsEl._url) URL.revokeObjectURL(ttsEl._url); }catch(e){} ttsEl._url=url; ttsEl.src=url;
-      await ttsEl.play(); return; }
+      await ttsEl.play(); ttsEl.onerror=()=>{ if(my===ttsSeq) speakLocal(say); }; return; }
     catch(e){ if(!(e&&e.name==='NotAllowedError')) ttsSrvFail=Date.now()+5*60e3; } finally{ clearTimeout(to); } }
   if(my===ttsSeq) speakLocal(say); }
 
