@@ -2001,7 +2001,7 @@ function fStopBtn(on){ let b=document.getElementById('fStopBtn'); if(!b){ if(!on
     b.onclick=e=>{ e.stopPropagation(); ttsStop(); }; document.body.appendChild(b); }
   b.textContent=F.lang==='en'?'⏹ Stop reading':'⏹ Vorlesen stoppen'; b.style.display=on?'block':'none'; }
 function ttsStop(){ ttsSeq++; try{ fStopBtn(false); }catch(e){} try{ ttsEl&&ttsEl.pause(); }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} try{ const N=nPlug('TextToSpeech'); if(N) N.stop().catch(()=>{}); }catch(e){} }
-function speakLocal(txt){ const N=nPlug('TextToSpeech'); if(N){ N.speak({text:txt.replace(/kcal/g,F.lang==='en'?'calories':'Kalorien').replace(/ g /g,F.lang==='en'?' grams ':' Gramm '),lang:F.lang==='en'?'en-US':'de-DE',rate:1,pitch:1,volume:1,category:'playback'}).catch(()=>{}); return; }
+function speakLocal(txt){
   if(!window.speechSynthesis) return; try{ speechSynthesis.cancel(); setTimeout(()=>{ try{ speechSynthesis.resume(); const u=new SpeechSynthesisUtterance(txt.replace(/kcal/g,'Kalorien').replace(/ g /g,' Gramm ')); const v=bestVoice(); if(v){ u.voice=v; u.lang=v.lang; } else u.lang=F.lang==='en'?'en-GB':'de-DE'; u.rate=1.02; speechSynthesis.speak(u); }catch(e){} },120); }catch(e){} }
 async function speak(txt){ if(!tts||!txt) return; const my=++ttsSeq; const say=String(txt).replace(/[*_#•✓✔︎✅⚠️ⓘ]/g,' ').replace(/\s+/g,' ').trim().slice(0,600); if(!say) return;
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}

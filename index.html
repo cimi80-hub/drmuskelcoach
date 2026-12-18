@@ -4044,8 +4044,7 @@ function vcLocalVoice(lang){ const ss=window.speechSynthesis; if(!ss) return nul
     if(v.lang.toLowerCase().replace('_','-')===(L==='de'?'de-de':'en-us')) sc+=6; if(v.localService) sc+=2; if(sc>bs){ bs=sc; best=v; } }
   return best; }
 const VC_LMOOD={info:[1,1],start:[1.03,1.02],confirm:[1.08,1],pr:[1.05,1.06],rest:[0.92,0.98],finish:[1.02,1.03],error:[0.95,0.99],food:[0.98,1]};
-function vcLocalSpeak(txt,lang,mood){ const N=vcNTTS(); if(N){ const P=vcPersona(), M=VC_LMOOD[mood]||VC_LMOOD.info; VC.ntts=true;
-    return N.speak({text:txt,lang:lang||(LANG==='en'?'en-US':'de-DE'),rate:Math.min(1.4,P.rate*M[0]*vcRate()),pitch:1,volume:1,category:'playback'}).catch(()=>{}).finally(()=>{ VC.ntts=false; }); }
+function vcLocalSpeak(txt,lang,mood){
   try{ const ss=window.speechSynthesis; if(!ss) return; ss.cancel();
   setTimeout(()=>{ try{ ss.resume(); const P=vcPersona(), M=VC_LMOOD[mood]||VC_LMOOD.info; const u=new SpeechSynthesisUtterance(txt); u.lang=lang||(LANG==='en'?'en-US':'de-DE');
     u.rate=Math.min(1.5,P.rate*M[0]*vcRate()); const v=vcLocalVoice(u.lang); if(v){ u.voice=v; u.lang=v.lang; }
@@ -5702,7 +5701,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18u';
+const APP_VERSION='2026-12-18v';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
