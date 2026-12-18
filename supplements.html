@@ -108,7 +108,9 @@ function daysTxt(s){ const d=s.days||[]; if(!d.length||d.length===7) return L('t
 /* ---------- Mitteilungen (nur iPhone-App, Capacitor Local Notifications) ---------- */
 const NID0=7300, NMAX=60;
 const C=window.Capacitor;
-const N=(()=>{ try{ if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin) return C.registerPlugin('LocalNotifications'); }catch(e){} return null; })();
+const IS_APP=(()=>{ try{ if(!C) return false; if(C.isNativePlatform&&C.isNativePlatform()) return true; if(C.getPlatform&&C.getPlatform()==='ios') return true;
+  if(C.isPluginAvailable&&C.isPluginAvailable('LocalNotifications')) return true; if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.bridge) return true; }catch(e){} return false; })();
+const N=(()=>{ try{ if(IS_APP){ if(C.Plugins&&C.Plugins.LocalNotifications) return C.Plugins.LocalNotifications; if(C.registerPlugin) return C.registerPlugin('LocalNotifications'); } }catch(e){} return null; })();
 let PERM='na';
 async function permState(){ if(!N) return 'na'; try{ const p=await N.checkPermissions(); return p.display; }catch(e){ return 'na'; } }
 function buildNotifs(){
@@ -150,15 +152,15 @@ function render(){
     if(PERM==='granted') h+=`<div class="card nbox"><div style="font-size:26px">🔔</div><div class="t"><b>${L('Erinnerungen sind an','Reminders are on')}</b><span>${L('Dein iPhone erinnert dich zu jeder Uhrzeit – mit Apple Watch auch am Handgelenk.','Your iPhone reminds you at each time – with an Apple Watch on your wrist too.')}</span></div></div>`;
     else if(SUP.length) h+=`<div class="card nbox"><div style="font-size:26px">🔕</div><div class="t"><b>${L('Erinnerungen sind aus','Reminders are off')}</b><span>${PERM==='denied'?L('Mitteilungen sind blockiert. Erlaube sie in den iPhone-Einstellungen unter Mitteilungen › Dr. Muskel Coach.','Notifications are blocked. Allow them in iPhone Settings › Notifications › Dr. Muskel Coach.'):L('Erlaube Mitteilungen, damit dein iPhone dich erinnert.','Allow notifications so your iPhone can remind you.')}</span></div>${PERM==='denied'?'':`<button class="btn2 acc" id="permBtn">${L('Erlauben','Allow')}</button>`}</div>`;
   } else {
-    h+=`<div class="card nbox"><div style="font-size:26px">📲</div><div class="t"><b>${L('Erinnerungen in der iPhone-App','Reminders in the iPhone app')}</b><span>${L('Hier im Browser kannst du abhaken. Mitteilungen zur Uhrzeit gibt es in der App „Dr. Muskel Coach“ aus dem App Store.','In the browser you can tick off doses. Timed notifications are available in the “Dr. Muskel Coach” app from the App Store.')}</span></div></div>`;
+    h+=`<div class="card nbox"><div style="font-size:26px">📲</div><div class="t"><b>${L('Erinnerungen in der iPhone-App','Reminders in the iPhone app')}</b><span>${L('Hier im Browser kannst du abhaken. Mitteilungen zur Uhrzeit gibt es in der App „Dr. Muskel Coach“ aus dem App Store.','In the browser you can tick off doses. Timed notifications are available in the “Dr. Muskel Coach” app from the App Store.')}</span></div></div><p class="note" style="margin:-6px 4px 12px">${esc(techTxt())}</p>`;
   }
   /* Heute */
   h+=`<h2>${L('Heute','Today')}${doses.length?` · ${[...done].filter(k=>doses.some(d=>d.key===k)).length}/${doses.length}`:''}</h2>`;
   if(!doses.length) h+=`<div class="empty">${SUP.length?L('Heute ist nichts geplant.','Nothing planned for today.'):L('Lege dein erstes Supplement an – z. B. Vitamin D3, Kreatin oder Omega-3.','Add your first supplement – e.g. vitamin D3, creatine or omega-3.')}</div>`;
   doses.forEach(d=>{ const ok=done.has(d.key); h+=`<button class="dose${ok?' done':''}" data-k="${esc(d.key)}"><span class="tm">${esc(d.t)}</span><span class="nm"><b>${esc(d.s.ic||'💊')} ${esc(d.s.name)}</b>${d.s.amt?`<span>${esc(d.s.amt)}</span>`:''}</span><span class="ck">${ok?'✓':''}</span></button>`; });
   /* Liste */
-  h+=`<h2>${L('Deine Supplements','Your supplements')}</h2>`;
-  SUP.forEach((s,i)=>{ h+=`<button class="sup${s.on===false?' off':''}" data-i="${i}"><span class="ic">${esc(s.ic||'💊')}</span><span class="nm"><b>${esc(s.name)}${s.amt?` · ${esc(s.amt)}`:''}</b><span>${(s.times||[]).map(esc).join(' · ')} · ${esc(daysTxt(s))}${s.on===false?' · '+L('pausiert','paused'):''}</span></span><span class="ed">›</span></button>`; });
+  h+=`<h2>${L('Deine Supplements','Your supplements')}</h2>${SUP.length?`<p class="note" style="margin:-4px 2px 10px">${L('Antippen zum Ändern von Uhrzeit, Menge und Tagen – oder zum Löschen.','Tap to change time, amount and days – or to delete.')}</p>`:''}`;
+  SUP.forEach((s,i)=>{ h+=`<button class="sup${s.on===false?' off':''}" data-i="${i}"><span class="ic">${esc(s.ic||'💊')}</span><span class="nm"><b>${esc(s.name)}${s.amt?` · ${esc(s.amt)}`:''}</b><span>${(s.times||[]).map(esc).join(' · ')} · ${esc(daysTxt(s))}${s.on===false?' · '+L('pausiert','paused'):''}</span></span><span class="ed">✏️</span></button>`; });
   h+=`<button class="add" id="addBtn">＋ ${L('Supplement hinzufügen','Add supplement')}</button>`;
   /* Woche */
   if(SUP.length){
@@ -179,6 +181,7 @@ function render(){
   if($('permBtn')) $('permBtn').onclick=async()=>{ const r=await resched(true); render(); if(r==='denied') toast(L('Mitteilungen wurden nicht erlaubt','Notifications were not allowed')); };
 }
 
+function techTxt(){ let t='Technik: '; try{ t+=C?('Capacitor '+(C.getPlatform?C.getPlatform():'?')+(C.isNativePlatform?(C.isNativePlatform()?' nativ':' nicht nativ'):'')+(C.isPluginAvailable?(' · LN '+(C.isPluginAvailable('LocalNotifications')?'ja':'nein')):'')):'kein Capacitor (Browser)'; }catch(e){ t+='Fehler '+e; } return t; }
 async function diag(){ const el=$('diag'); if(!el) return; let pend='–';
   try{ if(N){ const p=await N.getPending(); pend=(p.notifications||[]).filter(n=>n.id>=NID0&&n.id<NID0+100).length; } }catch(e){ pend='Fehler: '+(e&&e.message||e); }
   el.textContent=L('Technik: ','Tech: ')+(N?'iPhone-App':(C?'Capacitor ohne native Plattform':L('Browser','browser')))+' · '+L('Erlaubnis: ','Permission: ')+PERM+' · '+L('geplant: ','scheduled: ')+pend; }
