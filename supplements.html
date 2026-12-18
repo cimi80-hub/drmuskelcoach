@@ -138,7 +138,7 @@ async function resched(ask){
     PERM=p.display; if(p.display!=='granted') return 'denied';
     await N.schedule({notifications:list.slice(0,NMAX)});
     return list.length>NMAX?'many':'ok';
-  }catch(e){ return 'err'; }
+  }catch(e){ window.__supErr=String(e&&e.message||e); return 'err'; }
 }
 
 /* ---------- Anzeige ---------- */
@@ -169,14 +169,28 @@ function render(){
       h+=`<div><div class="d">${WD[wdOf(d)]}</div><div class="bar"><i style="height:${p||0}%"></i></div><div class="p">${p==null?'–':p+'%'}</div></div>`; }
     h+=`</div><p class="note" style="margin:10px 0 0">${tot?L(`${tk} von ${tot} Einnahmen abgehakt (${Math.round(tk/tot*100)} %).`,`${tk} of ${tot} doses ticked off (${Math.round(tk/tot*100)}%).`):''}</p></div>`;
   }
+  h+=`<div class="card"><div class="nbox"><div style="font-size:26px">🧪</div><div class="t"><b>${L('Erinnerung testen','Test reminder')}</b><span>${L('Schickt in 10 Sekunden eine Probe-Mitteilung. Danach das iPhone sperren.','Sends a test notification in 10 seconds. Lock your iPhone afterwards.')}</span></div><button class="btn2" id="testBtn">${L('Testen','Test')}</button></div><p class="note" id="diag" style="margin:10px 0 0"></p></div>`;
   h+=`<p class="note">${L('Die App gibt keine Dosierung vor – die Menge trägst du selbst ein. Bei Fragen zur Einnahme, bei Vorerkrankungen oder Medikamenten sprich bitte mit deinem Arzt oder Apotheker. Deine Einträge bleiben nur auf diesem Gerät.','The app does not recommend doses – you enter the amount yourself. If you have questions about intake, health conditions or medication, please talk to your doctor or pharmacist. Your entries stay on this device only.')}</p>`;
   $('main').innerHTML=h;
   $('main').querySelectorAll('.dose').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; const a=new Set(LOG[today]||[]); if(a.has(k)) a.delete(k); else { a.add(k); if(navigator.vibrate) try{navigator.vibrate(15)}catch(e){} } LOG[today]=[...a]; saveLog(); render(); });
   $('main').querySelectorAll('.sup').forEach(b=>b.onclick=()=>edit(+b.dataset.i));
   $('addBtn').onclick=()=>edit(-1);
+  $('testBtn').onclick=testNotif; diag();
   if($('permBtn')) $('permBtn').onclick=async()=>{ const r=await resched(true); render(); if(r==='denied') toast(L('Mitteilungen wurden nicht erlaubt','Notifications were not allowed')); };
 }
 
+async function diag(){ const el=$('diag'); if(!el) return; let pend='–';
+  try{ if(N){ const p=await N.getPending(); pend=(p.notifications||[]).filter(n=>n.id>=NID0&&n.id<NID0+100).length; } }catch(e){ pend='Fehler: '+(e&&e.message||e); }
+  el.textContent=L('Technik: ','Tech: ')+(N?'iPhone-App':(C?'Capacitor ohne native Plattform':L('Browser','browser')))+' · '+L('Erlaubnis: ','Permission: ')+PERM+' · '+L('geplant: ','scheduled: ')+pend; }
+async function testNotif(){
+  if(!N){ toast(L('Nur in der iPhone-App möglich','Only possible in the iPhone app')); return; }
+  try{
+    let p=await N.checkPermissions(); if(p.display!=='granted') p=await N.requestPermissions(); PERM=p.display;
+    if(p.display!=='granted'){ render(); toast(L('Mitteilungen sind nicht erlaubt','Notifications are not allowed')); return; }
+    await N.schedule({notifications:[{id:NID0+99,title:L('💊 Test – Dr. Muskel Coach','💊 Test – Dr. Muskel Coach'),body:L('So sieht deine Supplement-Erinnerung aus.','This is how your supplement reminder looks.'),schedule:{at:new Date(Date.now()+10000),allowWhileIdle:true}}]});
+    toast(L('Test kommt in 10 Sekunden – jetzt iPhone sperren','Test arrives in 10 seconds – lock your iPhone now')); render();
+  }catch(e){ toast(L('Fehler: ','Error: ')+(e&&e.message||e)); const el=$('diag'); if(el) el.textContent+=' · '+(e&&e.message||e); }
+}
 /* ---------- Bearbeiten ---------- */
 function edit(i){
   const isNew=i<0; const tr=trainDays();
@@ -207,7 +221,7 @@ function edit(i){
       s.times=[...new Set(s.times.filter(t=>/^\d\d:\d\d$/.test(t)))].sort(); if(!s.times.length) s.times=['08:00'];
       if(isNew) SUP.push(s); else SUP[i]=s; saveSup(); close();
       const r=await resched(true); render();
-      toast(r==='ok'&&PERM==='granted'?L('Gespeichert – Erinnerung ist eingestellt 🔔','Saved – reminder is set 🔔'):r==='many'?L('Gespeichert – zu viele Erinnerungen, nicht alle sind aktiv','Saved – too many reminders, not all are active'):L('Gespeichert ✓','Saved ✓')); };
+      toast(r==='err'?L('Erinnerung konnte nicht eingestellt werden: ','Could not set reminder: ')+(window.__supErr||''):r==='ok'&&PERM==='granted'?L('Gespeichert – Erinnerung ist eingestellt 🔔','Saved – reminder is set 🔔'):r==='many'?L('Gespeichert – zu viele Erinnerungen, nicht alle sind aktiv','Saved – too many reminders, not all are active'):L('Gespeichert ✓','Saved ✓')); };
   }
   draw(); $('sheet').classList.add('on'); document.body.style.overflow='hidden';
 }
