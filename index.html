@@ -3929,11 +3929,23 @@ function vcLogSet(exId,ps){
 /* Mikrofon */
 /* Robuste Spracherkennung (iPhone-sicher): neue Instanz pro Tipp, Watchdogs, Stille-Erkennung, nie „hängen bleiben“ */
 const VREC={r:null,on:false,finish:null,tm:[]};
-function vcRecKill(){ VREC.tm.forEach(clearTimeout); VREC.tm=[]; const r=VREC.r; if(r){ try{ r.onstart=r.onresult=r.onerror=r.onend=null; r.abort(); }catch(e){} } VREC.r=null; VREC.finish=null; VREC.on=false; VC.on=false; VC.rec=null; }
+function vcRecKill(){ VREC.tm.forEach(clearTimeout); VREC.tm=[]; if(VREC.nat){ try{ VREC.nat.stop(); }catch(e){} VREC.nat=null; } const r=VREC.r; if(r){ try{ r.onstart=r.onresult=r.onerror=r.onend=null; r.abort(); }catch(e){} } VREC.r=null; VREC.finish=null; VREC.on=false; VC.on=false; VC.rec=null; }
 /* iPhone liefert Teil-Ergebnisse teils doppelt oder aufbauend („20“, „20 Kilo“) – nicht ohne Leerzeichen aneinanderkleben */
 function vcAddPart(arr,x){ const l=arr[arr.length-1]; if(l&&(x.startsWith(l)||x.includes(l))) arr[arr.length-1]=x; else if(l&&l.includes(x)) return; else arr.push(x); }
 function vcDedup(t){ const w=t.split(/\s+/), n=w.length; if(n>=2&&n%2===0){ const a=w.slice(0,n/2).join(' '), b=w.slice(n/2).join(' '); if(a.toLowerCase()===b.toLowerCase()) return a; } return t; }
-function vcRec(o){ const SR=vcSR(); if(!SR){ o.onError('unsupported'); return; }
+/* iPhone-App: Apples native Spracherkennung (Capacitor-Plugin) – im WebView liefert die Browser-Erkennung oft nichts */
+function vcNSR(){ try{ const C=window.Capacitor; if(C&&C.isPluginAvailable&&C.isPluginAvailable('SpeechRecognition')) return (C.Plugins&&C.Plugins.SpeechRecognition)||C.registerPlugin('SpeechRecognition'); }catch(e){} return null; }
+async function vcRecNative(o,S){ vcRecKill(); try{ const ss=window.speechSynthesis; if(ss) ss.cancel(); }catch(e){} try{ if(typeof vcStopSpeak==='function') vcStopSpeak(); }catch(e){}
+  let heard='', handled=false, silence=0; const lst=[];
+  const T=(f,ms)=>{ const t=setTimeout(f,ms); VREC.tm.push(t); return t; };
+  const finish=async(why)=>{ if(handled) return; handled=true; VREC.tm.forEach(clearTimeout); VREC.tm=[]; try{ await S.stop(); }catch(e){} lst.forEach(l=>{ try{ l.remove(); }catch(e){} });
+    VREC.finish=null; VREC.nat=null; VREC.on=false; VC.on=false; o.onState(false); const t=heard.trim(); if(t) o.onFinal(t); else o.onError(why||'no-speech'); };
+  try{ let p=await S.checkPermissions(); if(p.speechRecognition!=='granted') p=await S.requestPermissions(); if(p.speechRecognition!=='granted'){ o.onError('not-allowed'); return; } }catch(e){}
+  VREC.nat=S; VREC.finish=()=>finish(); VREC.on=true; VC.on=true; o.onState(true);
+  try{ lst.push(await S.addListener('partialResults',d=>{ const m=((d&&d.matches&&d.matches[0])||'').trim(); if(!m) return; heard=m; o.onText(m); clearTimeout(silence); silence=T(()=>finish(),1600); })); }catch(e){}
+  T(()=>{ if(!heard) finish('start-timeout'); },9000); T(()=>finish(),20000);
+  try{ const r=await S.start({language:LANG==='en'?'en-US':'de-DE',maxResults:1,partialResults:true,popup:false}); const m=r&&r.matches&&r.matches[0]; if(m&&!heard){ heard=m; } }catch(e){ if(!handled) finish(heard?null:'start-failed'); } }
+function vcRec(o){ const NS=vcNSR(); if(NS){ vcRecNative(o,NS); return; } const SR=vcSR(); if(!SR){ o.onError('unsupported'); return; }
   vcRecKill(); vcAudioKick(); const wait=0; /* iPhone: Mikrofon MUSS direkt im Tipp starten – jede Verzögerung (z. B. nach der Sprachausgabe) blockiert iOS still */
   try{ const ss=window.speechSynthesis; if(ss) ss.cancel(); }catch(e){}
   const go=()=>{ let r; try{ r=new SR(); }catch(e){ o.onError('start-failed'); return; }
@@ -4455,8 +4467,8 @@ function coDictate(){ const i=$('coIn'); if(!i) return; i.value=''; i.placeholde
 function coListen(){
   if(CO.typing) return;
   if(VREC.on&&VREC.finish){ VREC.finish(); return; }
-  if(vcKbMode()){ coDictate(); return; }
-  const b=$('coMic'); if(!vcSR()){ coDictate(); return; }
+  if(vcKbMode()&&!vcNSR()){ coDictate(); return; }
+  const b=$('coMic'); if(!vcSR()&&!vcNSR()){ coDictate(); return; }
   const ph=LX('Frag deinen Coach …','Ask your coach …');
   vcRec({ onState:on=>{ b&&b.classList.toggle('on',on); const i=$('coIn'); if(i) i.placeholder=on?LX('Ich höre zu … (nochmal tippen = fertig)','Listening … (tap again = done)'):ph; },
     onText:t=>{ const i=$('coIn'); if(i) i.value=t; },
@@ -4465,7 +4477,7 @@ function coListen(){
       if(CO.vm){ CO.vmFail=(CO.vmFail||0)+1; if(er==='not-allowed'||er==='service-not-allowed'||er==='audio-capture'||CO.vmFail>=3){ coVMSet(false,LX('Ich höre dich gerade nicht – Voice-Gespräch beendet. Tippe auf 🎧, um es nochmal zu versuchen, oder schreib mir einfach.','I can\'t hear you right now – voice chat ended. Tap 🎧 to try again, or just type.')); } else setTimeout(()=>{ if(CO.vm) coListen(); },500); return; }
       if(vcIOS()&&er!=='audio-capture'&&er!=='network'&&(coListen.fails=(coListen.fails||0)+1)<2){
         coPush('a',LX('Nichts gehört – tippe nochmal auf 🎙️ und sprich direkt los. Klappt es öfter nicht: oben 🔊 ausschalten, dann blockiert die Sprachausgabe das Mikro nicht.','Didn’t hear anything – tap 🎙️ again and speak right away. If it keeps failing: switch off 🔊 at the top so the voice output doesn’t block the mic.'),true); coRender(); return; }
-      if(vcIOS()&&er!=='audio-capture'&&er!=='network'){ vcKbSet(true); coPush('a',LX('Die iPhone-Spracherkennung hat nichts geliefert. Ab jetzt öffnet 🎙️ die Tastatur – dort auf das Diktier-Mikrofon tippen. (Grünen Knopf 2 Sek. halten = direkte Erkennung wieder probieren.)','iPhone speech recognition returned nothing. From now on I use the keyboard dictation – tap 🎙️ again.'),true); coRender(); return; }
+      if(vcIOS()&&!vcNSR()&&er!=='audio-capture'&&er!=='network'){ vcKbSet(true); coPush('a',LX('Die iPhone-Spracherkennung hat nichts geliefert. Ab jetzt öffnet 🎙️ die Tastatur – dort auf das Diktier-Mikrofon tippen. (Grünen Knopf 2 Sek. halten = direkte Erkennung wieder probieren.)','iPhone speech recognition returned nothing. From now on I use the keyboard dictation – tap 🎙️ again.'),true); coRender(); return; }
       coPush('a',vcErrTxt(er),true); coRender(); } }); }
 
 function finishLive(){
@@ -5673,7 +5685,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18n';
+const APP_VERSION='2026-12-18o';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
