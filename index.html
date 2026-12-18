@@ -5615,7 +5615,7 @@ async function nativeRemind(rt,on){ try{
   const [h,m]=(rt.time||'17:00').split(':').map(Number), pre=+rt.pre||0, L=(de,en)=>LANG==='en'?en:de;
   const list=(SCHED.wd||[]).map((w,i)=>{ let min=h*60+m-pre, d=w; if(min<0){ min+=1440; d=(w+6)%7; }
     return {id:7100+i,title:L('💪 Zeit fürs Training','💪 Time to train'),body:pre?L(`In ${pre>=60?pre/60+' Std.':pre+' Min.'} geht's los – dein Plan wartet.`,`Starting in ${pre>=60?pre/60+' h':pre+' min'} – your plan is ready.`):L('Dein Plan wartet – los geht\'s!','Your plan is ready – let\'s go!'),
-      schedule:{on:{weekday:((d+1)%7)+1,hour:Math.floor(min/60),minute:min%60},repeats:true,allowWhileIdle:true}}; });
+      schedule:{on:{weekday:((d+1)%7)+1,hour:Math.floor(min/60),minute:min%60},repeats:true,allowWhileIdle:true},sound:'default'}; });
   if(!list.length) return 'err';
   await N.schedule({notifications:list}); localStorage.setItem('mc_rem_nat','1'); return 'ok';
 }catch(e){ return 'err'; } }
@@ -5671,7 +5671,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18h';
+const APP_VERSION='2026-12-18i';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
