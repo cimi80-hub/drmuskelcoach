@@ -5348,7 +5348,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-17m';
+const APP_VERSION='2026-12-18a';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -5422,21 +5422,33 @@ const WN_SHOW=5; /* so viele Neuigkeiten sieht man sofort, der Rest per „weite
 const WN_VER='3.4';
 const WN_IOS_BASE='3.4'; /* iPhone-App startet mit 3.4: alter Verlauf dort nicht zeigen, erst neue Updates */
 const WN_OFF=()=>false; /* iPhone-App: zeigt Web-Version 3.4 als „Version 1.0“ */
-const WN_LABEL=()=>'1.3.0'; /* überall dieselbe Nummer wie im App Store */
-const WN_SUB=()=>LX('Laufen mit GPS + Training zu Hause + neue Startseite 🏃','GPS running + home training + new home screen 🏃');
-const WN_HIGHLIGHTS=[
+/* Aktuelle App-Store-Version: erst auf '1.3.0' stellen, wenn 1.3 bei Apple freigegeben ist */
+const WN_CUR='1.1.0';
+const WN_LABEL=()=>WN_CUR; /* überall dieselbe Nummer wie im App Store */
+const WN_SUB_11=()=>LX('AI + Gym-Übungen + Ernährungs-Tracker – neueste echte KI 🤖','AI + gym exercises + nutrition tracker – latest real AI 🤖');
+const WN_SUB_13=()=>LX('Laufen mit GPS + Training zu Hause + neue Startseite 🏃','GPS running + home training + new home screen 🏃');
+const WN_SUB=()=>WN_CUR==='1.3.0'?WN_SUB_13():WN_SUB_11();
+const WN_HL_11=[
+  ['🏠',LX('Training zu Hause','Training at home'),LX('Neu: 27 Übungen ohne Geräte – jede mit Video – und der fertige Plan „Zu Hause – ohne Geräte“. Du brauchst nur eine Matte und einen Stuhl.','New: 27 exercises without equipment – each with video – and the ready-made plan “At home – no equipment”. All you need is a mat and a chair.')],
+  ['🤖',LX('Echte KI – neueste Generation','Real AI – latest generation'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung, auch per Sprache.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition, by voice too.')],
+  ['🍽️',LX('KI-Ernährungs-Coach','AI nutrition coach'),LX('Über 33.000 Lebensmittel, Barcode-Scan, AI-Scan für dein Gericht, Fastfood und türkische Küche – die KI kennt deine Tageswerte und sagt dir, was noch fehlt.','33,000+ foods, barcode scan, AI scan for your dish, fast food and Turkish cuisine – the AI knows your daily numbers and tells you what’s missing.')],
+  ['🎬',LX('Live-Clips aller Übungen','Live clips of every exercise'),LX('Alle 129 Übungen als echte Live-Clips mit Athlet oder Athletin – keine langweiligen Figuren mehr. Du wählst deinen Coach.','All 129 exercises as real live clips with a male or female athlete – no more boring figures. You pick your coach.')],
+  ['🍑',LX('Frauen-Training','Women’s training'),LX('3 Tage, 2 Level, 5 Ziele – mit Po-Fokus und automatischer Steigerung.','3 days, 2 levels, 5 goals – glute focus and automatic progression.')],
+];
+const WN_HL_13=[
   ['🏃',LX('Laufen & Strecke','Running & route'),LX('Neu: Lauf- und Radstrecken mit GPS aufzeichnen – mit Karte, Tempo, Distanz und verbrannten Kalorien.','New: record running and cycling routes with GPS – with map, pace, distance and calories burned.')],
   ['🏠',LX('Training zu Hause','Training at home'),LX('27 Übungen ohne Geräte – jede mit Video – und der fertige Plan „Zu Hause – ohne Geräte“. Du brauchst nur eine Matte und einen Stuhl.','27 exercises without equipment – each with video – and the ready-made plan “At home – no equipment”. All you need is a mat and a chair.')],
   ['🗂️',LX('Neue Startseite','New home screen'),LX('Alles logisch sortiert: oben dein Training (GYM-Plan, zu Hause, Laufen), in der Mitte der Food Tracker, unten Statistik und Freunde. Die Neuigkeiten findest du jetzt jederzeit unter Profil › Konto.','Everything sorted logically: your training at the top (gym plan, home, running), the food tracker in the middle, stats and friends at the bottom. You can now find what’s new anytime under Profile › Account.')],
   ['⭐',LX('Vollversion als Abo','Full version as subscription'),LX('7 Tage gratis testen, danach Monats-Abo oder günstiges Jahres-Abo – jederzeit in deinen Apple-Einstellungen kündbar.','Try 7 days free, then a monthly or a great-value yearly subscription – cancel anytime in your Apple settings.')],
   ['🤖',LX('Echte KI-Coaches','Real AI coaches'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition.')],
 ];
+const WN_HIGHLIGHTS=WN_CUR==='1.3.0'?WN_HL_13:WN_HL_11;
 function whatsNewHTML(){
   return `<div class="wnbox wnfit wn2" style="--wf:15px;--wg:10px;--wl:3"><button class="wnx" id="wnX" aria-label="${LX('Schließen','Close')}">✕</button>
     <div class="wnhd"><span>🚀</span><div><b>${LX('Version '+WN_LABEL()+' ist da!','Version '+WN_LABEL()+' is here!')}</b><small>${WN_SUB()}</small></div></div>
     <ul>${WN_HIGHLIGHTS.map(c=>`<li class="isnew"><i>${c[0]}</i><div><b>${esc(c[1])} <em class="nbadge">${LX('NEU','NEW')}</em></b><small>${esc(c[2])}</small></div></li>`).join('')}</ul>
     <button class="savebtn" id="wnOk">${LX('Los geht’s 💪','Let’s go 💪')}</button></div>`; }
-function showWhatsNew(force){ let seen=''; try{ seen=localStorage.getItem('mc_seen_wn')||''; }catch(e){}
+function showWhatsNew(force){ let seen=''; try{ seen=localStorage.getItem('mc_seen_wn')||''; if(!seen&&WN_CUR==='1.1.0'&&localStorage.getItem('mc_seen_ver')){ seen=WN_CUR; localStorage.setItem('mc_seen_wn',seen); } }catch(e){}
   /* nur einmal pro App-Store-Version (WN_LABEL), nicht bei jedem kleinen Web-Update */
   if(!force&&seen===WN_LABEL()) return;
   if(WN_OFF()) return;
