@@ -3390,10 +3390,10 @@ function logTraining(date,idx){
   const d=plan.days[idx]; const groups=[...new Set(d.items.flatMap(i=>(exById(i.id)||{g:[]}).g))].filter(g=>g!=='cardio');
   LOG.push({date,day:idx,name:d.name,groups,kcal:Math.round(kcalDay(d)),ts:Date.now()}); LOG.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts); saveLog();
 }
-const lastLog=()=>LOG.length?LOG[LOG.length-1]:null;
+const lastLog=()=>{ for(let i=LOG.length-1;i>=0;i--){ if(Number.isInteger(LOG[i].day)) return LOG[i]; } return null; }; /* Lauf-/Rad-Einträge haben keinen Plan-Tag */
 const shortName=i=>{const n=(plan.days[i]||{}).name||('Tag '+(i+1)); return n.replace(/^Tag\s*\d+\s*[–-]\s*/,'')||n;};
 // Smarte Reihenfolge: nach dem zuletzt erledigten Tag kommt der nächste – egal ob ein Termin ausgefallen ist
-function nextIdx(){ const l=lastLog(); if(!l) return 0; return (l.day+1)%plan.days.length; }
+function nextIdx(){ const l=lastLog(); if(!l||!plan.days.length) return 0; return ((l.day+1)%plan.days.length)||0; }
 // Plant die nächsten Termine (Datum -> Plan-Tag) ab heute
 function upcoming(n){
   const out=[], today=new Date(), doneToday=LOG.some(l=>l.date===ymd(today));
@@ -3543,7 +3543,7 @@ function renderCal(){
   for(let i=0;i<off;i++) cells+='<div class="c out"></div>';
   for(let dn=1;dn<=nd;dn++){ const d=new Date(y,m,dn), k=ymd(d), lg=LOG.filter(x=>x.date===k), u=upMap[k];
     let cls='', em='';
-    if(lg.length){cls='done'; em='T'+(lg[lg.length-1].day+1);} else if(u){cls='plan'; em='T'+(u.idx+1);} else if(k<today&&k>=SCHED.since&&SCHED.wd.includes(wdOf(d))){cls='miss'; em='–';}
+    if(lg.length){cls='done'; const pl=lg.filter(x=>Number.isInteger(x.day)); em=pl.length?'T'+(pl[pl.length-1].day+1):(lg.some(x=>x.run)?'🏃':'✓');} else if(u){cls='plan'; em='T'+(u.idx+1);} else if(k<today&&k>=SCHED.since&&SCHED.wd.includes(wdOf(d))){cls='miss'; em='–';}
     cells+=`<button class="c ${cls} ${k===today?'today':''} ${calSel===k?'sel':''}" data-k="${k}">${dn}${em?`<em>${em}</em>`:''}</button>`; }
   // Auswahl-Details
   let info='';
@@ -5670,7 +5670,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18c';
+const APP_VERSION='2026-12-18d';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
