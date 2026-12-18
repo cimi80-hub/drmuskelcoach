@@ -108,7 +108,7 @@ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));
 const qs=new URLSearchParams(location.search); const back=$('back'); if(qs.get('app')==='ios'||localStorage.getItem('mc_ios_app')==='1') back.href='index.html?app=ios';
 
 const KIND={run:{n:'Laufen',ic:'🏃',met:1.0,maxV:9,pace:true},walk:{n:'Gehen',ic:'🚶',met:0.53,maxV:4,pace:true},bike:{n:'Radfahren',ic:'🚴',met:0.28,maxV:25,pace:false}};
-const prof=LS.get('mc_prof',{})||{}; const KG=+prof.w>30&&+prof.w<300?+prof.w:75;
+const prof=LS.get('mc_prof',{})||{}; const KG=(()=>{ const w=parseFloat(String(prof.w||'').replace(',','.')); return w>=35&&w<=250?w:80; })();
 const C=window.Capacitor; const BG=(()=>{ try{ return C&&C.isPluginAvailable&&C.isPluginAvailable('BackgroundGeolocation')?C.Plugins.BackgroundGeolocation:null; }catch(e){ return null; } })();
 
 /* ---------- Zustand ---------- */
@@ -120,7 +120,9 @@ const fmtT=ms=>{ const s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=
 const fmtP=spk=>!isFinite(spk)||spk<=0||spk>3600?'–':`${Math.floor(spk/60)}:${String(Math.round(spk%60)).padStart(2,'0')}`;
 function hav(a,b){ const R=6371000,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r; const x=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(x)); }
 const moving=()=>{ if(!cur) return 0; const now=cur.paused?cur.pausedAt:Date.now(); return now-cur.start-cur.pauseMs; };
-const kcalOf=(k,m)=>Math.round(KIND[k].met*KG*m/1000);
+/* Radfahren: MET nach Durchschnittstempo (Compendium of Physical Activities) × Gewicht × Stunden; Laufen/Gehen: kcal pro kg und km */
+const BIKE_MET=v=>v<10?3.5:v<16?5.8:v<19?6.8:v<22?8:v<25?10:v<30?12:15.8;
+const kcalOf=(k,m,ms)=>{ if(k==='bike'&&ms>0&&m>0){ const h=ms/3600000, v=m/1000/h; return Math.round(BIKE_MET(v)*KG*h); } return Math.round(KIND[k].met*KG*m/1000); };
 
 /* ---------- Karte ---------- */
 function mkMap(el){ const m=L.map(el,{zoomControl:false,attributionControl:true}).setView([51.0,10.0],5); m.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
@@ -175,7 +177,7 @@ function finishAsk(){ if(!cur) return; pause(); const short=cur.dist<100;
   $('fSave').onclick=()=>finish(true); $('fDrop').onclick=()=>{ if(confirm(T('Verwerfen')+'?')) finish(false); }; $('fCont').onclick=()=>{ closeSheet(); resume(); }; }
 async function finish(keep){ closeSheet(); const r=cur; cur=null; save(); clearInterval(tick); tick=null; wakeOff(); await stopGPS(); await startGPS(false);
   if(keep&&r){ const ms=r.pausedAt-r.start-r.pauseMs; const id='r'+r.start;
-    const rec={id,kind:r.kind,start:r.start,ms,dist:Math.round(r.dist),kcal:kcalOf(r.kind,r.dist),pts:r.pts.map(p=>[p[0],p[1],Math.round((p[2]-r.start)/1000)]),segs:r.segs,splits:r.splits};
+    const rec={id,kind:r.kind,start:r.start,ms,dist:Math.round(r.dist),kcal:kcalOf(r.kind,r.dist,ms),pts:r.pts.map(p=>[p[0],p[1],Math.round((p[2]-r.start)/1000)]),segs:r.segs,splits:r.splits};
     const runs=LS.get('mc_runs',[]); runs.unshift(rec); LS.set('mc_runs',runs.slice(0,300));
     // Training im Kalender / Fortschritt eintragen
     try{ const d=new Date(r.start), ymd=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -187,7 +189,7 @@ function runTick(){ clearInterval(tick); tick=setInterval(render,1000); }
 
 /* ---------- Anzeige ---------- */
 function render(){ const k=cur?cur.kind:kind, m=cur?moving():0, d=cur?cur.dist:0;
-  $('sDist').textContent=fmtN(d/1000,2); $('sTime').textContent=fmtT(m); $('sKcal').textContent=kcalOf(k,d);
+  $('sDist').textContent=fmtN(d/1000,2); $('sTime').textContent=fmtT(m); $('sKcal').textContent=kcalOf(k,d,m);
   const pace=KIND[k].pace; $('sPaceL').textContent=T(pace?'Tempo (min/km)':'Geschwindigkeit (km/h)'); $('sAvgL').textContent=T(pace?'Ø Tempo':'Ø km/h');
   let curSp=NaN; if(cur&&cur.pts.length>2&&!cur.paused){ const pts=cur.pts, n=pts.length-1; let j=n, dd=0; while(j>0&&pts[n][2]-pts[j][2]<30000&&!cur.segs.includes(j)){ dd+=hav(pts[j-1],pts[j]); j--; } const dt=(pts[n][2]-pts[j][2])/1000; if(dd>15&&dt>4) curSp=dt/(dd/1000); }
   const avg=d>50?(m/1000)/(d/1000):NaN;
