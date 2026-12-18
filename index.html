@@ -946,16 +946,18 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
     <div id="summary"></div>
     <h3 class="vh sr">Schnellzugriff</h3>
     <div class="qgrid qg3">
+      <!-- Reihe 1: Training -->
       <button class="qbtn q1" data-go="plan"><i>▶️</i><b>GYM-Plan</b><span>Heutigen Plan öffnen</span></button>
-      <button class="qbtn q2" data-go="ex"><i>🏋️</i><b>Alle Übungen im Überblick</b><span>129 Übungen mit echtem Video</span></button>
-      <a class="qbtn q5" href="ernaehrung.html" style="text-decoration:none;color:inherit"><i>🍽️</i><b>Food Tracker</b><span>33.000+ Lebensmittel, türkisch, Fastfood, Barcode</span></a>
       <button type="button" class="qbtn q6" id="homeTile" onclick="openHomeEx()"><i>🏠</i><b>Training zu Hause</b><span>Ohne Geräte – nur Matte und Stuhl</span></button>
       <a class="qbtn q1" id="runTile" href="laufen.html" style="text-decoration:none;color:inherit" hidden><i>🏃</i><b>Laufen &amp; Strecke</b><span>GPS-Strecke, Tempo, Kalorien</span></a>
+      <!-- Reihe 2: täglich – Food Tracker in der Mitte -->
+      <button class="qbtn q2" data-go="ex"><i>🏋️</i><b>Alle Übungen im Überblick</b><span>129 Übungen mit echtem Video</span></button>
+      <a class="qbtn q5" href="ernaehrung.html" style="text-decoration:none;color:inherit"><i>🍽️</i><b>Food Tracker</b><span>33.000+ Lebensmittel, türkisch, Fastfood, Barcode</span></a>
       <button type="button" class="qbtn q3" id="coCard" onclick="coOpenSheet()"><i>🧠</i><b>Dein KI-Personal-Trainer</b></button>
-      <button type="button" class="qbtn q4" id="gymCard" onclick="openGym()"><i>🏢</i><b>Wie voll ist dein Studio?</b></button>
-      <button type="button" class="qbtn q2" id="wnTile" onclick="showWhatsNew(true)"><i>🚀</i><b>Version 1.1.0 ist da!</b></button>
-      <button class="qbtn q3" data-go="prog"><i>📈</i><b>Fortschritt</b><span>Statistik, Körper, Abzeichen</span></button>
+      <!-- Reihe 3: Statistik & seltener genutzt (Freunde wird per JS angehängt) -->
       <button class="qbtn q4" data-go="prof"><i>🥩</i><b>Kalorien &amp; Makros</b><span>Profil, Kalorien, Eiweiß</span></button>
+      <button class="qbtn q3" data-go="prog"><i>📈</i><b>Fortschritt</b><span>Statistik, Körper, Abzeichen</span></button>
+      <button type="button" class="qbtn q4" id="gymCard" onclick="openGym()"><i>🏢</i><b>Wie voll ist dein Studio?</b></button>
     </div>
     <a class="todayfood" id="todayFood" href="ernaehrung.html" hidden></a>
     <section id="testerCampaign" class="pc" hidden></section>
@@ -4413,8 +4415,6 @@ function renderGymRow(){ const r=$('gymRow'); if(!r) return; r.innerHTML=(prof.g
 function renderGymCard(){ const b=$('gymCard'); if(!b) return; const g=(prof.gym||'').trim();
   b.title=g?LX('Auslastung ansehen: ','View busy times: ')+g:LX('Studio auswählen','Choose gym');
   b.querySelector('b').textContent=LX('Wie voll ist dein Studio?','How busy is your gym?');
-  $('wnTile').querySelector('b').textContent=LX('Version '+WN_LABEL()+' ist da!','Version '+WN_LABEL()+' is here!');
-  if(WN_OFF()) $('wnTile').style.display='none';
   }
 function saveProf(){ try{localStorage.setItem('mc_prof',JSON.stringify(prof))}catch(e){} }
 $('f_stepchips').onclick=e=>{const b=e.target.closest('button'); if(!b)return; prof.steps=b.dataset.s; fillForm(); renderResults(); saveProf();};
@@ -5270,7 +5270,9 @@ function renderAcctTab(){ const k=document.getElementById('ptK'); if(!k) return;
   const shc=document.querySelector('.sharecard'); if(shc) shc.remove();
   try{ setTimeout(()=>acctShareMount(shc),0); }catch(e){}
   const c=typeof acctCard==='function'?acctCard():'';
-  k.innerHTML=(typeof IAP!=='undefined'&&IAP.on?IAP.card():'')+(c||`<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard"><p style="font-size:14px;margin:0">${LX('Die Anmeldung ist gerade nicht verfügbar. Deine Daten bleiben auf diesem Gerät.','Sign-in is not available right now. Your data stays on this device.')}</p></div>`); }
+  k.innerHTML=(typeof IAP!=='undefined'&&IAP.on?IAP.card():'')+(c||`<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard"><p style="font-size:14px;margin:0">${LX('Die Anmeldung ist gerade nicht verfügbar. Deine Daten bleiben auf diesem Gerät.','Sign-in is not available right now. Your data stays on this device.')}</p></div>`)+wnAcctCard(); }
+/* „Was ist neu“ jederzeit im Konto-Reiter (früher Kachel auf der Startseite) */
+function wnAcctCard(){ if(WN_OFF()) return ''; return `<h3 class="vh">🚀 ${LX('Neuigkeiten','What’s new')}</h3><button type="button" class="qbtn q2" id="wnAcct" onclick="showWhatsNew(true)" style="width:100%;margin-bottom:12px"><i>🚀</i><b>${LX('Version '+WN_LABEL()+' – was ist neu?','Version '+WN_LABEL()+' – what’s new?')}</b><span>${WN_SUB()}</span></button>`; }
 /* Teilen + Feedback unten im Konto-Reiter (früher auf der Startseite unter „Mehr“) */
 function acctShareMount(shc){ const k=document.getElementById('ptK'); if(!k||!shc) return; let w=document.getElementById('acctShare');
   if(!w){ w=document.createElement('div'); w.id='acctShare'; w.innerHTML=`<h3 class="vh">📲 ${LX('Teilen & Feedback','Share & feedback')}</h3>`; }
@@ -5420,27 +5422,28 @@ const WN_SHOW=5; /* so viele Neuigkeiten sieht man sofort, der Rest per „weite
 const WN_VER='3.4';
 const WN_IOS_BASE='3.4'; /* iPhone-App startet mit 3.4: alter Verlauf dort nicht zeigen, erst neue Updates */
 const WN_OFF=()=>false; /* iPhone-App: zeigt Web-Version 3.4 als „Version 1.0“ */
-const WN_LABEL=()=>'1.1.0'; /* überall dieselbe Nummer wie im App Store */
-const WN_SUB=()=>LX('AI + Gym-Übungen + Ernährungs-Tracker – neueste echte KI 🤖','AI + gym exercises + nutrition tracker – latest real AI 🤖');
+const WN_LABEL=()=>'1.3.0'; /* überall dieselbe Nummer wie im App Store */
+const WN_SUB=()=>LX('Laufen mit GPS + Training zu Hause + neue Startseite 🏃','GPS running + home training + new home screen 🏃');
 const WN_HIGHLIGHTS=[
-  ['🏠',LX('Training zu Hause','Training at home'),LX('Neu: 27 Übungen ohne Geräte – jede mit Video – und der fertige Plan „Zu Hause – ohne Geräte“. Du brauchst nur eine Matte und einen Stuhl.','New: 27 exercises without equipment – each with video – and the ready-made plan “At home – no equipment”. All you need is a mat and a chair.')],
-  ['🤖',LX('Echte KI – neueste Generation','Real AI – latest generation'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung, auch per Sprache.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition, by voice too.')],
-  ['🍽️',LX('KI-Ernährungs-Coach','AI nutrition coach'),LX('Über 33.000 Lebensmittel, Barcode-Scan, AI-Scan für dein Gericht, Fastfood und türkische Küche – die KI kennt deine Tageswerte und sagt dir, was noch fehlt.','33,000+ foods, barcode scan, AI scan for your dish, fast food and Turkish cuisine – the AI knows your daily numbers and tells you what’s missing.')],
-  ['🎬',LX('Live-Clips aller Übungen','Live clips of every exercise'),LX('Alle 129 Übungen als echte Live-Clips mit Athlet oder Athletin – keine langweiligen Figuren mehr. Du wählst deinen Coach.','All 129 exercises as real live clips with a male or female athlete – no more boring figures. You pick your coach.')],
-  ['🍑',LX('Frauen-Training','Women’s training'),LX('3 Tage, 2 Level, 5 Ziele – mit Po-Fokus und automatischer Steigerung.','3 days, 2 levels, 5 goals – glute focus and automatic progression.')],
+  ['🏃',LX('Laufen & Strecke','Running & route'),LX('Neu: Lauf- und Radstrecken mit GPS aufzeichnen – mit Karte, Tempo, Distanz und verbrannten Kalorien.','New: record running and cycling routes with GPS – with map, pace, distance and calories burned.')],
+  ['🏠',LX('Training zu Hause','Training at home'),LX('27 Übungen ohne Geräte – jede mit Video – und der fertige Plan „Zu Hause – ohne Geräte“. Du brauchst nur eine Matte und einen Stuhl.','27 exercises without equipment – each with video – and the ready-made plan “At home – no equipment”. All you need is a mat and a chair.')],
+  ['🗂️',LX('Neue Startseite','New home screen'),LX('Alles logisch sortiert: oben dein Training (GYM-Plan, zu Hause, Laufen), in der Mitte der Food Tracker, unten Statistik und Freunde. Die Neuigkeiten findest du jetzt jederzeit unter Profil › Konto.','Everything sorted logically: your training at the top (gym plan, home, running), the food tracker in the middle, stats and friends at the bottom. You can now find what’s new anytime under Profile › Account.')],
+  ['⭐',LX('Vollversion als Abo','Full version as subscription'),LX('7 Tage gratis testen, danach Monats-Abo oder günstiges Jahres-Abo – jederzeit in deinen Apple-Einstellungen kündbar.','Try 7 days free, then a monthly or a great-value yearly subscription – cancel anytime in your Apple settings.')],
+  ['🤖',LX('Echte KI-Coaches','Real AI coaches'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition.')],
 ];
 function whatsNewHTML(){
   return `<div class="wnbox wnfit wn2" style="--wf:15px;--wg:10px;--wl:3"><button class="wnx" id="wnX" aria-label="${LX('Schließen','Close')}">✕</button>
     <div class="wnhd"><span>🚀</span><div><b>${LX('Version '+WN_LABEL()+' ist da!','Version '+WN_LABEL()+' is here!')}</b><small>${WN_SUB()}</small></div></div>
     <ul>${WN_HIGHLIGHTS.map(c=>`<li class="isnew"><i>${c[0]}</i><div><b>${esc(c[1])} <em class="nbadge">${LX('NEU','NEW')}</em></b><small>${esc(c[2])}</small></div></li>`).join('')}</ul>
     <button class="savebtn" id="wnOk">${LX('Los geht’s 💪','Let’s go 💪')}</button></div>`; }
-function showWhatsNew(force){ let seen=''; try{ seen=localStorage.getItem('mc_seen_ver')||''; }catch(e){}
-  if(!force&&seen===APP_VERSION) return;
+function showWhatsNew(force){ let seen=''; try{ seen=localStorage.getItem('mc_seen_wn')||''; }catch(e){}
+  /* nur einmal pro App-Store-Version (WN_LABEL), nicht bei jedem kleinen Web-Update */
+  if(!force&&seen===WN_LABEL()) return;
   if(WN_OFF()) return;
   if(!force){ try{ if(new URLSearchParams(location.search).get('install')==='1') return; }catch(e){} }
   let ov=$('wnPop'); if(!ov){ ov=document.createElement('div'); ov.id='wnPop'; ov.className='wnpop'; document.body.appendChild(ov); }
   ov.classList.add('wn');
-  const close=()=>{ ov.classList.remove('on'); try{ localStorage.setItem('mc_seen_ver',APP_VERSION); }catch(e){} };
+  const close=()=>{ ov.classList.remove('on'); try{ localStorage.setItem('mc_seen_wn',WN_LABEL()); localStorage.setItem('mc_seen_ver',APP_VERSION); }catch(e){} };
   const draw=all=>{ ov.innerHTML=whatsNewHTML(all); $('wnX').onclick=close; $('wnOk').onclick=close; const m=$('wnMore'); if(m) m.onclick=e=>{ e.stopPropagation(); draw(true); }; };
   draw(false); ov.classList.add('on'); ov.onclick=e=>{ if(e.target===ov) close(); }; }
 
