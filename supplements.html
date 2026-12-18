@@ -123,8 +123,8 @@ function buildNotifs(){
     const all=[0,1,2,3,4,5,6].every(w=>byW[w]&&sig(w)===sig(0));
     const body=arr=>arr.map(s=>s.amt?`${s.name} (${s.amt})`:s.name).join(', ');
     const title=L('💊 Zeit für deine Supplements','💊 Time for your supplements');
-    if(all){ list.push({id:id++,title,body:body(byW[0]),schedule:{on:{hour:h,minute:m},repeats:true,allowWhileIdle:true},sound:'default'}); }
-    else Object.keys(byW).forEach(w=>{ list.push({id:id++,title,body:body(byW[w]),schedule:{on:{weekday:((+w+1)%7)+1,hour:h,minute:m},repeats:true,allowWhileIdle:true},sound:'default'}); });
+    if(all){ list.push({id:id++,title,body:body(byW[0]),schedule:{on:{hour:h,minute:m},repeats:true,allowWhileIdle:true},sound:'mc_ping.wav'}); }
+    else Object.keys(byW).forEach(w=>{ list.push({id:id++,title,body:body(byW[w]),schedule:{on:{weekday:((+w+1)%7)+1,hour:h,minute:m},repeats:true,allowWhileIdle:true},sound:'mc_ping.wav'}); });
   });
   return list;
 }
@@ -190,7 +190,7 @@ async function testNotif(){
   try{
     let p=await N.checkPermissions(); if(p.display!=='granted') p=await N.requestPermissions(); PERM=p.display;
     if(p.display!=='granted'){ render(); toast(L('Mitteilungen sind nicht erlaubt','Notifications are not allowed')); return; }
-    await N.schedule({notifications:[{id:NID0+99,title:L('💊 Test – Dr. Muskel Coach','💊 Test – Dr. Muskel Coach'),body:L('So sieht deine Supplement-Erinnerung aus.','This is how your supplement reminder looks.'),schedule:{at:new Date(Date.now()+10000),allowWhileIdle:true},sound:'default'}]});
+    await N.schedule({notifications:[{id:NID0+99,title:L('💊 Test – Dr. Muskel Coach','💊 Test – Dr. Muskel Coach'),body:L('So sieht deine Supplement-Erinnerung aus.','This is how your supplement reminder looks.'),schedule:{at:new Date(Date.now()+10000),allowWhileIdle:true},sound:'mc_ping.wav'}]});
     toast(L('Test kommt in 10 Sekunden – jetzt iPhone sperren','Test arrives in 10 seconds – lock your iPhone now')); render();
   }catch(e){ toast(L('Fehler: ','Error: ')+(e&&e.message||e)); const el=$('diag'); if(el) el.textContent+=' · '+(e&&e.message||e); }
 }
