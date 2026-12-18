@@ -2953,7 +2953,9 @@ function renderChips(){
 }
 /* Sortierung: zuerst Übungen, bei denen die Gruppe der Hauptmuskel ist, dann Nebenbeteiligung */
 function sortEx(items,g){ const go=k=>{ const i=GROUPS.findIndex(x=>x[0]===k); return i<0?99:i; };
-  const key=e=> g==='alle'||g==='favs'||g==='home'||g==='cali'||g==='maschinen' ? [go(e.g[0]),0] : [e.g.indexOf(g),go(e.g[0])];
+  const CT=['front-lever','human-flag','muscle-up','freestanding-handstand','full-planche','back-lever','dragon-flag','l-sit','pistol-squat','one-arm-push-up','handstand-push-up','one-arm-pull-up'];
+  const ck=e=>{ const i=CT.indexOf(e.id); return i>=0?i:(e.cali?50:100); }; /* Calisthenics: zuerst die Skills, dann die übrigen neuen Übungen, zuletzt die aus der Hauptbibliothek */
+  const key=e=> g==='cali' ? [ck(e),0] : g==='alle'||g==='favs'||g==='home'||g==='maschinen' ? [go(e.g[0]),0] : [e.g.indexOf(g),go(e.g[0])];
   return items.map((e,i)=>[key(e),i,e]).sort((a,b)=>a[0][0]-b[0][0]||a[0][1]-b[0][1]||a[1]-b[1]).map(x=>x[2]); }
 function renderGrid(){
   /* Performance: die Übungsliste (≈18.000 Elemente) erst aufbauen, wenn „Übungen“ wirklich geöffnet ist */
@@ -5671,7 +5673,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18l';
+const APP_VERSION='2026-12-18m';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
