@@ -318,6 +318,10 @@ export function mailContent(kind, lang, d) {
         : 'Deine Vollversion ist abgelaufen. Die App läuft als kostenlose Basis-Version weiter, deine Daten bleiben auf deinem Gerät. In der App unter Profil → Vollversion kannst du sie wieder freischalten.';
       return { s, t: body + '\n\n' + d.app, h: shell(s, P(body) + btn(d.app, en ? 'Open app' : 'App öffnen'), lang) };
     }
+    case 'owner': { // Benachrichtigung an den Betreiber bei Käufen, Abos, Kündigungen und Erstattungen
+      const rows = d.rows.map(([k, v]) => `<tr><td style="padding:4px 10px 4px 0;color:#8a8f98">${k}</td><td style="padding:4px 0"><b>${v}</b></td></tr>`).join('');
+      return { s: d.subject, t: d.subject + '\n\n' + d.rows.map(([k, v]) => k + ': ' + v).join('\n') + '\n\nVerkaufs-Dashboard: ' + d.dash, h: shell(d.subject, `<table style="border-collapse:collapse;font-size:15px">${rows}</table>` + btn(d.dash, '📊 Verkaufs-Dashboard'), 'de') };
+    }
     case 'paid': {
       const s = en ? `Payment received – full version until ${d.date}` : `Zahlung erhalten – Vollversion bis ${d.date}`;
       const body = en ? `Thank you for your purchase! Your account now has the <b>full version until ${d.date}</b>. Simply sign in with this account on your devices.`
@@ -527,7 +531,7 @@ export async function handleAuth(req, env, url, h) {
     await L.hit();
     const b = await body(req); const list = (Array.isArray(b.jws) ? b.jws : [b.jws]).filter((x) => typeof x === 'string' && x.length < 20000).slice(0, 40);
     const results = [];
-    for (const j of list) results.push(await appleClaim(db, env, acc.id, j));
+    for (const j of list) results.push(await appleClaim(db, env, acc.id, j, h.ctx));
     return J({ ok: true, results, account: pub(await byId(db, acc.id)) });
   }
   if (p === '/auth/lang' && req.method === 'POST') { const b = await body(req); await db.prepare('UPDATE accounts SET lang = ? WHERE id = ?').bind(langOf(b.lang), acc.id).run(); return J({ ok: true }); }
@@ -545,6 +549,20 @@ async function tagEvent(db, kind, ref, t) { // Produkt und bezahlten Preis (Appl
   const amt = Number.isFinite(Number(t.price)) ? Math.round(Number(t.price) / 10) : null;
   try { await db.prepare('UPDATE lic_events SET product = ?, amount = ?, cur = ? WHERE ref = ? AND kind = ?').bind(String(t.productId || ''), amt, t.currency ? String(t.currency).slice(0, 3) : null, ref, kind).run(); } catch (e) {}
 }
+/* Betreiber per E-Mail informieren (OWNER_EMAIL, sonst das App-Postfach). Testkäufe (Sandbox/TestFlight) mit „TEST“ im Betreff. */
+const PNAME = { 'com.drmuskelcoach.app.full12': 'Vollversion 12 Monate', 'com.drmuskelcoach.app.trial7': '7-Tage-Testversion', 'com.drmuskelcoach.app.sub.month': 'Monats-Abo', 'com.drmuskelcoach.app.sub.year': 'Jahres-Abo' };
+function money(t) { const p = Number(t.price); if (!Number.isFinite(p)) return '–'; return (p / 1000).toFixed(2).replace('.', ',') + ' ' + (t.currency || ''); }
+async function ownerMail(env, ctx, acc, t, icon, what, extra) {
+  try {
+    if (env.OWNER_NOTIFY === '0') return;
+    const test = t.environment === 'Sandbox';
+    const to = env.OWNER_EMAIL || env.SMTP_USER || 'muskel.coach@cimi3.de';
+    const rows = [['Was', what], ['Produkt', PNAME[t.productId] || String(t.productId || '–')], ['Preis', money(t)], ['Kunde', acc.email || '–'], ['Land', String(t.storefront || '–')], ['Zeit', new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })]].concat(extra || []);
+    if (test) rows.push(['Hinweis', 'Testkauf (TestFlight/Sandbox) – kein echtes Geld']);
+    const subject = (test ? '[TEST] ' : '') + icon + ' ' + what + ': ' + (PNAME[t.productId] || t.productId) + (Number(t.price) > 0 ? ' · ' + money(t) : '');
+    await sendMail(env, { id: acc.id, email: to, lang: 'de' }, 'owner', { subject, rows, dash: 'https://drmuskelcoach.com/dashboard.html' }, { skipLimits: true, logKind: 'owner', ctx });
+  } catch (e) {}
+}
 function appleOwnRef(t) { return 'own:' + (t.environment === 'Sandbox' ? 'sb:' : '') + String(t.originalTransactionId || t.transactionId || ''); }
 const isFreeTrial = (t) => (Number(t.offerType) === 1 && (t.offerDiscountType === 'FREE_TRIAL' || Number(t.price) === 0));
 async function appleTx(env, jws) {
@@ -555,7 +573,7 @@ async function appleTx(env, jws) {
   if (!t.transactionId) return { err: 'invalid' };
   return { t };
 }
-export async function appleClaim(db, env, accId, jws) {
+export async function appleClaim(db, env, accId, jws, ctx) {
   const v = await appleTx(env, jws); if (v.err) return { ok: false, error: v.err };
   const t = v.t, ref = appleRef(t), prod = APPLE_PRODUCTS[t.productId], now = Date.now();
   if (t.revocationDate) return { ok: false, error: 'revoked', product: t.productId };
@@ -563,7 +581,7 @@ export async function appleClaim(db, env, accId, jws) {
   if (prev) return prev.account_id === accId ? { ok: true, dup: true, product: t.productId } : { ok: false, error: 'other_account', product: t.productId };
   const acc = await byId(db, accId); if (!acc) return { ok: false, error: 'not_found' };
   const bought = Number(t.purchaseDate) > 0 && Number(t.purchaseDate) <= now + 600e3 ? Number(t.purchaseDate) : now;
-  if (prod.sub) return appleSubClaim(db, acc, t, ref);
+  if (prod.sub) return appleSubClaim(db, acc, t, ref, env, ctx);
   if (prod.trial) {
     const start = acc.trial_start ? null : bought;
     const ev = await licEvent(db, accId, 'apple_trial', null, start ? start + TRIAL_DAYS * D : null, 'apple', ref);
@@ -577,11 +595,12 @@ export async function appleClaim(db, env, accId, jws) {
   if (!(ev.meta && ev.meta.changes)) return { ok: false, error: 'other_account', product: t.productId };
   await tagEvent(db, 'apple', ref, t);
   await db.prepare("UPDATE accounts SET license_until = ?, license_kind = 'apple' WHERE id = ?").bind(after, accId).run();
+  await ownerMail(env, ctx, acc, t, '💰', 'Neuer Kauf', [['Gültig bis', new Date(after).toLocaleDateString('de-DE')]]);
   return { ok: true, product: t.productId, until: after, env: t.environment };
 }
 /* Abos mit automatischer Verlängerung: jede Abrechnung ist eine eigene Transaktion mit Ablaufdatum.
    Das erste Konto, das ein Abo (originalTransactionId) meldet, ist sein Besitzer; Verlängerungen gehen nur an dieses Konto. */
-async function appleSubClaim(db, acc, t, ref) {
+async function appleSubClaim(db, acc, t, ref, env, ctx) {
   const exp = Number(t.expiresDate) || 0; if (!exp) return { ok: false, error: 'invalid', product: t.productId };
   const own = appleOwnRef(t);
   const o = await db.prepare("SELECT account_id FROM lic_events WHERE ref = ? AND kind = 'apple_sub_owner'").bind(own).first();
@@ -601,6 +620,9 @@ async function appleSubClaim(db, acc, t, ref) {
     await db.prepare('UPDATE accounts SET license_until = ?, license_kind = ? WHERE id = ?').bind(after, kind, acc.id).run();
     if (trial && !acc.trial_start) await db.prepare('UPDATE accounts SET trial_start = ? WHERE id = ? AND trial_start IS NULL').bind(Number(t.purchaseDate) || now, acc.id).run();
   }
+  if (env) { const first = String(t.transactionId) === String(t.originalTransactionId || t.transactionId);
+    const what = trial ? 'Gratis-Testwoche gestartet' : first ? 'Neues Abo' : acc.license_kind === 'apple_trial' ? 'Testwoche → bezahltes Abo' : 'Abo verlängert';
+    await ownerMail(env, ctx, acc, t, trial ? '🎁' : first || acc.license_kind === 'apple_trial' ? '💰' : '🔁', what, [['Läuft bis', new Date(exp).toLocaleDateString('de-DE')]]); }
   return { ok: true, product: t.productId, until: after, sub: true, trial, env: t.environment };
 }
 /* App Store Server Notifications V2: Verlängerungen eintragen, Erstattungen/Widerrufe nehmen die gekaufte Zeit wieder weg */
@@ -615,7 +637,7 @@ export async function appleNotify(req, env, h) {
     const v = await appleTx(env, String(data.signedTransactionInfo || '')); if (v.err) return J({ ok: true, ignored: v.err });
     if (APPLE_PRODUCTS[v.t.productId].sub) {
       const o = await db.prepare("SELECT account_id FROM lic_events WHERE ref = ? AND kind = 'apple_sub_owner'").bind(appleOwnRef(v.t)).first();
-      if (o) { const a = await byId(db, o.account_id); if (a && !v.t.revocationDate) { const r = await appleSubClaim(db, a, v.t, appleRef(v.t)); return J({ ok: true, renewed: !!r.ok }); } }
+      if (o) { const a = await byId(db, o.account_id); if (a && !v.t.revocationDate) { const r = await appleSubClaim(db, a, v.t, appleRef(v.t), env, h.ctx); return J({ ok: true, renewed: !!r.ok }); } }
       return J({ ok: true, ignored: 'owner_unknown' }); // erster Kauf wird von der App gemeldet
     }
     return J({ ok: true });
@@ -624,7 +646,8 @@ export async function appleNotify(req, env, h) {
     const v = await appleTx(env, String(data.signedTransactionInfo || '')); if (v.err) return J({ ok: true, ignored: v.err });
     const o = await db.prepare("SELECT account_id FROM lic_events WHERE ref = ? AND kind = 'apple_sub_owner'").bind(appleOwnRef(v.t)).first();
     if (o) { const off = n.subtype === 'AUTO_RENEW_DISABLED'; const tag = (v.t.environment === 'Sandbox' ? 'sb:' : '') + 'renew:' + String(n.notificationUUID || Date.now());
-      await licEvent(db, o.account_id, off ? 'apple_renew_off' : 'apple_renew_on', null, null, 'apple', tag); await tagEvent(db, off ? 'apple_renew_off' : 'apple_renew_on', tag, { productId: v.t.productId }); }
+      await licEvent(db, o.account_id, off ? 'apple_renew_off' : 'apple_renew_on', null, null, 'apple', tag); await tagEvent(db, off ? 'apple_renew_off' : 'apple_renew_on', tag, { productId: v.t.productId });
+      const a = await byId(db, o.account_id); if (a) await ownerMail(env, h.ctx, a, v.t, off ? '⚠️' : '✅', off ? 'Abo gekündigt (läuft noch bis Ablauf)' : 'Kündigung zurückgenommen', [['Läuft bis', v.t.expiresDate ? new Date(Number(v.t.expiresDate)).toLocaleDateString('de-DE') : '–']]); }
     return J({ ok: true });
   }
   if (n.notificationType === 'REFUND' || n.notificationType === 'REVOKE') {
@@ -638,6 +661,7 @@ export async function appleNotify(req, env, h) {
         const after = Math.max(back, cur - ((Number(ev.until_after) || 0) - back)); // genau die gekaufte Zeit abziehen, nie unter den Stand vor dem Kauf
         await licEvent(db, a.id, 'apple_refund', cur, after, 'apple', 'refund:' + ref);
         await db.prepare('UPDATE accounts SET license_until = ? WHERE id = ?').bind(after || null, a.id).run();
+        await ownerMail(env, h.ctx, a, v.t, '↩️', n.notificationType === 'REFUND' ? 'Erstattung' : 'Kauf widerrufen');
       }
     }
   }
