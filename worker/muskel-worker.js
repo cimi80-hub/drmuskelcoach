@@ -801,18 +801,23 @@ async function adminAiKey(req, env) {
     await setAiKey(env, key, slot); return json(req, env, { ok: true, set: true, slot, model: r.model, a: r.a.slice(0, 200), hint: key.slice(0, 4) + '…' + key.slice(-4) }); }
   catch (e) { return json(req, env, { ok: false, error: 'test', detail: String(e.message).slice(0, 200) }, 400); }
 }
-async function geminiAsk(env, sys, contents, key) {
-  const first = env.GEMINI_MODEL || AI_MODELS[0];
+/* Schnell antworten: Nachdenk-Budget minimal halten (Coach soll zügig reagieren) */
+const thinkCfg = (m) => /^gemini-2\.5-flash$/.test(m) ? { thinkingBudget: 0 } : /^gemini-[3-9]/.test(m) && !/lite/.test(m) ? { thinkingLevel: 'minimal' } : null;
+async function geminiAsk(env, sys, contents, key, fast) {
+  const first = fast ? 'gemini-3.1-flash-lite' : (env.GEMINI_MODEL || AI_MODELS[0]);
   const models = [first, ...AI_MODELS.filter((m) => m !== first)];
   let last = 'none';
   for (const model of models) {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
     try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      const call = (tc) => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
         method: 'POST', signal: ctl.signal,
         headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: { maxOutputTokens: 1024, temperature: 0.5 } })
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: Object.assign({ maxOutputTokens: 1024, temperature: 0.5 }, tc ? { thinkingConfig: tc } : {}) })
       });
+      const tc = thinkCfg(model);
+      let r = await call(tc);
+      if (tc && r.status === 400) { const e = await r.clone().json().catch(() => ({})); if (!/api key not valid/i.test(String(e.error && e.error.message))) r = await call(null); }
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
         last = model + ' ' + r.status + ' ' + String((d.error && (d.error.status || d.error.message)) || '').slice(0, 80);
@@ -859,7 +864,7 @@ async function askHandler(req, env) {
   let last = '';
   for (const x of usable) {
     await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
-    try { const r = await geminiAsk(env, sys, contents, x.key); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: x.slot }); }
+    try { const r = await geminiAsk(env, sys, contents, x.key, !!b.voice); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: x.slot }); }
     catch (e) { last = 'Schlüssel ' + x.slot + ': ' + e.message; }   // → nächster Schlüssel
   }
   return json(req, env, { ok: false, error: 'provider', detail: String(last).slice(0, 160) }, 502);
