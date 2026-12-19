@@ -1344,7 +1344,7 @@ function liteAddOk(id){ if(!MC.lite) return true; const p=litePlanIds(); return 
 const PRO_FEATURES=[['🤖','All-in-One mit KI','Training, Ernährung, Coach und Community – alles in einer App, smart unterstützt von KI','neu'],
   ['💬','Persönlicher KI-Chat','Dein Personal Trainer kennt deinen Plan, deine Rekorde und deine Ernährung – frag ihn alles: Übungen, Abnehmen, Supplements','neu'],
   ['🍽️','Food-Tracker','Über 33.000 Lebensmittel, Barcode-Scanner, Fastfood & türkische Küche – einfach sagen, was du gegessen hast','neu'],
-  ['👥','Freunde & Gruppen','Teilt eure Trainings und pusht euch gegenseitig: Rekorde, Wochen-Rangliste, Serien (auch in der Lite-Version)','neu'],
+  ['👥','Freunde & Gruppen','Teilt eure Trainings und pusht euch gegenseitig: Rekorde, Wochen-Rangliste, Serien','neu'],
   ['🎬','Übungen als Video','Alle 129 Übungen statt nur 3 – jede mit echtem Video, dazu 3D-Ansicht mit leuchtenden Muskeln','neu'],
   ['🎙️','Sprach-Coach','Hantel in der Hand? Sag einfach „Latzug 20 Kilo, 8 Wiederholungen“ – er trägt ein und verrät dir, ob du heute stärker bist als letztes Mal'],['📍','Mein Studio live','Sieh schon zu Hause, wie voll dein Studio gerade ist – und trainier, wenn die Geräte frei sind'],
   ['📋','Trainingsplan & Training','eigener Plan, geführtes Training mit Satz-Timer und Pausen'],['📅','Kalender','Trainingstage planen und abhaken'],
@@ -5713,7 +5713,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-18x';
+const APP_VERSION='2026-12-19a';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6542,6 +6542,10 @@ const IAP=(function(){
 })();
 window.IAP=IAP;
 if(MC.iap){ try{ Object.defineProperty(BUY,'price',{get:()=>IAP.price()||LX('im App Store','in the App Store'),configurable:true}); Object.defineProperty(BUY,'sale',{get:()=>'',configurable:true}); BUY.old=''; }catch(e){} }
+try{ const u=sessionStorage.getItem('mc_upsell'); if(u==='supplements'||u==='run'){ sessionStorage.removeItem('mc_upsell'); if(!MC.pro) setTimeout(()=>upsell(u==='run'?LX('Laufen, Gehen & Radfahren','Running, walking & cycling'):LX('Supplement-Erinnerungen','Supplement reminders')),900); } }catch(e){}
+(function(){ const g=(id,lbl)=>{ const t=document.getElementById(id); if(t) t.addEventListener('click',e=>{ if(!MC.pro){ e.preventDefault(); upsell(lbl()); } }); }; g('supTile',()=>LX('Supplement-Erinnerungen','Supplement reminders')); g('runTile',()=>LX('Laufen, Gehen & Radfahren','Running, walking & cycling')); })();
+/* Lite: geplante Supplement-Erinnerungen abschalten */
+if(!MC.pro&&IS_IOS_APP){ try{ const N=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications; if(N) N.getPending().then(p=>{ const o=(p.notifications||[]).filter(n=>n.id>=7300&&n.id<7400).map(n=>({id:n.id})); if(o.length) N.cancel({notifications:o}); }).catch(()=>{}); }catch(e){} }
 try{ if(sessionStorage.getItem('mc_upsell')==='nutrition'){ sessionStorage.removeItem('mc_upsell'); if(MC.lite) setTimeout(()=>upsell(LX('Ernährung & Food-Tracker','Nutrition & food tracker')),900); } }catch(e){} /* aus ernaehrung.html (Lite) */
 
 function mcBuyUrl(){ return BUY.stripe?BUY.stripe+(BUY.stripe.includes('?')?'&':'?')+'client_reference_id='+encodeURIComponent(mcOrderNo())+'&locale='+(LANG==='en'?'en':'de'):''; }
@@ -7302,7 +7306,7 @@ async function frLoad(){ if(!frOn()||!frMe()||FR.busy) return FR.feed; FR.busy=t
 try{ FR.feed=JSON.parse(localStorage.getItem('mc_fr_feed')||'null'); }catch(e){}
 if(frOn()){ setTimeout(()=>{ frFlush(); frLoad(); },3500); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&Date.now()-FR.last>5*60000){ frFlush(); frLoad(); } }); }
 /* ---- Oberfläche ---- */
-function frOpen(tab){ if(!frOn()){ toast2(LX('Gleich verfügbar.','Coming soon.')); return; } let ov=$('frSheet');
+function frOpen(tab){ if(!MC.pro){ upsell(LX('Freunde & Gruppen','Friends & groups')); return; } if(!frOn()){ toast2(LX('Gleich verfügbar.','Coming soon.')); return; } let ov=$('frSheet');
   if(!ov){ ov=document.createElement('div'); ov.id='frSheet'; ov.className='devsheet'; document.body.appendChild(ov); }
   if(tab) FR.tab=tab; ov.classList.add('on'); document.body.style.overflow='hidden'; frRender(); if(frMe()) frLoad().then(()=>{ if(ov.classList.contains('on')) frRender(); }); frPending(); }
 function frClose(){ const ov=$('frSheet'); if(ov) ov.classList.remove('on'); document.body.style.overflow=''; }
