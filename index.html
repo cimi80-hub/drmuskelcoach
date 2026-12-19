@@ -1336,11 +1336,11 @@ track(); /* auch wenn die App über Nacht offen bleibt und am nächsten Tag wied
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') track(); }); setInterval(track,5*60000);
 /* Lite-Version (nach der 10-Tage-Demo): nur diese 3 Übungen, kein Trainingsplan, kein Training, kein Kalender */
 const FREE_EX=['bankdruecken','kh-curls','kniebeuge'];
-/* Lite: die ersten 3 Übungen aus Tag 1–2 des eigenen Plans (fehlende Plätze: Bankdrücken, Kurzhantel-Curls, Kniebeuge) */
+/* Lite: fest Bankdrücken, Kurzhantel-Curls, Kniebeuge */
 const LITE_EX=3, LITE_DAYS=2;
 function litePlanIds(){ const ids=[]; try{ plan.days.slice(0,LITE_DAYS).forEach(d=>d.items.forEach(i=>{ if(i.id!=='laufband'&&!ids.includes(i.id)) ids.push(i.id); })); }catch(e){} return ids; }
-function liteSet(){ const ids=litePlanIds().slice(0,LITE_EX); for(const f of FREE_EX) if(ids.length<LITE_EX&&!ids.includes(f)) ids.push(f); return ids; }
-function liteAddOk(id){ if(!MC.lite) return true; const p=litePlanIds(); return p.includes(id)||p.length<LITE_EX; }
+function liteSet(){ return FREE_EX.slice(); } /* Lite: feste 3 Übungen, nicht austauschbar */
+function liteAddOk(id){ if(!MC.lite) return true; return FREE_EX.includes(id)||id==='laufband'; }
 const PRO_FEATURES=[['🤖','All-in-One mit KI','Training, Ernährung, Coach und Community – alles in einer App, smart unterstützt von KI','neu'],
   ['💬','Persönlicher KI-Chat','Dein Personal Trainer kennt deinen Plan, deine Rekorde und deine Ernährung – frag ihn alles: Übungen, Abnehmen, Supplements','neu'],
   ['🍽️','Food-Tracker','Über 33.000 Lebensmittel, Barcode-Scanner, Fastfood & türkische Küche – einfach sagen, was du gegessen hast','neu'],
@@ -5713,7 +5713,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-19a';
+const APP_VERSION='2026-12-19b';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
