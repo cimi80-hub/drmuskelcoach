@@ -1968,8 +1968,8 @@ const isHome=e=>HOME_EX.has(e.id);
 /* Calisthenics: 33 eigene Übungen + 12 passende aus der Hauptbibliothek */
 const CALI_REUSE=new Set(['liegestuetze','enge-liegestuetze','incline-push-ups','dips','klimmzuege','dead-hang','unterarmstuetz','side-plank','beinheben-haengend','bulgarian-split-squat','ausfallschritte','single-leg-glute-bridge']);
 const isCali=e=>!!e.cali||CALI_REUSE.has(e.id);
-function openCaliEx(){ group='cali'; try{ renderChips(); renderGrid(); }catch(e){} setView('ex'); scrollTo(0,0); }
-function openHomeEx(){ group='home'; try{ renderChips(); renderGrid(); }catch(e){} setView('ex'); scrollTo(0,0); }
+function openCaliEx(){ if(!MC.pro){ upsell(LX('Calisthenics','Calisthenics')); return; } group='cali'; try{ renderChips(); renderGrid(); }catch(e){} setView('ex'); scrollTo(0,0); }
+function openHomeEx(){ if(!MC.pro){ upsell(LX('Training zu Hause','Home workout')); return; } group='home'; try{ renderChips(); renderGrid(); }catch(e){} setView('ex'); scrollTo(0,0); }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const gname=k=>(GROUPS.find(g=>g[0]===k)||[,k])[1];
@@ -5713,7 +5713,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-19b';
+const APP_VERSION='2026-12-19c';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
