@@ -3239,7 +3239,7 @@ function setView(v){
   for(const k in VIEWMAP){ const el=$(VIEWMAP[k]); if(el) el.style.display=k===v?'':'none'; }
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   $('tbSub').textContent=VIEWNAME[v]; document.body.classList.toggle('onhome',v==='home');
-  if(v==='plan'){ if(proOrLite()) renderPlan(); else $('vPlan').innerHTML=proTeaser('Trainingsplan & Training'); } else if(v==='cal'){ if(proOrLite()) renderCal(); else $('vCal').innerHTML=proTeaser('Trainingskalender'); } else if(v==='prof'){ for(const f of [fillForm,renderResults,renderSettings]){ try{ f(); }catch(e){ console.warn(f.name,e); } } } else if(v==='prog'){ if(MC.pro) renderProg(); else $('vProg').innerHTML=proTeaser('Fortschritt: Statistik, Körper & Abzeichen'); } else if(v==='home') renderSummary(); else { renderChips(); renderGrid(); }
+  if(v==='plan'){ if(proOrLite()) renderPlan(); else $('vPlan').innerHTML=proTeaser('Trainingsplan & Training'); } else if(v==='cal'){ if(MC.pro) renderCal(); else $('vCal').innerHTML=proTeaser('Trainingskalender'); } else if(v==='prof'){ for(const f of [fillForm,renderResults,renderSettings]){ try{ f(); }catch(e){ console.warn(f.name,e); } } } else if(v==='prog'){ if(MC.pro) renderProg(); else $('vProg').innerHTML=proTeaser('Fortschritt: Statistik, Körper & Abzeichen'); } else if(v==='home') renderSummary(); else { renderChips(); renderGrid(); }
   try{localStorage.setItem('mc_tab',v)}catch(e){}
   if(changed) window.scrollTo({top:0});
 }
@@ -5713,7 +5713,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-19c';
+const APP_VERSION='2026-12-19d';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
