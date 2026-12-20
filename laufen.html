@@ -171,6 +171,10 @@ async function start(){ cur={kind,start:Date.now(),pts:[],segs:[0],paused:false,
   if(lastFix&&lastFix.acc<=35&&Date.now()-lastFix.t<15000) cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),Date.now(),Math.round(lastFix.acc)]);
   await restartBG(true); await startGPS(true); wakeOn(); runTick(); render();
   try{ const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; if(P&&P.start&&localStorage.getItem('mc_watch')!=='0') P.start({type:kind==='bike'?'bike':kind==='walk'?'walk':'run'}).then(()=>{ if(cur){ cur.watch=true; save(); } }).catch(()=>{}); }catch(e){} }
+setInterval(()=>{ try{ if(!cur||!cur.watch) return; const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; if(!P||!P.send) return; const ms=(cur.paused?cur.pausedAt:Date.now())-cur.start-cur.pauseMs, km=cur.dist/1000;
+  const pace=km>0.05?ms/60000/km:0, sp=ms>0?km/(ms/3600000):0, K=KIND[cur.kind]||{};
+  const sub=`${km.toFixed(2).replace('.',',')} km · `+(K.pace?(pace?`${Math.floor(pace)}:${String(Math.round((pace%1)*60)).padStart(2,'0')} /km`:'–:– /km'):`${sp.toFixed(1).replace('.',',')} km/h`)+(cur.paused?' · ⏸':'');
+  P.send({json:JSON.stringify({t:`${K.ic||''} ${K.n||''}`.trim(),s:sub,n:'',d:false,r:0})}).catch(()=>{}); }catch(e){} },3000);
 function pause(){ if(!cur||cur.paused) return; cur.paused=true; cur.pausedAt=Date.now(); save(); render(); }
 function resume(){ if(!cur||!cur.paused) return; cur.pauseMs+=Date.now()-cur.pausedAt; cur.paused=false; cur.segs.push(cur.pts.length); save(); wakeOn(); render(); }
 function finishAsk(){ if(!cur) return; pause(); const short=cur.dist<100;
