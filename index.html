@@ -213,6 +213,15 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 #liveDay .ldweek{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
 #liveDay .ldweek small{display:block;font-size:10.5px;color:var(--mut)} #liveDay .ldweek b{display:block;font-size:11px}
 #liveDay .ldweek em{display:block;font-style:normal;font-size:10.5px;font-weight:700} #liveDay .ldweek em.up{color:var(--acc)} #liveDay .ldweek em.down{color:#ffb347}
+
+#liveDay .ldhead{gap:8px} #liveDay .ldupd{flex:1;text-align:right;font-size:12px;color:var(--mut)}
+#liveDay .ldsrc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#liveDay .ldsrc>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
+#liveDay .ldsrc .sh{font-size:12px;font-weight:700;margin-bottom:2px}
+#liveDay .ldsrc b{display:block;font-size:24px;line-height:1.1}
+#liveDay .ldsrc .s1 b{color:var(--acc)} #liveDay .ldsrc .s2 b{color:#ffb347} #liveDay .ldsrc .s3 b{color:#ff6b6b}
+#liveDay .ldsrc span,#liveDay .ldsrc small{display:block;font-size:11px;color:var(--mut);line-height:1.3;margin-top:2px}
+#liveDay .ldsrc .tbar{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:5px} #liveDay .ldsrc .tbar em{display:block;height:100%;background:var(--acc)}
 </style>
 <style>
   :root{
@@ -4708,21 +4717,43 @@ function lossCard(r){ const L=r.loss, pw=L.perWeek, now=new Date();
     ${L.capped?`<div class="warn">Für ${fmt(L.tempo,2).replace(/0$/,'')} kg/Woche müsstest du unter ${prof.sex==='w'?'1.200':'1.500'} kcal essen – das ist zu wenig. Die App rechnet deshalb mit ${fmt(r.kcal)} kcal (≈ ${fmt(pw,2)} kg/Woche).</div>`:''}
     <ul class="pts ok" style="margin-top:10px"><li>Eiweiß hoch halten (${r.prot} g) und weiter Krafttraining machen – so verlierst du Fett statt Muskeln.</li><li>Einmal pro Woche wiegen (gleicher Tag, morgens, nüchtern) und im Reiter „Fortschritt“ eintragen – die App passt die Kalorien automatisch an dein neues Gewicht an.</li><li>Die ersten 1–2 Wochen geht es oft schneller (Wasser), danach pendelt es sich ein.</li></ul></div>`; }
 /* ===== Schritte automatisch aus Apple Health (iPhone + Apple Watch) ===== */
-const HS={steps:null,t:0,busy:false};
-try{ const c=JSON.parse(localStorage.getItem('mc_steps_today')||'null'); const d=new Date(), k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); if(c&&c.d===k) HS.steps=c.s; }catch(e){}
+const HS={steps:null,active:null,t:0,busy:false};
+const HL={hours:null,days:null,aHours:null,aDays:null,t:0};
+const HKD=()=>{ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
+try{ const c=JSON.parse(localStorage.getItem('mc_hk_cache')||'null'); if(c&&c.d===HKD()){ Object.assign(HS,c.hs||{}); Object.assign(HL,c.hl||{}); HS.busy=false; } }catch(e){}
 function hsPlug(){ try{ const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Health; return IS_IOS_APP&&H&&H.queryAggregated?H:null; }catch(e){ return null; } }
 function hsAuto(){ return !!(prof&&prof.stepsAuto&&hsPlug()); }
 function hsNow(){ return hsAuto()&&HS.steps!=null; }
-function calcToday(p){ return hsNow()?calc(Object.assign({},p,{steps:HS.steps})):calc(p); }
-async function hsRefresh(force){ const H=hsPlug(); if(!H||!prof.stepsAuto||HS.busy) return; if(!force&&Date.now()-HS.t<60000) return; HS.busy=true;
-  try{ if(!localStorage.getItem('mc_steps_auth')){ await H.requestAuthorization({read:['steps']}); localStorage.setItem('mc_steps_auth','1'); }
-    const d=new Date(), s0=new Date(d.getFullYear(),d.getMonth(),d.getDate());
-    const r=await H.queryAggregated({dataType:'steps',startDate:s0.toISOString(),endDate:d.toISOString(),bucket:'day',aggregation:'sum'});
-    const n=Math.round((r&&r.samples||[]).reduce((a,x)=>a+(+x.value||0),0)); HS.steps=n; HS.t=Date.now();
-    localStorage.setItem('mc_steps_today',JSON.stringify({d:d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),s:n}));
-    try{ renderResults(); }catch(e){} try{ renderTodayFood(); }catch(e){}
-  }catch(e){ HS.err=String(e&&e.message||e); }finally{ HS.busy=false; } }
-setTimeout(()=>hsRefresh(true),1200); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') hsRefresh(); }); setInterval(()=>{ if(document.visibilityState==='visible') hsRefresh(); },5*60000);
+/* Heute-Wert: mit Apple-Watch-Daten = Grundumsatz + Verdauung (10 %) + aktive Kalorien der Watch; sonst aus den Schritten */
+function todayK(p){ p=p||prof; const r=calc(p); if(!r) return null; const adj=r.kcal-r.tdee;
+  if(hsAuto()&&HS.active!=null&&HS.active>0){ return {kcal:Math.round((r.bmr*1.1+HS.active+adj)/10)*10,src:'watch'}; }
+  if(hsNow()){ const q=calc(Object.assign({},p,{steps:HS.steps})); return q?{kcal:q.kcal,src:'steps'}:null; }
+  return {kcal:r.kcal,src:'std'}; }
+function calcToday(p){ const r=calc(p); if(!r) return r; const t=todayK(p); if(!t||t.src==='std') return r; const o=Object.assign({},r); const dk=t.kcal-r.kcal; o.kcal=t.kcal; o.carbs=Math.max(0,Math.round(r.carbs+dk/4)); return o; }
+const hkSum=r=>Math.round(((r&&r.samples)||[]).reduce((a,x)=>a+(+x.value||0),0));
+async function hsRefresh(force){ const H=hsPlug(); if(!H||!prof.stepsAuto) return; if(HS.busy) return HS.busy; if(!force&&Date.now()-HS.t<5000) return;
+  HS.busy=(async()=>{ try{
+    if(!localStorage.getItem('mc_hk_auth2')){ try{ await H.requestAuthorization({read:['steps','calories','heartRate','restingHeartRate','distance','exerciseTime','flightsClimbed']}); }catch(e){} localStorage.setItem('mc_hk_auth2','1'); }
+    const d=new Date(), s0=new Date(d.getFullYear(),d.getMonth(),d.getDate()), w0=new Date(s0.getTime()-6*864e5), S=s0.toISOString(), E=d.toISOString(), W=w0.toISOString();
+    const Q=(t,b,a,st)=>H.queryAggregated({dataType:t,startDate:st||S,endDate:E,bucket:b,aggregation:a});
+    const R=(t,lim,st)=>H.readSamples({dataType:t,startDate:st||S,endDate:E,limit:lim,ascending:false});
+    const res=await Promise.allSettled([Q('steps','day','sum'),Q('calories','day','sum'),Q('distance','day','sum'),Q('heartRate','day',['average','min','max']),R('heartRate',1),R('restingHeartRate',1,W),R('exerciseTime',500),R('flightsClimbed',500),Q('steps','hour','sum'),Q('calories','hour','sum'),Q('steps','day','sum',W),Q('calories','day','sum',W)]);
+    const v=k=>res[k].status==='fulfilled'?res[k].value:null;
+    if(v(0)) HS.steps=hkSum(v(0)); if(v(1)) HS.active=hkSum(v(1)); if(v(2)) HS.dist=hkSum(v(2));
+    const ha=v(3)&&v(3).samples&&v(3).samples[0]; if(ha){ const x=ha.values||{}; HS.hrAvg=Math.round(x.average||ha.value||0)||null; HS.hrMin=Math.round(x.min||0)||null; HS.hrMax=Math.round(x.max||0)||null; }
+    const hl=v(4)&&v(4).samples&&v(4).samples[0]; if(hl){ HS.hr=Math.round(+hl.value); HS.hrAt=hl.endDate||hl.startDate; }
+    const rh=v(5)&&v(5).samples&&v(5).samples[0]; if(rh) HS.rhr=Math.round(+rh.value);
+    if(v(6)) HS.exMin=Math.round(((v(6).samples)||[]).reduce((a,x)=>a+(+x.value||0),0));
+    if(v(7)) HS.floors=Math.round(((v(7).samples)||[]).reduce((a,x)=>a+(+x.value||0),0));
+    const hrs=(r)=>{ const a=Array(24).fill(0); ((r&&r.samples)||[]).forEach(x=>{ const k=new Date(x.startDate).getHours(); if(k>=0&&k<24) a[k]+=Math.round(+x.value||0); }); return a; };
+    const dys=(r)=>{ const a=[]; for(let i=6;i>=0;i--) a.push(0); ((r&&r.samples)||[]).forEach(x=>{ const t=new Date(x.startDate), k=6-Math.round((s0-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5); if(k>=0&&k<7) a[k]+=Math.round(+x.value||0); }); return a; };
+    if(v(8)) HL.hours=hrs(v(8)); if(v(9)) HL.aHours=hrs(v(9)); if(v(10)) HL.days=dys(v(10)); if(v(11)) HL.aDays=dys(v(11));
+    HS.t=HL.t=Date.now(); HS.err=res.every(x=>x.status==='rejected')?String(res[0].reason&&res[0].reason.message||res[0].reason):null;
+    try{ const hs=Object.assign({},HS); delete hs.busy; localStorage.setItem('mc_hk_cache',JSON.stringify({d:HKD(),hs,hl:HL})); }catch(e){}
+    try{ if(view==='prof') renderResults(); else mcSaveBedarf(calcToday(prof)); }catch(e){} try{ renderTodayFood(); }catch(e){}
+  }catch(e){ HS.err=String(e&&e.message||e); }finally{ HS.busy=false; } })();
+  return HS.busy; }
+setTimeout(()=>hsRefresh(true),300); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') hsRefresh(true); }); setInterval(()=>{ if(document.visibilityState==='visible') hsRefresh(); },60000);
 async function foodToday(){ let kcal=0,p=0,n=0;
   try{ if(window.indexedDB&&indexedDB.databases){ const dbs=await indexedDB.databases();
     if(dbs.some(d=>d.name==='dmc-food-personal')){ const db=await new Promise((res,rej)=>{ const q=indexedDB.open('dmc-food-personal'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); q.onupgradeneeded=()=>{ try{ q.transaction.abort(); }catch(e){} }; });
@@ -4731,17 +4762,16 @@ async function foodToday(){ let kcal=0,p=0,n=0;
         list.forEach(e=>{ const v=e.n100||{}, g=+e.grams||0; const kc=v.kcal!=null?v.kcal:(v.kj!=null?v.kj/4.184:0); kcal+=kc*g/100; p+=(+v.p||0)*g/100; }); n=list.length; } }finally{ db.close(); } } } }catch(e){}
   return {kcal,p,n}; }
 function stepsCard(rStd){ if(!hsAuto()) return '';
-  if(HS.steps==null) return `<div class="rc big stepcmp"><small>👟 ${LX('Schritte aus Apple Health','Steps from Apple Health')}</small><span>${HS.err?LX('Noch keine Daten – bitte in der Health-App unter Teilen › Apps › Dr. Muskel Coach die Schritte erlauben.','No data yet – please allow steps in the Health app under Sharing › Apps › Dr. Muskel Coach.'):LX('Wird geladen …','Loading …')}</span></div>`;
-  const rN=calc(Object.assign({},prof,{steps:HS.steps})); if(!rN) return ''; const diff=rN.kcal-rStd.kcal, base=parseFloat(prof.steps)>=0&&prof.steps!==''?parseFloat(prof.steps):5000;
-  const sg=v=>(v>0?'+':v<0?'−':'±')+fmt(Math.abs(v));
-  return `<div class="rc big stepcmp"><small>👟 ${LX('Heute mit echten Schritten','Today with your real steps')} · ${fmt(HS.steps)} ${LX('Schritte','steps')}</small>
-    <div class="cmpgrid"><div><em>${LX('Standard','Standard')}</em><b>${fmt(rStd.kcal)}</b><span>${LX('Pauschale','flat rate')} ${fmt(base)} ${LX('Schritte','steps')}</span></div>
-    <div class="now"><em>${LX('Heute','Today')}</em><b>${fmt(rN.kcal)}</b><span>${fmt(HS.steps)} ${LX('Schritte (Apple Health)','steps (Apple Health)')}</span></div></div>
-    <div class="cmpdiff ${diff>=0?'up':'down'}">${sg(diff)} kcal ${diff>=0?LX('durch deine Schritte','from your steps'):LX('weniger als Standard (Tag läuft noch)','below standard (day isn’t over)')}</div>
+  const t=todayK(prof); if(!t||t.src==='std') return `<div class="rc big stepcmp"><small>⌚ ${LX('Live-Daten aus Apple Health','Live data from Apple Health')}</small><span>${HS.err?LX('Noch keine Daten – bitte in der Health-App unter Profilbild › Apps › Dr. Muskel Coach alles erlauben.','No data yet – please allow everything in the Health app under profile › Apps › Dr. Muskel Coach.'):LX('Wird geladen …','Loading …')}</span></div>`;
+  const diff=t.kcal-rStd.kcal, sg=v=>(v>0?'+':v<0?'−':'±')+fmt(Math.abs(v));
+  return `<div class="rc big stepcmp" onclick="openLiveDay()" style="cursor:pointer"><small>${t.src==='watch'?'⌚ '+LX('Heute laut Apple Watch','Today from Apple Watch'):'👟 '+LX('Heute mit echten Schritten','Today with real steps')} · ${LX('Live ansehen','View live')} ›</small>
+    <div class="cmpgrid"><div><em>${LX('Standard','Standard')}</em><b>${fmt(rStd.kcal)}</b><span>${LX('Pauschale','flat rate')} ${fmt(stepBase())} ${LX('Schritte','steps')}</span></div>
+    <div class="now"><em>${LX('Heute live','Today live')}</em><b>${fmt(t.kcal)}</b><span>${t.src==='watch'?`🔥 ${fmt(HS.active)} ${LX('aktive kcal','active kcal')}`:`👟 ${fmt(HS.steps)} ${LX('Schritte','steps')}`}</span></div></div>
+    <div class="cmpdiff ${diff>=0?'up':'down'}">${sg(diff)} kcal ${LX('gegenüber Standard','vs. standard')}</div>
     <div class="cmpleft" id="stepLeft"></div>
-    <span>${LX('Der Wert wächst mit jedem Schritt. Im Ernährungs-Tracker gilt automatisch der heutige Wert.','The value grows with every step. The nutrition tracker uses today’s value automatically.')}</span></div>`; }
-async function fillStepLeft(){ const el=$('stepLeft'); if(!el||!hsNow()) return; const rN=calcToday(prof); if(!rN) return; const f=await foodToday();
-  const left=Math.round(rN.kcal-f.kcal); el.innerHTML=`<div class="cmpgrid"><div><em>🍽️ ${LX('Heute gegessen','Eaten today')}</em><b>${fmt(f.kcal)}</b><span>kcal</span></div><div class="${left>=0?'now':'over'}"><em>${left>=0?LX('Noch übrig','Still left'):LX('Drüber','Over')}</em><b>${fmt(Math.abs(left))}</b><span>${LX('kcal mit echten Schritten','kcal with real steps')}</span></div></div>`; }
+    <span>${LX('Wächst mit jeder Bewegung. Im Ernährungs-Tracker gilt automatisch der heutige Wert.','Grows with every move. The nutrition tracker uses today’s value automatically.')}</span></div>`; }
+async function fillStepLeft(){ const el=$('stepLeft'); if(!el) return; const t=todayK(prof); if(!t||t.src==='std') return; const f=await foodToday();
+  const left=Math.round(t.kcal-f.kcal); el.innerHTML=`<div class="cmpgrid"><div><em>🍽️ ${LX('Heute gegessen','Eaten today')}</em><b>${fmt(f.kcal)}</b><span>kcal</span></div><div class="${left>=0?'now':'over'}"><em>${left>=0?LX('Noch übrig','Still left'):LX('Drüber','Over')}</em><b>${fmt(Math.abs(left))}</b><span>${LX('kcal laut Live-Daten','kcal from live data')}</span></div></div>`; }
 function mcSaveBedarf(r){ try{ if(r&&r.kcal) localStorage.setItem('mc_bedarf',JSON.stringify({kcal:r.kcal,p:r.prot,c:r.carbs,f:r.fat,water:r.water?Math.round(r.water*1000):null,kg:r.w,t:Date.now()})); }catch(e){} }
 setTimeout(()=>{ try{ mcSaveBedarf(calcToday(prof)); }catch(e){} },1500);
 function renderResults(){
@@ -5805,7 +5835,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-20c';
+const APP_VERSION='2026-12-20d';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -7594,23 +7624,16 @@ async function renderTodayFood(){ const el=$('todayFood'); if(!el) return;
   }catch(e){ el.hidden=true; } }
 (function(){ const prev=renderSummary; renderSummary=function(){ const r=prev.apply(this,arguments); setTimeout(renderTodayFood,0); return r; }; })();
 /* ===== Live-Tag: Schritte & Kalorien live verfolgen ===== */
-const HL={hours:null,days:null,t:0};
-async function hsSeries(){ const H=hsPlug(); if(!H) return; try{ const d=new Date(), s0=new Date(d.getFullYear(),d.getMonth(),d.getDate()), w0=new Date(s0.getTime()-6*864e5);
-    const [h,w]=await Promise.all([H.queryAggregated({dataType:'steps',startDate:s0.toISOString(),endDate:d.toISOString(),bucket:'hour',aggregation:'sum'}),H.queryAggregated({dataType:'steps',startDate:w0.toISOString(),endDate:d.toISOString(),bucket:'day',aggregation:'sum'})]);
-    const hrs=Array(24).fill(0); (h&&h.samples||[]).forEach(x=>{ const k=new Date(x.startDate).getHours(); if(k>=0&&k<24) hrs[k]+=Math.round(+x.value||0); });
-    const days=[]; for(let i=6;i>=0;i--){ const dd=new Date(s0.getTime()-i*864e5); days.push({d:dd,v:0}); }
-    (w&&w.samples||[]).forEach(x=>{ const t=new Date(x.startDate); const k=days.findIndex(o=>o.d.getFullYear()===t.getFullYear()&&o.d.getMonth()===t.getMonth()&&o.d.getDate()===t.getDate()); if(k>=0) days[k].v+=Math.round(+x.value||0); });
-    HL.hours=hrs; HL.days=days; HL.t=Date.now(); HL.err=null;
-  }catch(e){ HL.err=String(e&&e.message||e); } }
+async function hsSeries(){ /* in hsRefresh enthalten */ }
 function stepBase(){ return parseFloat(prof.steps)>=0&&prof.steps!==''?parseFloat(prof.steps):5000; }
 function kcalSteps(st){ const r=calc(Object.assign({},prof,{steps:st})); return r?r.kcal:0; }
 async function renderTodaySteps(){ const el=$('todaySteps'); if(!el) return;
   if(!hsPlug()||!calc(prof)){ el.hidden=true; return; }
-  if(!prof.stepsAuto){ el.innerHTML=`<i>👟</i><div><b>${LX('Schritte live von deiner Apple Watch','Live steps from your Apple Watch')}</b><br><small>${LX('Tippen zum Einschalten – sieh, wie viele Kalorien du heute wirklich übrig hast','Tap to turn on – see how many calories you really have left today')}</small></div><span>›</span>`; el.hidden=false;
-    el.onclick=e=>{ e.preventDefault(); prof.stepsAuto=true; saveProf(); hsRefresh(true).then(()=>openLiveDay()); }; return; }
-  const st=HS.steps, base=stepBase(), std=kcalSteps(base), now=st!=null?kcalSteps(st):std, diff=now-std, pc=Math.min(100,Math.round(100*(st||0)/Math.max(1,base)));
-  const f=await foodToday(), left=Math.round(now-f.kcal);
-  el.innerHTML=`<i>👟</i><div><b>${st!=null?fmt(st):'…'} ${LX('Schritte','steps')}</b> <small>· ${diff>=0?'+':'−'}${fmt(Math.abs(diff))} kcal · ${left>=0?LX('noch','left'):LX('drüber','over')} ${fmt(Math.abs(left))} kcal</small><div class="tbar"><em style="width:${pc}%"></em></div></div><span>${LX('Live','Live')} ›</span>`;
+  if(!prof.stepsAuto){ el.innerHTML=`<i>⌚</i><div><b>${LX('Live-Daten von deiner Apple Watch','Live data from your Apple Watch')}</b><br><small>${LX('Tippen zum Einschalten – Schritte, Bewegung und Puls live','Tap to turn on – steps, movement and heart rate live')}</small></div><span>›</span>`; el.hidden=false;
+    el.onclick=e=>{ e.preventDefault(); prof.stepsAuto=true; saveProf(); openLiveDay(); }; return; }
+  const std=calc(prof).kcal, t=todayK(prof)||{kcal:std,src:'std'}, diff=t.kcal-std;
+  const f=await foodToday(), left=Math.round(t.kcal-f.kcal);
+  el.innerHTML=`<i>${t.src==='watch'?'⌚':'👟'}</i><div><b>${LX('Heute','Today')} ${fmt(t.kcal)} kcal</b> <small>· ${diff>=0?'+':'−'}${fmt(Math.abs(diff))} · ${left>=0?LX('noch','left'):LX('drüber','over')} ${fmt(Math.abs(left))}</small><br><small>👟 ${HS.steps!=null?fmt(HS.steps):'…'} · 🔥 ${HS.active!=null?fmt(HS.active):'…'} kcal${HS.hr?` · ❤️ ${HS.hr}`:''}</small></div><span>${LX('Live','Live')} ›</span>`;
   el.hidden=false; el.onclick=e=>{ e.preventDefault(); openLiveDay(); }; }
 function barsSVG(vals,{hi=-1,line=null,labels=[],h=120,unit=''}={}){ const W=320, n=vals.length, max=Math.max(1,...vals,line||0)*1.12, bw=W/n;
   let g=''; vals.forEach((v,i)=>{ const bh=Math.round((v/max)*(h-18)); g+=`<rect x="${(i*bw+bw*0.15).toFixed(1)}" y="${h-16-bh}" width="${(bw*0.7).toFixed(1)}" height="${Math.max(bh,v>0?2:0)}" rx="3" fill="${i===hi?'var(--acc)':'rgba(200,255,61,.38)'}"/>`; });
@@ -7619,36 +7642,45 @@ function barsSVG(vals,{hi=-1,line=null,labels=[],h=120,unit=''}={}){ const W=320
   return `<svg viewBox="0 0 ${W} ${h}" width="100%" style="display:block">${g}</svg>`; }
 let ldTimer=null;
 async function openLiveDay(){ let ov=$('liveDay'); if(!ov){ ov=document.createElement('div'); ov.id='liveDay'; document.body.appendChild(ov); }
-  ov.innerHTML=`<div class="ldbox"><div class="ldhead"><b>👟 ${LX('Live heute','Live today')}</b><button id="ldClose" aria-label="close">✕</button></div><div id="ldBody"><p class="muted" style="text-align:center;padding:30px 0">${LX('Lade Daten aus Apple Health …','Loading data from Apple Health …')}</p></div></div>`;
+  ov.innerHTML=`<div class="ldbox"><div class="ldhead"><b>⌚ ${LX('Live heute','Live today')}</b><span class="ldupd" id="ldUpd"></span><button id="ldClose" aria-label="close">✕</button></div><div id="ldBody"></div></div>`;
   ov.classList.add('on'); document.body.style.overflow='hidden';
   const close=()=>{ ov.classList.remove('on'); document.body.style.overflow=''; clearInterval(ldTimer); ldTimer=null; try{ renderTodaySteps(); }catch(e){} };
   $('ldClose').onclick=close;
-  const tick=async()=>{ await hsRefresh(true); await hsSeries(); await renderLiveDay(); };
-  await tick(); clearInterval(ldTimer); ldTimer=setInterval(()=>{ if(document.visibilityState==='visible'&&ov.classList.contains('on')) tick(); },60000); }
-async function renderLiveDay(){ const b=$('ldBody'); if(!b) return; const st=HS.steps||0, base=stepBase(), std=kcalSteps(base), now=kcalSteps(st), diff=now-std;
-  const f=await foodToday(), left=Math.round(now-f.kcal), sg=v=>(v>0?'+':v<0?'−':'±')+fmt(Math.abs(v)), pc=Math.min(100,Math.round(100*st/Math.max(1,base)));
-  const hr=new Date().getHours(), hrs=HL.hours||Array(24).fill(0), days=HL.days||[];
-  const per1000=Math.max(1,kcalSteps(base+1000)-std);
-  const wd=d=>d.toLocaleDateString(LANG==='en'?'en-GB':'de-DE',{weekday:'short'}).replace('.','');
-  const noData=!st&&!hrs.some(v=>v>0)&&!days.some(o=>o.v>0);
+  renderLiveDay(true); /* sofort mit den letzten Werten */
+  const tick=async()=>{ const u=$('ldUpd'); if(u) u.textContent=LX('aktualisiert …','updating …'); await hsRefresh(true); await renderLiveDay(); };
+  tick(); clearInterval(ldTimer); ldTimer=setInterval(()=>{ if(document.visibilityState==='visible'&&ov.classList.contains('on')) tick(); },15000); }
+async function renderLiveDay(cached){ const b=$('ldBody'); if(!b) return; const r0=calc(prof); if(!r0){ b.innerHTML=`<p class="muted">${LX('Bitte zuerst dein Profil ausfüllen.','Please fill in your profile first.')}</p>`; return; }
+  const std=r0.kcal, t=todayK(prof)||{kcal:std,src:'std'}, diff=t.kcal-std, st=HS.steps||0, base=stepBase();
+  const f=await foodToday(), left=Math.round(t.kcal-f.kcal), sg=v=>(v>0?'+':v<0?'−':'±')+fmt(Math.abs(v)), pc=Math.min(100,Math.round(100*st/Math.max(1,base)));
+  const hr=new Date().getHours(), hrs=HL.hours||Array(24).fill(0), ahrs=HL.aHours||Array(24).fill(0), days=HL.days||[], adays=HL.aDays||[];
+  const stepK=Math.round(st*0.415*(parseFloat(prof.h)||175)/100/1000*(parseFloat(String(prof.w).replace(',','.'))||80)*0.55), per1000=Math.max(1,kcalSteps(base+1000)-kcalSteps(base));
+  const wd=i=>{ const d=new Date(Date.now()-(6-i)*864e5); return i===6?LX('Heute','Today'):d.toLocaleDateString(LANG==='en'?'en-GB':'de-DE',{weekday:'short'}).replace('.',''); };
+  const tm=x=>{ try{ return new Date(x).toLocaleTimeString(LANG==='en'?'en-GB':'de-DE',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
+  const noData=HS.t&&!st&&!HS.active&&!HS.hr;
+  const u=$('ldUpd'); if(u) u.textContent=HS.t?LX('Stand','As of')+' '+tm(HS.t):'';
   b.innerHTML=`
-   ${noData?`<div class="warn" style="margin-bottom:10px">⚠️ ${LX('Apple Health liefert noch keine Schritte. Öffne die <b>Health-App</b> → Profilbild oben rechts → <b>Apps</b> → <b>Dr. Muskel Coach</b> → <b>Schritte</b> einschalten. Danach hier wieder öffnen.','Apple Health returns no steps yet. Open the <b>Health app</b> → profile picture top right → <b>Apps</b> → <b>Dr. Muskel Coach</b> → turn on <b>Steps</b>. Then open this again.')}</div>`:''}
-   <div class="ldbig"><div><em>${LX('Schritte heute','Steps today')}</em><b>${fmt(st)}</b><span>${pc}% ${LX('deiner Pauschale','of your flat rate')} (${fmt(base)})</span></div>
-     <div class="ldring" style="--p:${pc}"><span>${pc}%</span></div></div>
-   <div class="tbar big"><em style="width:${pc}%"></em></div>
-   <div class="cmpgrid"><div><em>${LX('Standard','Standard')}</em><b>${fmt(std)}</b><span>kcal · ${fmt(base)} ${LX('Schritte','steps')}</span></div>
-     <div class="now"><em>${LX('Heute live','Today live')}</em><b>${fmt(now)}</b><span>kcal · ${fmt(st)} ${LX('Schritte','steps')}</span></div></div>
+   ${noData?`<div class="warn" style="margin-bottom:10px">⚠️ ${LX('Apple Health liefert noch keine Daten. Öffne die <b>Health-App</b> → Profilbild oben rechts → <b>Apps</b> → <b>Dr. Muskel Coach</b> → <b>Alle aktivieren</b>. Danach hier wieder öffnen.','Apple Health returns no data yet. Open the <b>Health app</b> → profile picture top right → <b>Apps</b> → <b>Dr. Muskel Coach</b> → <b>Turn On All</b>. Then open this again.')}</div>`:''}
+   <div class="cmpgrid"><div><em>${LX('Standard','Standard')}</em><b>${fmt(std)}</b><span>kcal · ${LX('Pauschale','flat rate')} ${fmt(base)} ${LX('Schritte','steps')}</span></div>
+     <div class="now"><em>${LX('Heute live','Today live')}</em><b>${fmt(t.kcal)}</b><span>kcal · ${t.src==='watch'?LX('laut Apple Watch','from Apple Watch'):t.src==='steps'?LX('aus Schritten','from steps'):LX('noch keine Daten','no data yet')}</span></div></div>
    <div class="cmpdiff ${diff>=0?'up':'down'}">${sg(diff)} kcal ${LX('gegenüber Standard','vs. standard')}</div>
    <div class="cmpgrid"><div><em>🍽️ ${LX('Gegessen','Eaten')}</em><b>${fmt(f.kcal)}</b><span>kcal · ${f.n} ${LX('Einträge','entries')}</span></div>
-     <div class="${left>=0?'now':'over'}"><em>${left>=0?LX('Noch übrig','Still left'):LX('Drüber','Over')}</em><b>${fmt(Math.abs(left))}</b><span>${LX('kcal mit echten Schritten','kcal with real steps')}</span></div></div>
-   <p class="ldtip">💡 ${LX(`Jede 1.000 Schritte mehr = ca. <b>+${fmt(per1000)} kcal</b> für dich.`,`Every 1,000 extra steps ≈ <b>+${fmt(per1000)} kcal</b> for you.`)}${st<base?' '+LX(`Bis zu deiner Pauschale fehlen noch <b>${fmt(base-st)}</b> Schritte.`,`<b>${fmt(base-st)}</b> steps to reach your flat rate.`):''}</p>
-   <h4 class="ldh">${LX('Schritte pro Stunde','Steps per hour')}</h4>
+     <div class="${left>=0?'now':'over'}"><em>${left>=0?LX('Noch übrig','Still left'):LX('Drüber','Over')}</em><b>${fmt(Math.abs(left))}</b><span>${LX('kcal laut Live-Daten','kcal from live data')}</span></div></div>
+   <h4 class="ldh">${LX('Woher die Messung kommt','Where the data comes from')}</h4>
+   <div class="ldsrc">
+     <div class="s1"><div class="sh">👟 ${LX('Schritte','Steps')}</div><b>${fmt(st)}</b><span>${HS.dist?fmt(HS.dist/1000,1)+' km · ':''}≈ ${fmt(stepK)} kcal ${LX('durchs Gehen','from walking')}</span><div class="tbar"><em style="width:${pc}%"></em></div><small>${pc}% ${LX('der Pauschale','of flat rate')}</small></div>
+     <div class="s2"><div class="sh">🔥 ${LX('Bewegung','Movement')}</div><b>${HS.active!=null?fmt(HS.active):'–'}</b><span>${LX('aktive kcal (Watch)','active kcal (Watch)')}</span><small>⏱ ${HS.exMin!=null?fmt(HS.exMin):'–'} ${LX('Min. Training','min exercise')} · 🪜 ${HS.floors!=null?fmt(HS.floors):'–'} ${LX('Etagen','floors')}</small></div>
+     <div class="s3"><div class="sh">❤️ ${LX('Puls','Heart rate')}</div><b>${HS.hr||'–'}</b><span>${LX('bpm zuletzt','bpm latest')}${HS.hrAt?' · '+tm(HS.hrAt):''}</span><small>${LX('Ruhe','Rest')} ${HS.rhr||'–'} · Ø ${HS.hrAvg||'–'} · max ${HS.hrMax||'–'}</small></div>
+   </div>
+   <p class="ldtip">💡 ${t.src==='watch'?LX(`Heute = Grundumsatz (${fmt(Math.round(r0.bmr))}) + Verdauung + <b>${fmt(HS.active)} aktive kcal</b> der Watch ${(std-r0.tdee)<0?'− dein Abnehm-Defizit':''}.`,`Today = basal rate (${fmt(Math.round(r0.bmr))}) + digestion + <b>${fmt(HS.active)} active kcal</b> from the Watch ${(std-r0.tdee)<0?'− your weight-loss deficit':''}.`):''} ${LX(`1.000 Schritte mehr ≈ <b>+${fmt(per1000)} kcal</b>.`,`1,000 more steps ≈ <b>+${fmt(per1000)} kcal</b>.`)}</p>
+   <h4 class="ldh">🔥 ${LX('Aktive kcal pro Stunde','Active kcal per hour')}</h4>
+   ${barsSVG(ahrs,{hi:hr,labels:ahrs.map((_,i)=>i%3===0?String(i):'')})}
+   <h4 class="ldh">👟 ${LX('Schritte pro Stunde','Steps per hour')}</h4>
    ${barsSVG(hrs,{hi:hr,labels:hrs.map((_,i)=>i%3===0?String(i):'')})}
    ${days.length?`<h4 class="ldh">${LX('Letzte 7 Tage','Last 7 days')}</h4>
-   ${barsSVG(days.map(o=>o.v),{hi:6,line:base,unit:LX('Pauschale','flat rate'),h:104})}
-   <div class="ldweek">${days.map((o,i)=>{ const dd=kcalSteps(o.v)-std; return `<div><small>${i===6?LX('Heute','Today'):wd(o.d)}</small><b>${fmt(o.v)}</b><em class="${dd>=0?'up':'down'}">${sg(dd)}</em></div>`; }).join('')}</div>
-   <p class="muted" style="font-size:12px;margin:6px 0 0">${LX('Zeile unten: kcal gegenüber deinem Standard. Ø 7 Tage','Bottom row: kcal vs. your standard. 7-day avg')}: <b>${fmt(Math.round(days.reduce((a,o)=>a+o.v,0)/7))}</b> ${LX('Schritte','steps')}</p>`:''}
-   <p class="muted" style="font-size:12px;margin:10px 0 0">${LX('Aktualisiert sich jede Minute automatisch','Updates automatically every minute')} · ${new Date().toLocaleTimeString(LANG==='en'?'en-GB':'de-DE',{hour:'2-digit',minute:'2-digit'})}</p>`; }
+   ${barsSVG(days,{hi:6,line:base,unit:LX('Pauschale','flat rate'),h:104})}
+   <div class="ldweek">${days.map((v,i)=>`<div><small>${wd(i)}</small><b>${fmt(v)}</b><em class="up">🔥${adays[i]!=null?fmt(adays[i]):'–'}</em></div>`).join('')}</div>
+   <p class="muted" style="font-size:12px;margin:6px 0 0">${LX('Oben Schritte, unten aktive kcal. Ø 7 Tage','Top steps, bottom active kcal. 7-day avg')}: <b>${fmt(Math.round(days.reduce((a,v)=>a+v,0)/7))}</b> ${LX('Schritte','steps')}</p>`:''}
+   <p class="muted" style="font-size:12px;margin:10px 0 0">${LX('Die Apple Watch überträgt ihre Messungen alle paar Minuten ans iPhone – die App holt sie bei jedem Öffnen und alle 15 Sekunden neu.','The Apple Watch syncs its readings to the iPhone every few minutes – the app fetches them every time you open it and every 15 seconds.')}</p>`; }
 (function(){ const prev=renderTodayFood; renderTodayFood=async function(){ const r=await prev.apply(this,arguments); try{ renderTodaySteps(); }catch(e){} return r; }; })();
 setTimeout(()=>{ try{ renderTodaySteps(); }catch(e){} },600);
 
