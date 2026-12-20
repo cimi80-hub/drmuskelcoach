@@ -4508,6 +4508,10 @@ function coListen(){
       if(vcIOS()&&!vcNSR()&&er!=='audio-capture'&&er!=='network'){ vcKbSet(true); coPush('a',LX('Die iPhone-Spracherkennung hat nichts geliefert. Ab jetzt öffnet 🎙️ die Tastatur – dort auf das Diktier-Mikrofon tippen. (Grünen Knopf 2 Sek. halten = direkte Erkennung wieder probieren.)','iPhone speech recognition returned nothing. From now on I use the keyboard dictation – tap 🎙️ again.'),true); coRender(); return; }
       coPush('a',vcErrTxt(er),true); coRender(); } }); }
 
+
+/* Apple Health: abgeschlossene Trainings speichern (nur iPhone-App, ab Build mit saveWorkout) */
+function mcHealthOk(){ try{ const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Health; return !!(IS_IOS_APP&&H&&H.saveWorkout); }catch(e){ return false; } }
+function mcHealthSave(o){ try{ if(localStorage.getItem('mc_health')==='0'||!mcHealthOk()) return; Capacitor.Plugins.Health.saveWorkout(o).then(()=>{ try{ if(!localStorage.getItem('mc_health_t')){ localStorage.setItem('mc_health_t','1'); toast2(LX('❤️ In Apple Health gespeichert – zählt jetzt auch für deine Aktivitätsringe.','❤️ Saved to Apple Health – now counts toward your Activity rings.')); } }catch(e){} }).catch(()=>{}); }catch(e){} }
 function finishLive(){
   if(!LIVE) return;
   if(LIVE.test){ LIVE=null; saveLive(); restEnd=0;
@@ -4540,7 +4544,8 @@ function finishLive(){
     const estimated=weight>=35&&weight<=250&&mins>0?estimateLoggedWorkout(sets,mins,weight):null;
     kcal=estimated??originalKcal;
     LOG.push({date:LIVE.date,day:LIVE.day,name:LIVE.name,groups,kcal,originalKcal,effort:'moderate',mins,vol:Math.round(vol),sets,holds,bodyWeightKg:weight||null,ts:Date.now()});
-    LOG.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts); saveLog(); }
+    LOG.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts); saveLog();
+    mcHealthSave({type:(plan&&plan.type==='cali')?'cali':'strength',start:LIVE.start,end:Date.now(),kcal:Math.round(kcal)||0}); }
   const nSets=Object.values(sets).reduce((a,x)=>a+x.length,0);
   const finishedDate=LIVE.date;
   const finishedIndex=nSets?LOG.findIndex(entry=>entry.sets===sets):-1;
@@ -5580,6 +5585,8 @@ function renderSettings(){
   box.innerHTML=`
   <h3 class="vh">🌐 Sprache · Language</h3>
   <div class="pcard"><div class="langsw"><button data-lang="de" class="${LANG==='de'?'on':''}">🇩🇪 Deutsch</button><button data-lang="en" class="${LANG==='en'?'on':''}">🇬🇧 English</button></div></div>
+  ${mcHealthOk()?`<h3 class="vh">❤️ Apple Health</h3>
+  <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setHealth" ${localStorage.getItem('mc_health')==='0'?'':'checked'} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Trainings, Läufe und Radtouren in Apple Health speichern – füllt auch die Aktivitätsringe deiner Apple Watch','Save workouts, runs and rides to Apple Health – also fills your Apple Watch Activity rings')}</label></div>`:''}
   <h3 class="vh">🔊 ${LX('Deine Coach-Stimme','Your coach voice')}</h3>
   <div class="pcard"><button class="savebtn sec2" id="setVoice" onclick="coVoiceSheet()">🔊 ${vcPersona().n} · ${LX(vcPersona().de,vcPersona().en)} – ${LX('ändern & anhören','change & listen')}</button></div>
   ${IS_IOS_APP?'':`<h3 class="vh">⭐ Vollversion</h3>
@@ -5613,6 +5620,7 @@ function renderSettings(){
     <button class="savebtn" id="bakMake">💾 Backup erstellen</button>
     <label class="savebtn sec2">📂 Backup laden<input type="file" id="bakIn" accept=".json,application/json" hidden></label>
   </div>`;
+  try{ const h=$('setHealth'); if(h) h.onchange=()=>{ try{ localStorage.setItem('mc_health',h.checked?'1':'0'); }catch(e){} }; }catch(e){}
   $('remPre').value=rt.pre;
   $('optMute').onchange=e=>setMuted(e.target.checked);
   $('optAvg').onchange=e=>{ setOpt('avg',e.target.checked); toast2(e.target.checked?'Durchschnitt wird angezeigt':'Durchschnitt ausgeblendet'); };
@@ -5713,7 +5721,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-19d';
+const APP_VERSION='2026-12-20a';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],

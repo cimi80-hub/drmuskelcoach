@@ -183,6 +183,7 @@ async function finish(keep){ closeSheet(); const r=cur; cur=null; save(); clearI
     // Training im Kalender / Fortschritt eintragen
     try{ const d=new Date(r.start), ymd=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
       const log=LS.get('mc_log',[]); log.push({date:ymd,name:`${KIND[r.kind].ic} ${KIND[r.kind].n} · ${fmtN(r.dist/1000,2)} km`,groups:['cardio'],kcal:rec.kcal,mins:Math.max(1,Math.round(ms/60000)),vol:0,sets:{},run:id,ts:r.start}); LS.set('mc_log',log); }catch(e){}
+    try{ const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Health; if(H&&H.saveWorkout&&localStorage.getItem('mc_health')!=='0') H.saveWorkout({type:r.kind==='bike'?'bike':r.kind==='walk'?'walk':'run',start:r.start,end:r.pausedAt||Date.now(),kcal:rec.kcal||0,meters:rec.dist||0}).catch(()=>{}); }catch(e){}
     if(line) line.setLatLngs([]); renderList(); toast(T('Gespeichert ✓ – auch im Kalender eingetragen.')); detail(id); }
   else { if(line) line.setLatLngs([]); }
   render(); }
