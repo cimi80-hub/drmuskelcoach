@@ -625,6 +625,69 @@ async function appleSubClaim(db, acc, t, ref, env, ctx) {
     await ownerMail(env, ctx, acc, t, trial ? '🎁' : first || acc.license_kind === 'apple_trial' ? '💰' : '🔁', what, [['Läuft bis', new Date(exp).toLocaleDateString('de-DE')]]); }
   return { ok: true, product: t.productId, until: after, sub: true, trial, env: t.environment };
 }
+/* ===== iPhone-Kunden OHNE Konto: Abo/Kauf läuft über die Apple-ID.
+   Die App meldet Apples signierte Belege (+ freiwillig den Profilnamen); der Server prüft die Signatur
+   und führt eine Kundenliste je Abo (originalTransactionId). Entwickler kann Bonus-Monate gutschreiben. */
+let anonReady = false;
+async function anonSchema(db) {
+  if (anonReady) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS anon_subs (own TEXT PRIMARY KEY, name TEXT, did TEXT, pid TEXT, until INTEGER, trial INTEGER,
+    env TEXT, first INTEGER, last INTEGER, bonus_until INTEGER, note TEXT, country TEXT, renewals INTEGER DEFAULT 0) WITHOUT ROWID`).run();
+  anonReady = true;
+}
+const cleanName = (v) => String(v || '').replace(/[\u0000-\u001f<>"]/g, '').trim().slice(0, 40);
+async function anonUpsert(db, env, t, name, did, ctx) {
+  const prod = APPLE_PRODUCTS[t.productId]; if (!prod || prod.trial) return null;
+  const own = appleOwnRef(t), now = Date.now();
+  let until = Number(t.expiresDate) || 0;
+  if (!prod.sub) until = addMonths(Number(t.purchaseDate) || now, prod.months || 12);
+  if (t.revocationDate) until = Math.min(until, Number(t.revocationDate) || now);
+  const trial = prod.sub && isFreeTrial(t) ? 1 : 0;
+  const old = await db.prepare('SELECT * FROM anon_subs WHERE own = ?').bind(own).first();
+  if (!old) {
+    await db.prepare('INSERT INTO anon_subs (own, name, did, pid, until, trial, env, first, last, country) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .bind(own, cleanName(name) || null, String(did || '').slice(0, 40) || null, t.productId, until, trial, t.environment || '', now, now, String(t.storefront || '')).run();
+    try { await ownerMail(env, ctx, { id: 'anon', email: (cleanName(name) || 'ohne Namen') + ' (ohne Konto)' }, t, trial ? '🎁' : '💰', trial ? 'Gratis-Testwoche gestartet' : prod.sub ? 'Neues Abo' : 'Neuer Kauf', [['Läuft bis', new Date(until).toLocaleDateString('de-DE')]]); } catch (e) {}
+  } else {
+    const nu = Math.max(Number(old.until) || 0, until), ren = until > (Number(old.until) || 0) + 3600e3 && !trial ? 1 : 0;
+    await db.prepare('UPDATE anon_subs SET name = COALESCE(?, name), did = COALESCE(?, did), pid = ?, until = ?, trial = ?, last = ?, renewals = renewals + ? WHERE own = ?')
+      .bind(cleanName(name) || null, String(did || '').slice(0, 40) || null, t.productId, t.revocationDate ? until : nu, trial, now, ren, own).run();
+    if (ren && old.trial && !trial) { try { await ownerMail(env, ctx, { id: 'anon', email: (cleanName(name) || old.name || 'ohne Namen') + ' (ohne Konto)' }, t, '💰', 'Testwoche → bezahltes Abo', [['Läuft bis', new Date(nu).toLocaleDateString('de-DE')]]); } catch (e) {} }
+  }
+  return await db.prepare('SELECT own, until, bonus_until FROM anon_subs WHERE own = ?').bind(own).first();
+}
+export async function anonIap(req, env, h) {
+  const db = env.DB; await acctSchema(db); await anonSchema(db);
+  const J = (d, s) => h.json(req, env, d, s);
+  const b = await body(req);
+  const list = (Array.isArray(b.jws) ? b.jws : []).filter((x) => typeof x === 'string' && x.length < 20000).slice(0, 20);
+  const owns = new Set((Array.isArray(b.own) ? b.own : []).map(String).filter((x) => /^own:(sb:)?\d{1,30}$/.test(x)).slice(0, 10));
+  for (const j of list) { const v = await appleTx(env, j); if (v.err) continue; const r = await anonUpsert(db, env, v.t, b.name, b.did, h.ctx); if (r) owns.add(r.own); }
+  if (!owns.size) return J({ ok: true, items: [] });
+  const ids = [...owns]; const rows = (await db.prepare(`SELECT own, until, bonus_until FROM anon_subs WHERE own IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || [];
+  if (b.name && !list.length) { const nm = cleanName(b.name); if (nm) await db.prepare(`UPDATE anon_subs SET name = ?, last = ? WHERE own IN (${ids.map(() => '?').join(',')})`).bind(nm, Date.now(), ...ids).run(); }
+  const bonus = rows.reduce((m, r) => Math.max(m, Number(r.bonus_until) || 0), 0);
+  return J({ ok: true, items: rows, bonus_until: bonus || null });
+}
+async function anonAdmin(req, env, url, J) {
+  const db = env.DB; await anonSchema(db); const now = Date.now();
+  if (url.pathname === '/admin/accounts-anon' && req.method === 'GET') {
+    const rows = (await db.prepare('SELECT * FROM anon_subs ORDER BY last DESC LIMIT 500').all()).results || [];
+    const act = (r) => Math.max(Number(r.until) || 0, Number(r.bonus_until) || 0) > now;
+    return J({ ok: true, items: rows, summary: { all: rows.length, active: rows.filter(act).length, trial: rows.filter((r) => act(r) && r.trial && !(Number(r.bonus_until) > Number(r.until))).length, paid: rows.filter((r) => act(r) && !r.trial).length, expired: rows.filter((r) => !act(r)).length } });
+  }
+  const m = url.pathname.match(/^\/admin\/accounts-anon\/(own:(?:sb:)?\d{1,30})$/);
+  if (m && req.method === 'POST') {
+    const b = await body(req); const r = await db.prepare('SELECT * FROM anon_subs WHERE own = ?').bind(m[1]).first(); if (!r) return J({ ok: false, error: 'not_found' }, 404);
+    if (b.action === 'bonus') { const months = Math.round(Number(b.months)); if (!(months >= 1 && months <= 24)) return J({ ok: false, error: 'months' }, 400);
+      const nb = addMonths(Math.max(now, Number(r.until) || 0, Number(r.bonus_until) || 0), months);
+      await db.prepare('UPDATE anon_subs SET bonus_until = ? WHERE own = ?').bind(nb, m[1]).run(); return J({ ok: true, bonus_until: nb }); }
+    if (b.action === 'unbonus') { await db.prepare('UPDATE anon_subs SET bonus_until = NULL WHERE own = ?').bind(m[1]).run(); return J({ ok: true }); }
+    if (b.action === 'note') { await db.prepare('UPDATE anon_subs SET note = ? WHERE own = ?').bind(String(b.note || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 200), m[1]).run(); return J({ ok: true }); }
+    return J({ ok: false, error: 'action' }, 400);
+  }
+  return null;
+}
 /* App Store Server Notifications V2: Verlängerungen eintragen, Erstattungen/Widerrufe nehmen die gekaufte Zeit wieder weg */
 export async function appleNotify(req, env, h) {
   const db = env.DB; await acctSchema(db);
@@ -638,6 +701,7 @@ export async function appleNotify(req, env, h) {
     if (APPLE_PRODUCTS[v.t.productId].sub) {
       const o = await db.prepare("SELECT account_id FROM lic_events WHERE ref = ? AND kind = 'apple_sub_owner'").bind(appleOwnRef(v.t)).first();
       if (o) { const a = await byId(db, o.account_id); if (a && !v.t.revocationDate) { const r = await appleSubClaim(db, a, v.t, appleRef(v.t), env, h.ctx); return J({ ok: true, renewed: !!r.ok }); } }
+      try { await anonSchema(db); const ex = await db.prepare('SELECT own FROM anon_subs WHERE own = ?').bind(appleOwnRef(v.t)).first(); if (ex) { await anonUpsert(db, env, v.t, null, null, h.ctx); return J({ ok: true, renewed: true, anon: true }); } } catch (e) {}
       return J({ ok: true, ignored: 'owner_unknown' }); // erster Kauf wird von der App gemeldet
     }
     return J({ ok: true });
@@ -753,6 +817,7 @@ export async function handleAdminAccounts(req, env, url, h) {
     if ('accounts_open' in b) await setAccountsOpen(db, !!b.accounts_open);
     return J({ ok: true, ...(await getMode(db, env)) });
   }
+  if (p.startsWith('/admin/accounts-anon')) { const r = await anonAdmin(req, env, url, J); if (r) return r; }
   if (p === '/admin/accounts-report' && req.method === 'GET') return J(await salesReport(db, env, url, now));
   if (p === '/admin/accounts' && req.method === 'GET') {
     const { sql, b } = where(url);
