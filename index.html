@@ -223,7 +223,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 #liveDay .ldsrc span,#liveDay .ldsrc small{display:block;font-size:11px;color:var(--mut);line-height:1.3;margin-top:2px}
 #liveDay .ldsrc .tbar{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:5px} #liveDay .ldsrc .tbar em{display:block;height:100%;background:var(--acc)}
 
-.lvhr{font-style:normal;font-weight:800;color:#ff6b6b;margin-left:8px;font-size:15px}
+.lvhr{font-style:normal;font-weight:800;color:#ff6b6b;margin-left:8px;font-size:15px}.lvhr i{font-style:normal;color:#ffb347;margin-left:6px}
 #liveDay .ldwatch{background:linear-gradient(135deg,rgba(255,107,107,.18),rgba(255,107,107,.05));border:1px solid #ff6b6b;border-radius:14px;padding:10px 12px;margin:10px 0}
 #liveDay .ldwatch em{display:block;font-style:normal;font-size:12.5px;color:var(--mut)} #liveDay .ldwatch b{display:block;font-size:40px;color:#ff6b6b;line-height:1.1} #liveDay .ldwatch b small{font-size:14px} #liveDay .ldwatch span{font-size:12.5px;color:var(--mut)}
 </style>
@@ -3785,7 +3785,7 @@ function renderLive(){
   const h=history(it.id)[0], sg=walk?null:suggestKg(it.id,it.target);
   const doneSets=LIVE.items.reduce((a,x)=>a+x.sets.filter(s=>s.done).length,0), allSets=LIVE.items.reduce((a,x)=>a+(x.skip?x.sets.filter(s=>s.done).length:x.sets.length),0);
   $('tbody').innerHTML=`
-    <div class="lvtop"><div><small>${esc(LIVE.name)}</small><b id="lvClock">${mmss((Date.now()-LIVE.start)/1000)}</b>${LIVE.watch||WL.on?`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}</em>`:''}</div>
+    <div class="lvtop"><div><small>${esc(LIVE.name)}</small><b id="lvClock">${mmss((Date.now()-LIVE.start)/1000)}</b>${LIVE.watch||WL.on?`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}</em>`:''}</div>
       <div class="lvprog"><i style="width:${allSets?100*doneSets/allSets:0}%"></i></div><span>${doneSets}/${allSets} Sätze</span><button class="lvmute ${muted()?'on':''}" id="lvMute" aria-label="${LX('Ton an/aus','Sound on/off')}">${muted()?'🔇':'🔊'}</button></div>
     ${LIVE.test?'<div class="lvtest">👀 <b>Testlauf</b> – schau dir alles in Ruhe an, es wird nichts gespeichert.</div>':''}
     <div class="lvchips" id="lvChips">${LIVE.items.map((x,i)=>{const f=x.sets.every(s=>s.done); return `<button data-i="${i}" class="${i===LIVE.idx?'on':''} ${f?'fin':''} ${x.skip&&!f?'skip':''}">${f?'✓':x.skip?'–':i+1}</button>`}).join('')}</div>
@@ -4575,7 +4575,7 @@ function WB(){ try{ const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugi
 function mcWatchStart(type){ const P=WB(); if(!P||localStorage.getItem('mc_watch')==='0') return;
   P.start({type}).then(()=>{ if(LIVE){ LIVE.watch=true; try{ saveLive(); }catch(e){} } WL.on=true; WL.hr=null; WL.kcal=null; updWatchPill(); toast2(LX('⌚ Training auf der Apple Watch gestartet','⌚ Workout started on your Apple Watch')); }).catch(()=>{}); }
 function mcWatchStop(){ const P=WB(); if(P) P.stop().catch(()=>{}); WL.on=false; }
-function updWatchPill(){ const el=$('lvHr'); if(el) el.textContent=`❤️ ${WL.hr||'--'}`; else if(LIVE&&WL.on&&$('lvClock')){ const c=$('lvClock'); c.insertAdjacentHTML('afterend',`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}</em>`); } }
+function updWatchPill(){ const el=$('lvHr'); if(el) el.innerHTML=`❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}`; else if(LIVE&&WL.on&&$('lvClock')){ const c=$('lvClock'); c.insertAdjacentHTML('afterend',`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}</em>`); } }
 (function(){ try{ const P=WB(); if(!P||!P.addListener) return; P.addListener('watch',d=>{ if(!d) return;
   if(d.state==='ended'||d.state==='disconnected'){ WL.on=false; } else { WL.on=true; if(d.hr!=null) WL.hr=d.hr; if(d.kcal!=null) WL.kcal=d.kcal; WL.t=Date.now(); }
   updWatchPill(); try{ const ov=$('liveDay'); if(ov&&ov.classList.contains('on')) renderLiveDay(); }catch(e){} }); }catch(e){} })();
@@ -5855,7 +5855,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-20f';
+const APP_VERSION='2026-12-20g';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
