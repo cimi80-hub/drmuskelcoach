@@ -4573,12 +4573,25 @@ function coListen(){
 const WL={hr:null,kcal:null,t:0,on:false};
 function WB(){ try{ const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; return IS_IOS_APP&&P&&P.start?P:null; }catch(e){ return null; } }
 function mcWatchStart(type){ const P=WB(); if(!P||localStorage.getItem('mc_watch')==='0') return;
-  P.start({type}).then(()=>{ if(LIVE){ LIVE.watch=true; try{ saveLive(); }catch(e){} } WL.on=true; WL.hr=null; WL.kcal=null; updWatchPill(); toast2(LX('⌚ Training auf der Apple Watch gestartet','⌚ Workout started on your Apple Watch')); }).catch(()=>{}); }
+  P.start({type}).then(()=>{ if(LIVE){ LIVE.watch=true; try{ saveLive(); }catch(e){} } WL.on=true; WL.hr=null; WL.kcal=null; updWatchPill(); [1500,3500,6000].forEach(t=>setTimeout(()=>wbSync(true),t)); toast2(LX('⌚ Training auf der Apple Watch gestartet','⌚ Workout started on your Apple Watch')); }).catch(()=>{}); }
 function mcWatchStop(){ const P=WB(); if(P) P.stop().catch(()=>{}); WL.on=false; }
 function updWatchPill(){ const el=$('lvHr'); if(el) el.innerHTML=`❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}`; else if(LIVE&&WL.on&&$('lvClock')){ const c=$('lvClock'); c.insertAdjacentHTML('afterend',`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}</em>`); } }
 (function(){ try{ const P=WB(); if(!P||!P.addListener) return; P.addListener('watch',d=>{ if(!d) return;
+  if(d.cmd==='done'){ wbDone(); return; }
   if(d.state==='ended'||d.state==='disconnected'){ WL.on=false; } else { WL.on=true; if(d.hr!=null) WL.hr=d.hr; if(d.kcal!=null) WL.kcal=d.kcal; WL.t=Date.now(); }
   updWatchPill(); try{ const ov=$('liveDay'); if(ov&&ov.classList.contains('on')) renderLiveDay(); }catch(e){} }); }catch(e){} })();
+
+/* Watch: Trainingsstand an die Uhr schicken (Übung, Satz, Pause) und „Satz fertig“ von der Uhr empfangen */
+let wbLast='';
+function wbState(){ if(!LIVE) return null; const it=LIVE.items[LIVE.idx]; if(!it) return null; const ex=exById(it.id)||{name:it.id}, walk=it.id==='laufband';
+  const i=it.sets.findIndex(x=>!x.done), st=i>=0?it.sets[i]:null;
+  let sub=''; if(st){ sub=walk?`${st.kg||4} km/h · ${st.reps||''} Min`:`${LX('Satz','Set')} ${i+1}/${it.sets.length}`+((parseFloat(String(st.kg).replace(',','.'))||0)>0?` · ${st.kg} kg`:'')+(st.reps?` × ${st.reps}`:''); } else sub=LX('Übung fertig ✓','Exercise done ✓');
+  let nx=''; for(let k=LIVE.idx+1;k<LIVE.items.length;k++){ const x=LIVE.items[k]; if(!x.skip&&x.sets.some(y=>!y.done)){ nx=(exById(x.id)||{name:x.id}).name; break; } }
+  return {t:ex.name,s:sub,n:nx,d:!!st,r:(typeof restEnd!=='undefined'&&restEnd>Date.now())?restEnd:0}; }
+function wbSync(force){ try{ const P=WB(); if(!P||!P.send||!LIVE||!LIVE.watch) return; const o=wbState(); if(!o) return; const j=JSON.stringify(o); if(!force&&j===wbLast) return; wbLast=j; P.send({json:j}).catch(()=>{}); }catch(e){} }
+function wbDone(){ try{ if(!LIVE) return; const it=LIVE.items[LIVE.idx]; const i=it.sets.findIndex(x=>!x.done); if(i<0) return; const b=document.querySelector(`#tbody [data-ck="${i}"]`); if(b) b.click(); else { it.sets[i].done=true; saveLive(); } setTimeout(()=>wbSync(true),150); }catch(e){} }
+(function(){ const o=renderLive; renderLive=function(){ const r=o.apply(this,arguments); setTimeout(()=>wbSync(),60); return r; }; })();
+setInterval(()=>{ if(LIVE&&LIVE.watch) wbSync(); },2000);
 (function(){ const o=startLive; startLive=function(){ const r=o.apply(this,arguments); setTimeout(()=>{ try{ if(LIVE&&!LIVE.test&&!LIVE.watch) mcWatchStart(plan&&plan.type==='cali'?'cali':'strength'); }catch(e){} },400); return r; }; })();
 (function(){ const o=finishLive; finishLive=function(){ try{ if(LIVE&&LIVE.watch) mcWatchStop(); }catch(e){} return o.apply(this,arguments); }; })();
 /* Apple Health: abgeschlossene Trainings speichern (nur iPhone-App, ab Build mit saveWorkout) */
@@ -5855,7 +5868,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-20g';
+const APP_VERSION='2026-12-20h';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
