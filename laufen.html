@@ -169,21 +169,22 @@ function announce(k,splitMs,totalMs){ if(!$('voice').checked||!('speechSynthesis
 function save(){ if(cur) LS.set('mc_run_cur',cur); else LS.del('mc_run_cur'); }
 async function start(){ cur={kind,start:Date.now(),pts:[],segs:[0],paused:false,pausedAt:0,pauseMs:0,dist:0,splits:[]}; save();
   if(lastFix&&lastFix.acc<=35&&Date.now()-lastFix.t<15000) cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),Date.now(),Math.round(lastFix.acc)]);
-  await restartBG(true); await startGPS(true); wakeOn(); runTick(); render(); }
+  await restartBG(true); await startGPS(true); wakeOn(); runTick(); render();
+  try{ const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; if(P&&P.start&&localStorage.getItem('mc_watch')!=='0') P.start({type:kind==='bike'?'bike':kind==='walk'?'walk':'run'}).then(()=>{ if(cur){ cur.watch=true; save(); } }).catch(()=>{}); }catch(e){} }
 function pause(){ if(!cur||cur.paused) return; cur.paused=true; cur.pausedAt=Date.now(); save(); render(); }
 function resume(){ if(!cur||!cur.paused) return; cur.pauseMs+=Date.now()-cur.pausedAt; cur.paused=false; cur.segs.push(cur.pts.length); save(); wakeOn(); render(); }
 function finishAsk(){ if(!cur) return; pause(); const short=cur.dist<100;
   sheet(`<h3>${T('Strecke speichern?')}</h3><p class="mut">${KIND[cur.kind].ic} ${T(KIND[cur.kind].n)} · ${fmtN(cur.dist/1000,2)} km · ${fmtT(moving())}</p>${short?`<p class="warn">${T('Die Strecke ist sehr kurz. Trotzdem speichern?')}</p>`:''}
    <div class="row"><button id="fSave" style="background:var(--acc);color:#111;border:0">${T('Speichern')}</button><button id="fCont">${T('▶ Weiter')}</button></div><div class="row" style="margin-top:10px"><button id="fDrop" class="del">${T('Verwerfen')}</button></div>`);
   $('fSave').onclick=()=>finish(true); $('fDrop').onclick=()=>{ if(confirm(T('Verwerfen')+'?')) finish(false); }; $('fCont').onclick=()=>{ closeSheet(); resume(); }; }
-async function finish(keep){ closeSheet(); const r=cur; cur=null; save(); clearInterval(tick); tick=null; wakeOff(); await stopGPS(); await startGPS(false);
+async function finish(keep){ try{ const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; if(P&&cur&&cur.watch) P.stop().catch(()=>{}); }catch(e){} closeSheet(); const r=cur; cur=null; save(); clearInterval(tick); tick=null; wakeOff(); await stopGPS(); await startGPS(false);
   if(keep&&r){ const ms=r.pausedAt-r.start-r.pauseMs; const id='r'+r.start;
     const rec={id,kind:r.kind,start:r.start,ms,dist:Math.round(r.dist),kcal:kcalOf(r.kind,r.dist,ms),pts:r.pts.map(p=>[p[0],p[1],Math.round((p[2]-r.start)/1000)]),segs:r.segs,splits:r.splits};
     const runs=LS.get('mc_runs',[]); runs.unshift(rec); LS.set('mc_runs',runs.slice(0,300));
     // Training im Kalender / Fortschritt eintragen
     try{ const d=new Date(r.start), ymd=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
       const log=LS.get('mc_log',[]); log.push({date:ymd,name:`${KIND[r.kind].ic} ${KIND[r.kind].n} · ${fmtN(r.dist/1000,2)} km`,groups:['cardio'],kcal:rec.kcal,mins:Math.max(1,Math.round(ms/60000)),vol:0,sets:{},run:id,ts:r.start}); LS.set('mc_log',log); }catch(e){}
-    try{ const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Health; if(H&&H.saveWorkout&&localStorage.getItem('mc_health')!=='0') H.saveWorkout({type:r.kind==='bike'?'bike':r.kind==='walk'?'walk':'run',start:r.start,end:r.pausedAt||Date.now(),kcal:rec.kcal||0,meters:rec.dist||0}).catch(()=>{}); }catch(e){}
+    try{ const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Health; if(H&&H.saveWorkout&&!r.watch&&localStorage.getItem('mc_health')!=='0') H.saveWorkout({type:r.kind==='bike'?'bike':r.kind==='walk'?'walk':'run',start:r.start,end:r.pausedAt||Date.now(),kcal:rec.kcal||0,meters:rec.dist||0}).catch(()=>{}); }catch(e){}
     if(line) line.setLatLngs([]); renderList(); toast(T('Gespeichert ✓ – auch im Kalender eingetragen.')); detail(id); }
   else { if(line) line.setLatLngs([]); }
   render(); }
