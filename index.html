@@ -216,6 +216,38 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 
 #liveDay .ldhead{gap:8px} #liveDay .ldupd{flex:1;text-align:right;font-size:12px;color:var(--mut)}
 #liveDay .ldsrc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#liveDay .ldsrc>div[data-ldi]{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s}
+#liveDay .ldsrc>div[data-ldi]:active{transform:scale(.97)}
+#liveDay .ldsrc>div[data-ldi]::after{content:'i';position:absolute;top:7px;right:7px;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--mut);color:var(--mut);font:700 11px/14px system-ui;text-align:center;font-style:italic}
+#liveDay .ldsrc>div[data-ldi] .sh{padding-right:18px}
+#liveDay .ldhint{font-size:12px;color:var(--mut);margin:6px 0 0;text-align:center}
+#ldInfo{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+#ldInfo.on{display:flex}
+#ldInfo .lib{width:100%;max-height:88vh;overflow:auto;background:var(--bg);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom));animation:ldiUp .2s ease-out}
+@keyframes ldiUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#ldInfo .lih{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#ldInfo .lih b{font-size:19px}
+#ldInfo .lih button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:17px;flex:none}
+#ldInfo h5{font-size:14.5px;margin:16px 0 6px}
+#ldInfo p{font-size:13.5px;line-height:1.45;margin:6px 0}
+#ldInfo .liv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
+#ldInfo .liv em{font-style:normal;font-size:12px;color:var(--mut);display:block}
+#ldInfo .liv b{font-size:24px}
+#ldInfo .lsc{position:relative;height:12px;border-radius:12px;display:flex;overflow:hidden;margin:26px 0 6px}
+#ldInfo .lsc i{display:block;height:100%}
+#ldInfo .lscw{position:relative}
+#ldInfo .lmk{position:absolute;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;background:var(--txt);color:var(--bg);padding:2px 6px;border-radius:7px;white-space:nowrap}
+#ldInfo .lmk::after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom:0;border-top-color:var(--txt)}
+#ldInfo .lrows{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+#ldInfo .lrow{display:flex;align-items:center;gap:9px;font-size:13px;padding:7px 9px;border-radius:10px;border:1px solid transparent}
+#ldInfo .lrow.on{background:var(--card);border-color:var(--line)}
+#ldInfo .lrow .dot{width:11px;height:11px;border-radius:50%;flex:none}
+#ldInfo .lrow b{flex:none;min-width:92px}
+#ldInfo .lrow span{color:var(--mut);flex:1}
+#ldInfo table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+#ldInfo td{padding:6px 4px;border-bottom:1px solid var(--line)} #ldInfo td:last-child{text-align:right;font-weight:700}
+#ldInfo .lwarn{font-size:12.5px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.4);border-radius:12px;padding:9px 11px;margin-top:12px;line-height:1.45}
+#ldInfo .lfoot{font-size:11.5px;color:var(--mut);margin-top:12px}
 #liveDay .ldsrc>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
 #liveDay .ldsrc .sh{font-size:12px;font-weight:700;margin-bottom:2px}
 #liveDay .ldsrc b{display:block;font-size:24px;line-height:1.1}
@@ -7701,10 +7733,11 @@ async function renderLiveDay(cached){ const b=$('ldBody'); if(!b) return; const 
    ${WL.on?`<div class="ldwatch"><div><em>⌚ ${LX('Training läuft auf der Watch','Workout running on Watch')}</em><b>❤️ ${WL.hr||'--'} <small>bpm</small></b><span>🔥 ${WL.kcal!=null?fmt(WL.kcal):'–'} kcal ${LX('in diesem Training','this workout')}${WL.t?' · '+Math.max(0,Math.round((Date.now()-WL.t)/1000))+' s':''}</span></div></div>`:''}
    <h4 class="ldh">${LX('Woher die Messung kommt','Where the data comes from')}</h4>
    <div class="ldsrc">
-     <div class="s1"><div class="sh">👟 ${LX('Schritte','Steps')}</div><b>${fmt(st)}</b><span>${HS.dist?fmt(HS.dist/1000,1)+' km · ':''}≈ ${fmt(stepK)} kcal ${LX('durchs Gehen','from walking')}</span><div class="tbar"><em style="width:${pc}%"></em></div><small>${pc}% ${LX('der Pauschale','of flat rate')}</small></div>
-     <div class="s2"><div class="sh">🔥 ${LX('Bewegung','Movement')}</div><b>${HS.active!=null?fmt(HS.active):'–'}</b><span>${LX('aktive kcal (Watch)','active kcal (Watch)')}</span><small>⏱ ${HS.exMin!=null?fmt(HS.exMin):'–'} ${LX('Min. Training','min exercise')} · 🪜 ${HS.floors!=null?fmt(HS.floors):'–'} ${LX('Etagen','floors')}</small></div>
-     <div class="s3"><div class="sh">❤️ ${LX('Puls','Heart rate')}</div><b>${HS.hr||'–'}</b><span>${LX('bpm zuletzt','bpm latest')}${HS.hrAt?' · '+tm(HS.hrAt):''}</span><small>${LX('Ruhe','Rest')} ${HS.rhr||'–'} · Ø ${HS.hrAvg||'–'} · max ${HS.hrMax||'–'}</small></div>
+     <div class="s1" data-ldi="steps" role="button" tabindex="0"><div class="sh">👟 ${LX('Schritte','Steps')}</div><b>${fmt(st)}</b><span>${HS.dist?fmt(HS.dist/1000,1)+' km · ':''}≈ ${fmt(stepK)} kcal ${LX('durchs Gehen','from walking')}</span><div class="tbar"><em style="width:${pc}%"></em></div><small>${pc}% ${LX('der Pauschale','of flat rate')}</small></div>
+     <div class="s2" data-ldi="move" role="button" tabindex="0"><div class="sh">🔥 ${LX('Bewegung','Movement')}</div><b>${HS.active!=null?fmt(HS.active):'–'}</b><span>${LX('aktive kcal (Watch)','active kcal (Watch)')}</span><small>⏱ ${HS.exMin!=null?fmt(HS.exMin):'–'} ${LX('Min. Training','min exercise')} · 🪜 ${HS.floors!=null?fmt(HS.floors):'–'} ${LX('Etagen','floors')}</small></div>
+     <div class="s3" data-ldi="hr" role="button" tabindex="0"><div class="sh">❤️ ${LX('Puls','Heart rate')}</div><b>${HS.hr||'–'}</b><span>${LX('bpm zuletzt','bpm latest')}${HS.hrAt?' · '+tm(HS.hrAt):''}</span><small>${LX('Ruhe','Rest')} ${HS.rhr||'–'} · Ø ${HS.hrAvg||'–'} · max ${HS.hrMax||'–'}</small></div>
    </div>
+   <p class="ldhint">👆 ${LX('Kachel antippen – Erklärung und Skala: was ist wenig, normal, viel?','Tap a tile – explanation and scale: what is low, normal, high?')}</p>
    <p class="ldtip">💡 ${t.src==='watch'?LX(`Heute = Grundumsatz (${fmt(Math.round(r0.bmr))}) + Verdauung + <b>${fmt(HS.active)} aktive kcal</b> der Watch ${(std-r0.tdee)<0?'− dein Abnehm-Defizit':''}.`,`Today = basal rate (${fmt(Math.round(r0.bmr))}) + digestion + <b>${fmt(HS.active)} active kcal</b> from the Watch ${(std-r0.tdee)<0?'− your weight-loss deficit':''}.`):''} ${LX(`1.000 Schritte mehr ≈ <b>+${fmt(per1000)} kcal</b>.`,`1,000 more steps ≈ <b>+${fmt(per1000)} kcal</b>.`)}</p>
    <h4 class="ldh">🔥 ${LX('Aktive kcal pro Stunde','Active kcal per hour')}</h4>
    ${barsSVG(ahrs,{hi:hr,labels:ahrs.map((_,i)=>i%3===0?String(i):'')})}
@@ -7718,6 +7751,78 @@ async function renderLiveDay(cached){ const b=$('ldBody'); if(!b) return; const 
 (function(){ const prev=renderTodayFood; renderTodayFood=async function(){ const r=await prev.apply(this,arguments); try{ renderTodaySteps(); }catch(e){} return r; }; })();
 setTimeout(()=>{ try{ renderTodaySteps(); }catch(e){} },600);
 
+/* ===== Live heute: Erklärung + Skala je Kachel (Schritte · Bewegung · Puls) – Orientierung für Laien ===== */
+const LDI_C={red:'#ff6b6b',org:'#ffb347',acc:'var(--acc)',grn:'#5fd38d',blu:'#5aa7ff'};
+function ldiScale(segs,min,max,val,valTxt){ const span=max-min; let bar='', mk='';
+  segs.forEach((g,i)=>{ const a=i?segs[i-1].to:min; bar+=`<i style="width:${(100*(g.to-a)/span).toFixed(2)}%;background:${g.c}"></i>`; });
+  let cur=-1; if(val!=null&&isFinite(val)){ cur=segs.findIndex(g=>val<g.to); if(cur<0) cur=segs.length-1;
+    const x=Math.max(3,Math.min(97,100*(Math.min(max,Math.max(min,val))-min)/span)); mk=`<div class="lmk" style="left:${x}%">${valTxt}</div>`; }
+  const rows=segs.map((g,i)=>`<div class="lrow ${i===cur?'on':''}"><i class="dot" style="background:${g.c}"></i><b>${g.r}</b><span>${g.l}</span>${i===cur?'<em style="font-style:normal">👈</em>':''}</div>`).join('');
+  return `<div class="lscw">${mk}<div class="lsc">${bar}</div></div><div class="lrows">${rows}</div>`; }
+function ldiBody(k){ const w=parseFloat(String(prof.w).replace(',','.'))||80, h=parseFloat(prof.h)||175, age=parseFloat(prof.age)||0;
+  const strideKm=0.415*h/100/1000, k1=(()=>{ try{ const v=kcalSteps(stepBase()+1000)-kcalSteps(stepBase()); if(v>0) return v; }catch(e){} return Math.max(1,Math.round(1000*strideKm*w*0.55)); })(), F=x=>fmt(Math.round(x)), dk=x=>String(x).replace('.',LANG==='en'?'.':',');
+  const foot=`<p class="lfoot">${LX('Orientierungswerte für gesunde Erwachsene – kein Ersatz für ärztlichen Rat.','Guide values for healthy adults – not a substitute for medical advice.')}</p>`;
+  if(k==='steps'){ const st=HS.steps||0;
+    const segs=[{to:5000,c:LDI_C.red,r:'0 – 4.999',l:LX('Wenig aktiv – überwiegend sitzend','Low activity – mostly sitting')},
+      {to:7500,c:LDI_C.org,r:'5.000 – 7.499',l:LX('Leicht aktiv','Lightly active')},
+      {to:10000,c:LDI_C.acc,r:'7.500 – 9.999',l:LX('Aktiv – guter Alltag für die Gesundheit','Active – a healthy everyday level')},
+      {to:15001,c:LDI_C.grn,r:'10.000 +',l:LX('Sehr aktiv','Very active')}];
+    const rows=[1000,5000,7500,10000,12500,15000].map(n=>`<tr><td>${fmt(n)} ${LX('Schritte','steps')}</td><td class="mut" style="text-align:right;font-weight:400">≈ ${dk((n*strideKm).toFixed(1))} km</td><td>≈ ${F(n*k1/1000)} kcal</td></tr>`).join('');
+    return `<div class="lih"><b>👟 ${LX('Schritte – was bedeutet das?','Steps – what does it mean?')}</b><button data-ldx>✕</button></div>
+     <div class="liv"><em>${LX('Dein Stand heute (zählt bis Mitternacht weiter)','Your count today (keeps counting until midnight)')}</em><b>${fmt(st)}</b> ${LX('Schritte','steps')}</div>
+     ${ldiScale(segs,0,15000,st,fmt(st))}
+     <h5>🧮 ${LX('Faustformel für dich','Rule of thumb for you')} (${fmt(w)} kg)</h5>
+     <p><b>${LX(`1.000 Schritte ≈ ${k1} kcal`,`1,000 steps ≈ ${k1} kcal`)}</b> ${LX(`und ≈ ${dk((1000*strideKm).toFixed(2))} km. Je schwerer du bist, desto mehr verbrennt jeder Schritt.`,`and ≈ ${(1000*strideKm).toFixed(2)} km. The heavier you are, the more each step burns.`)}</p>
+     <table>${rows}</table>
+     <p style="margin-top:10px">${LX('Gemeint sind die <b>zusätzlichen</b> Kalorien durchs Gehen – der Grundumsatz kommt immer noch dazu. Zum Vergleich: 10.000 Schritte entsprechen etwa einem Schokoriegel plus einer Banane.','These are the <b>extra</b> calories from walking – your basal rate comes on top. For comparison: 10,000 steps are about one chocolate bar plus a banana.')}</p>
+     <h5>💡 ${LX('Gut zu wissen','Good to know')}</h5>
+     <p>${LX('Schon ab etwa 7.000–8.000 Schritten am Tag zeigen Studien deutliche Vorteile für Herz und Gesundheit. 10.000 ist ein gutes Ziel, aber keine Pflicht. „Pauschale“ ist die Schrittzahl aus deinem Profil, mit der dein Standard-Bedarf rechnet.','Studies show clear benefits for heart and health from about 7,000–8,000 steps a day. 10,000 is a good goal, not a must. “Flat rate” is the step count from your profile that your standard needs are based on.')}</p>${foot}`; }
+  if(k==='move'){ const a=HS.active, net=m=>(m-1)*w;
+    const segs=[{to:200,c:LDI_C.red,r:'0 – 199',l:LX('Wenig Bewegung','Little movement')},
+      {to:400,c:LDI_C.org,r:'200 – 399',l:LX('Leicht aktiv – normaler Alltag','Lightly active – normal day')},
+      {to:600,c:LDI_C.acc,r:'400 – 599',l:LX('Aktiv – Training oder viel auf den Beinen','Active – workout or lots on your feet')},
+      {to:1001,c:LDI_C.grn,r:'600 +',l:LX('Sehr aktiv – Sporttag','Very active – sports day')}];
+    const ex=[[LX('30 Min. zügig gehen','30 min brisk walking'),net(3.5)*.5],[LX('30 Min. Hausarbeit / Garten','30 min housework / garden'),net(3.3)*.5],[LX('30 Min. Rad fahren (gemütlich)','30 min cycling (easy)'),net(6.8)*.5],[LX('30 Min. joggen (ca. 8 km/h)','30 min jogging (~8 km/h)'),net(8.3)*.5],[LX('60 Min. Krafttraining','60 min strength training'),net(5)],[LX('10 Min. Treppen steigen','10 min climbing stairs'),net(8.8)/6]];
+    return `<div class="lih"><b>🔥 ${LX('Bewegung – aktive Kalorien','Movement – active calories')}</b><button data-ldx>✕</button></div>
+     <p>${LX('Das sind die Kalorien, die du <b>zusätzlich zum Grundumsatz</b> durch jede Bewegung verbrennst – Gehen, Treppen, Haushalt, Training. Die Apple Watch misst sie über Puls und Bewegung (roter „Bewegen“-Ring).','These are the calories you burn <b>on top of your basal rate</b> through any movement – walking, stairs, housework, training. The Apple Watch measures them via heart rate and motion (red “Move” ring).')}</p>
+     <div class="liv"><em>${LX('Dein Stand heute','Your value today')}</em><b>${a!=null?fmt(a):'–'}</b> ${LX('aktive kcal','active kcal')}</div>
+     ${ldiScale(segs,0,1000,a,a!=null?fmt(a)+' kcal':'')}
+     <h5>🧮 ${LX('Was bringt was? (für dich,','What burns what? (for you,')} ${fmt(w)} kg)</h5>
+     <table>${ex.map(([t,v])=>`<tr><td>${t}</td><td>≈ ${F(v)} kcal</td></tr>`).join('')}</table>
+     <h5>⏱ ${LX('Trainingsminuten','Exercise minutes')}</h5>
+     <p>${LX('Zählt jede Minute, in der du dich mindestens so anstrengst wie bei zügigem Gehen (grüner „Trainieren“-Ring). Empfehlung der WHO: <b>150–300 Min. pro Woche</b> – also etwa <b>20–30 Min. am Tag</b>.','Counts every minute you move at least as hard as brisk walking (green “Exercise” ring). WHO recommendation: <b>150–300 min per week</b> – about <b>20–30 min a day</b>.')}</p>
+     <h5>🪜 ${LX('Etagen','Floors')}</h5>
+     <p>${LX('1 Etage ≈ 3 Meter Höhe (ca. 16 Stufen). Treppe statt Aufzug ist eins der einfachsten Extra-Trainings im Alltag.','1 floor ≈ 3 metres of height (about 16 steps). Taking the stairs instead of the lift is one of the easiest extra workouts.')}</p>${foot}`; }
+  /* Puls */
+  const hfm=Math.round(age?220-age:185), rv=HS.rhr||null, cur=(WL.on&&WL.hr)?WL.hr:HS.hr;
+  const rsegs=[{to:50,c:LDI_C.blu,r:LX('unter 50','below 50'),l:LX('Sehr niedrig – bei Sportlern normal; ohne Training und mit Schwindel ärztlich abklären','Very low – normal for athletes; without training and with dizziness see a doctor')},
+    {to:60,c:LDI_C.grn,r:'50 – 59',l:LX('Sehr gut – sportlich trainiert','Very good – athletic')},
+    {to:80,c:LDI_C.acc,r:'60 – 80',l:LX('Normal','Normal')},
+    {to:100,c:LDI_C.org,r:'81 – 100',l:LX('Leicht erhöht – z. B. Stress, Kaffee, wenig Schlaf, Infekt','Slightly raised – e.g. stress, coffee, little sleep, infection')},
+    {to:121,c:LDI_C.red,r:LX('über 100','above 100'),l:LX('Zu hoch in Ruhe – bleibt er so, ärztlich abklären','Too high at rest – if it stays there, see a doctor')}];
+  const Z=[[.5,.6,LDI_C.blu,LX('Sehr leicht','Very light'),LX('Aufwärmen, Erholung, Spazieren','Warm-up, recovery, walking')],
+    [.6,.7,LDI_C.grn,LX('Leicht','Light'),LX('Fettverbrennung, Grundausdauer – du kannst dich locker unterhalten','Fat burning, base endurance – you can chat easily')],
+    [.7,.8,LDI_C.acc,LX('Mittel','Moderate'),LX('Ausdauer verbessern – Reden geht nur noch in kurzen Sätzen','Improve endurance – only short sentences possible')],
+    [.8,.9,LDI_C.org,LX('Hart','Hard'),LX('Tempo und Leistung – nur einzelne Wörter möglich','Speed and performance – only single words possible')],
+    [.9,1,LDI_C.red,LX('Maximal','Maximum'),LX('Nur kurze Sprints – nicht lange halten','Short sprints only – do not hold long')]];
+  const zsegs=Z.map(([a,b,c,n,d])=>({to:Math.round(b*hfm)+(b===1?1:0),c,r:`${Math.round(a*hfm)} – ${Math.round(b*hfm)}`,l:`<b style="color:var(--txt)">${n}</b> · ${d}`}));
+  const below=cur&&cur<Math.round(.5*hfm);
+  return `<div class="lih"><b>❤️ ${LX('Puls – was ist normal?','Heart rate – what is normal?')}</b><button data-ldx>✕</button></div>
+   <div class="liv"><em>${LX('Zuletzt gemessen','Latest reading')}${WL.on?' · '+LX('Training läuft','workout running'):''}</em><b>${cur||'–'}</b> bpm <span class="mut" style="font-size:12.5px">· ${LX('Ruhepuls','resting')} ${rv||'–'}</span></div>
+   <h5>😴 ${LX('Ruhepuls (im Sitzen/Liegen, entspannt)','Resting heart rate (sitting/lying, relaxed)')}</h5>
+   ${ldiScale(rsegs,40,120,rv,rv?rv+' bpm':'')}
+   <p>${LX('Am genauesten morgens direkt nach dem Aufwachen. Kurzfristig höher durch Kaffee, Stress, Alkohol, wenig Schlaf, Hitze oder einen Infekt. Mit regelmäßigem Ausdauertraining sinkt er meist.','Most accurate right after waking up. Temporarily higher from coffee, stress, alcohol, little sleep, heat or an infection. Regular cardio training usually lowers it.')}</p>
+   <h5>🏃 ${LX('Beim Sport – deine Pulsbereiche','During exercise – your heart rate zones')}</h5>
+   <p class="mut" style="font-size:12.5px">${age?LX(`Maximalpuls nach Faustformel 220 − Alter = <b>${hfm}</b> bpm`,`Max heart rate by rule of thumb 220 − age = <b>${hfm}</b> bpm`):LX(`Ohne Alter im Profil geschätzt: Maximalpuls ca. <b>${hfm}</b> bpm – trag dein Alter ein für genauere Werte.`,`Estimated without age in profile: max ≈ <b>${hfm}</b> bpm – add your age for exact values.`)}</p>
+   ${ldiScale(zsegs,Math.round(.5*hfm),hfm+1,below?null:cur,cur?cur+' bpm':'')}
+   ${below?`<p class="mut" style="font-size:12.5px">${LX(`Dein letzter Wert (${cur}) liegt unter dem Trainingsbereich – also Alltag oder Ruhe.`,`Your latest value (${cur}) is below the exercise range – everyday activity or rest.`)}</p>`:''}
+   <div class="lwarn">⚠️ ${LX('<b>Sofort aufhören</b> bei Brustschmerzen, Schwindel, starker Atemnot oder Herzstolpern – bei starken Beschwerden Notruf <b>112</b>. Wer Medikamente nimmt, die den Puls senken (z. B. Betablocker), hat andere Werte – dann mit dem Arzt abstimmen.','<b>Stop immediately</b> with chest pain, dizziness, severe shortness of breath or palpitations – if symptoms are severe call emergency services (<b>112</b> in Europe). If you take medication that lowers heart rate (e.g. beta blockers), your values differ – check with your doctor.')}</div>${foot}`; }
+function ldiOpen(k){ let o=$('ldInfo'); if(!o){ o=document.createElement('div'); o.id='ldInfo'; document.body.appendChild(o);
+    o.addEventListener('click',e=>{ if(e.target===o||e.target.closest('[data-ldx]')) o.classList.remove('on'); }); }
+  o.innerHTML=`<div class="lib" role="dialog" aria-modal="true">${ldiBody(k)}</div>`; o.classList.add('on'); }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#liveDay [data-ldi]'); if(t) ldiOpen(t.dataset.ldi); });
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('#liveDay [data-ldi]')){ e.preventDefault(); ldiOpen(e.target.dataset.ldi); } });
+(function(){ const prev=openLiveDay; openLiveDay=async function(){ const r=await prev.apply(this,arguments); try{ const c=$('ldClose'); if(c){ const pc=c.onclick; c.onclick=()=>{ const o=$('ldInfo'); if(o) o.classList.remove('on'); pc&&pc(); }; } }catch(e){} return r; }; })();
 setTimeout(renderTodayFood,300); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') renderTodayFood(); });
 </script>
 <style>
