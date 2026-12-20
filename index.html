@@ -222,6 +222,10 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 #liveDay .ldsrc .s1 b{color:var(--acc)} #liveDay .ldsrc .s2 b{color:#ffb347} #liveDay .ldsrc .s3 b{color:#ff6b6b}
 #liveDay .ldsrc span,#liveDay .ldsrc small{display:block;font-size:11px;color:var(--mut);line-height:1.3;margin-top:2px}
 #liveDay .ldsrc .tbar{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:5px} #liveDay .ldsrc .tbar em{display:block;height:100%;background:var(--acc)}
+
+.lvhr{font-style:normal;font-weight:800;color:#ff6b6b;margin-left:8px;font-size:15px}
+#liveDay .ldwatch{background:linear-gradient(135deg,rgba(255,107,107,.18),rgba(255,107,107,.05));border:1px solid #ff6b6b;border-radius:14px;padding:10px 12px;margin:10px 0}
+#liveDay .ldwatch em{display:block;font-style:normal;font-size:12.5px;color:var(--mut)} #liveDay .ldwatch b{display:block;font-size:40px;color:#ff6b6b;line-height:1.1} #liveDay .ldwatch b small{font-size:14px} #liveDay .ldwatch span{font-size:12.5px;color:var(--mut)}
 </style>
 <style>
   :root{
@@ -3781,7 +3785,7 @@ function renderLive(){
   const h=history(it.id)[0], sg=walk?null:suggestKg(it.id,it.target);
   const doneSets=LIVE.items.reduce((a,x)=>a+x.sets.filter(s=>s.done).length,0), allSets=LIVE.items.reduce((a,x)=>a+(x.skip?x.sets.filter(s=>s.done).length:x.sets.length),0);
   $('tbody').innerHTML=`
-    <div class="lvtop"><div><small>${esc(LIVE.name)}</small><b id="lvClock">${mmss((Date.now()-LIVE.start)/1000)}</b></div>
+    <div class="lvtop"><div><small>${esc(LIVE.name)}</small><b id="lvClock">${mmss((Date.now()-LIVE.start)/1000)}</b>${LIVE.watch||WL.on?`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}</em>`:''}</div>
       <div class="lvprog"><i style="width:${allSets?100*doneSets/allSets:0}%"></i></div><span>${doneSets}/${allSets} Sätze</span><button class="lvmute ${muted()?'on':''}" id="lvMute" aria-label="${LX('Ton an/aus','Sound on/off')}">${muted()?'🔇':'🔊'}</button></div>
     ${LIVE.test?'<div class="lvtest">👀 <b>Testlauf</b> – schau dir alles in Ruhe an, es wird nichts gespeichert.</div>':''}
     <div class="lvchips" id="lvChips">${LIVE.items.map((x,i)=>{const f=x.sets.every(s=>s.done); return `<button data-i="${i}" class="${i===LIVE.idx?'on':''} ${f?'fin':''} ${x.skip&&!f?'skip':''}">${f?'✓':x.skip?'–':i+1}</button>`}).join('')}</div>
@@ -3857,7 +3861,7 @@ function renderLive(){
       ${done?`<button class="pri" id="cxSave">💾 Bisher Geschafftes speichern (${done} ${done===1?'Satz':'Sätze'})</button>`:''}
       <button id="cxDrop">🗑 Verwerfen – nichts speichern</button><button id="cxBack">Weiter trainieren</button></div>`;
     if($('cxSave')) $('cxSave').onclick=()=>finishLive();
-    $('cxDrop').onclick=()=>{ LIVE=null; saveLive(); restEnd=0; closeLive(); try{ if(view==='plan') renderPlan(); if(view==='cal') renderCal(); }catch(e){} toast2('Training verworfen – Plan bleibt erhalten'); };
+    $('cxDrop').onclick=()=>{ try{ if(LIVE&&LIVE.watch) mcWatchStop(); }catch(e){} LIVE=null; saveLive(); restEnd=0; closeLive(); try{ if(view==='plan') renderPlan(); if(view==='cal') renderCal(); }catch(e){} toast2('Training verworfen – Plan bleibt erhalten'); };
     $('cxBack').onclick=()=>renderLive(); };
   document.querySelectorAll('#tbody [data-open]').forEach(b=>b.onclick=()=>openEx(b.dataset.open));
   tickLive(); try{ vcUI(); }catch(e){}
@@ -4564,6 +4568,19 @@ function coListen(){
       coPush('a',vcErrTxt(er),true); coRender(); } }); }
 
 
+
+/* ===== Apple Watch: Training automatisch auf der Uhr starten, Live-Puls empfangen ===== */
+const WL={hr:null,kcal:null,t:0,on:false};
+function WB(){ try{ const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; return IS_IOS_APP&&P&&P.start?P:null; }catch(e){ return null; } }
+function mcWatchStart(type){ const P=WB(); if(!P||localStorage.getItem('mc_watch')==='0') return;
+  P.start({type}).then(()=>{ if(LIVE){ LIVE.watch=true; try{ saveLive(); }catch(e){} } WL.on=true; WL.hr=null; WL.kcal=null; updWatchPill(); toast2(LX('⌚ Training auf der Apple Watch gestartet','⌚ Workout started on your Apple Watch')); }).catch(()=>{}); }
+function mcWatchStop(){ const P=WB(); if(P) P.stop().catch(()=>{}); WL.on=false; }
+function updWatchPill(){ const el=$('lvHr'); if(el) el.textContent=`❤️ ${WL.hr||'--'}`; else if(LIVE&&WL.on&&$('lvClock')){ const c=$('lvClock'); c.insertAdjacentHTML('afterend',`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}</em>`); } }
+(function(){ try{ const P=WB(); if(!P||!P.addListener) return; P.addListener('watch',d=>{ if(!d) return;
+  if(d.state==='ended'||d.state==='disconnected'){ WL.on=false; } else { WL.on=true; if(d.hr!=null) WL.hr=d.hr; if(d.kcal!=null) WL.kcal=d.kcal; WL.t=Date.now(); }
+  updWatchPill(); try{ const ov=$('liveDay'); if(ov&&ov.classList.contains('on')) renderLiveDay(); }catch(e){} }); }catch(e){} })();
+(function(){ const o=startLive; startLive=function(){ const r=o.apply(this,arguments); setTimeout(()=>{ try{ if(LIVE&&!LIVE.test&&!LIVE.watch) mcWatchStart(plan&&plan.type==='cali'?'cali':'strength'); }catch(e){} },400); return r; }; })();
+(function(){ const o=finishLive; finishLive=function(){ try{ if(LIVE&&LIVE.watch) mcWatchStop(); }catch(e){} return o.apply(this,arguments); }; })();
 /* Apple Health: abgeschlossene Trainings speichern (nur iPhone-App, ab Build mit saveWorkout) */
 function mcHealthOk(){ try{ const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Health; return !!(IS_IOS_APP&&H&&H.saveWorkout); }catch(e){ return false; } }
 function mcHealthSave(o){ try{ if(localStorage.getItem('mc_health')==='0'||!mcHealthOk()) return; Capacitor.Plugins.Health.saveWorkout(o).then(()=>{ try{ if(!localStorage.getItem('mc_health_t')){ localStorage.setItem('mc_health_t','1'); toast2(LX('❤️ In Apple Health gespeichert – zählt jetzt auch für deine Aktivitätsringe.','❤️ Saved to Apple Health – now counts toward your Activity rings.')); } }catch(e){} }).catch(()=>{}); }catch(e){} }
@@ -4600,7 +4617,7 @@ function finishLive(){
     kcal=estimated??originalKcal;
     LOG.push({date:LIVE.date,day:LIVE.day,name:LIVE.name,groups,kcal,originalKcal,effort:'moderate',mins,vol:Math.round(vol),sets,holds,bodyWeightKg:weight||null,ts:Date.now()});
     LOG.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts); saveLog();
-    mcHealthSave({type:(plan&&plan.type==='cali')?'cali':'strength',start:LIVE.start,end:Date.now(),kcal:Math.round(kcal)||0}); }
+    if(!LIVE.watch) mcHealthSave({type:(plan&&plan.type==='cali')?'cali':'strength',start:LIVE.start,end:Date.now(),kcal:Math.round(kcal)||0}); }
   const nSets=Object.values(sets).reduce((a,x)=>a+x.length,0);
   const finishedDate=LIVE.date;
   const finishedIndex=nSets?LOG.findIndex(entry=>entry.sets===sets):-1;
@@ -5701,6 +5718,8 @@ function renderSettings(){
   <div class="pcard"><div class="langsw"><button data-lang="de" class="${LANG==='de'?'on':''}">🇩🇪 Deutsch</button><button data-lang="en" class="${LANG==='en'?'on':''}">🇬🇧 English</button></div></div>
   ${mcHealthOk()?`<h3 class="vh">❤️ Apple Health</h3>
   <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setHealth" ${localStorage.getItem('mc_health')==='0'?'':'checked'} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Trainings, Läufe und Radtouren in Apple Health speichern – füllt auch die Aktivitätsringe deiner Apple Watch','Save workouts, runs and rides to Apple Health – also fills your Apple Watch Activity rings')}</label></div>`:''}
+  ${WB()?`<h3 class="vh">⌚ Apple Watch</h3>
+  <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setWatch" ${localStorage.getItem('mc_watch')==='0'?'':'checked'} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Training automatisch auf der Apple Watch starten – Puls live im Training und im Dashboard','Start workouts on your Apple Watch automatically – live heart rate in the workout and dashboard')}</label></div>`:''}
   <h3 class="vh">🔊 ${LX('Deine Coach-Stimme','Your coach voice')}</h3>
   <div class="pcard"><button class="savebtn sec2" id="setVoice" onclick="coVoiceSheet()">🔊 ${vcPersona().n} · ${LX(vcPersona().de,vcPersona().en)} – ${LX('ändern & anhören','change & listen')}</button></div>
   ${IS_IOS_APP?'':`<h3 class="vh">⭐ Vollversion</h3>
@@ -5734,6 +5753,7 @@ function renderSettings(){
     <button class="savebtn" id="bakMake">💾 Backup erstellen</button>
     <label class="savebtn sec2">📂 Backup laden<input type="file" id="bakIn" accept=".json,application/json" hidden></label>
   </div>`;
+  try{ const w=$('setWatch'); if(w) w.onchange=()=>{ try{ localStorage.setItem('mc_watch',w.checked?'1':'0'); }catch(e){} }; }catch(e){}
   try{ const h=$('setHealth'); if(h) h.onchange=()=>{ try{ localStorage.setItem('mc_health',h.checked?'1':'0'); }catch(e){} }; }catch(e){}
   $('remPre').value=rt.pre;
   $('optMute').onchange=e=>setMuted(e.target.checked);
@@ -5835,7 +5855,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-20e';
+const APP_VERSION='2026-12-20f';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -7665,6 +7685,7 @@ async function renderLiveDay(cached){ const b=$('ldBody'); if(!b) return; const 
    <div class="cmpdiff ${diff>=0?'up':'down'}">${sg(diff)} kcal ${LX('gegenüber Standard','vs. standard')}</div>
    <div class="cmpgrid"><div><em>🍽️ ${LX('Gegessen','Eaten')}</em><b>${fmt(f.kcal)}</b><span>kcal · ${f.n} ${LX('Einträge','entries')}</span></div>
      <div class="${left>=0?'now':'over'}"><em>${left>=0?LX('Noch übrig','Still left'):LX('Drüber','Over')}</em><b>${fmt(Math.abs(left))}</b><span>${LX('kcal laut Live-Daten','kcal from live data')}</span></div></div>
+   ${WL.on?`<div class="ldwatch"><div><em>⌚ ${LX('Training läuft auf der Watch','Workout running on Watch')}</em><b>❤️ ${WL.hr||'--'} <small>bpm</small></b><span>🔥 ${WL.kcal!=null?fmt(WL.kcal):'–'} kcal ${LX('in diesem Training','this workout')}${WL.t?' · '+Math.max(0,Math.round((Date.now()-WL.t)/1000))+' s':''}</span></div></div>`:''}
    <h4 class="ldh">${LX('Woher die Messung kommt','Where the data comes from')}</h4>
    <div class="ldsrc">
      <div class="s1"><div class="sh">👟 ${LX('Schritte','Steps')}</div><b>${fmt(st)}</b><span>${HS.dist?fmt(HS.dist/1000,1)+' km · ':''}≈ ${fmt(stepK)} kcal ${LX('durchs Gehen','from walking')}</span><div class="tbar"><em style="width:${pc}%"></em></div><small>${pc}% ${LX('der Pauschale','of flat rate')}</small></div>
