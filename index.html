@@ -185,6 +185,34 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 .stepcmp .cmpgrid span{font-size:12px;line-height:1.3;display:block;margin:2px 0 0}
 .stepcmp .cmpgrid .over{border-color:#ff6b6b} .stepcmp .cmpgrid .over b{color:#ff6b6b}
 .stepcmp>small{text-transform:none}
+
+#liveDay{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:none}
+#liveDay.on{display:block}
+#liveDay .ldbox{position:absolute;inset:0;background:var(--bg);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))}
+#liveDay .ldhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#liveDay .ldhead b{font-size:19px}
+#liveDay .ldhead button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:17px}
+#liveDay .ldbig{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#liveDay .ldbig em{display:block;font-style:normal;color:var(--mut);font-size:13px}
+#liveDay .ldbig b{font-size:44px;line-height:1.05;display:block;color:var(--acc)}
+#liveDay .ldbig span{font-size:12.5px;color:var(--mut)}
+#liveDay .ldring{width:78px;height:78px;border-radius:50%;flex:none;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+#liveDay .ldring span{width:60px;height:60px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:800;color:var(--txt);font-size:15px}
+#liveDay .tbar.big{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+#liveDay .tbar.big em{display:block;height:100%;background:var(--acc)}
+#liveDay .cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#liveDay .cmpgrid>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+#liveDay .cmpgrid em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
+#liveDay .cmpgrid b{font-size:26px;display:block;line-height:1.1}
+#liveDay .cmpgrid span{font-size:12px;color:var(--mut)}
+#liveDay .cmpgrid .now{border-color:var(--acc)} #liveDay .cmpgrid .now b{color:var(--acc)}
+#liveDay .cmpgrid .over{border-color:#ff6b6b} #liveDay .cmpgrid .over b{color:#ff6b6b}
+#liveDay .cmpdiff{font-weight:800;font-size:15px;margin:2px 0} #liveDay .cmpdiff.up{color:var(--acc)} #liveDay .cmpdiff.down{color:#ffb347}
+#liveDay .ldtip{font-size:13.5px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:8px 0}
+#liveDay .ldh{margin:16px 0 6px;font-size:15px}
+#liveDay .ldweek{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+#liveDay .ldweek small{display:block;font-size:10.5px;color:var(--mut)} #liveDay .ldweek b{display:block;font-size:11px}
+#liveDay .ldweek em{display:block;font-style:normal;font-size:10.5px;font-weight:700} #liveDay .ldweek em.up{color:var(--acc)} #liveDay .ldweek em.down{color:#ffb347}
 </style>
 <style>
   :root{
@@ -991,6 +1019,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
       <button type="button" class="qbtn q4" id="gymCard" onclick="openGym()"><i>🏢</i><b>Wie voll ist dein Studio?</b></button>
     </div>
     <a class="todayfood" id="todayFood" href="ernaehrung.html" hidden></a>
+    <a class="todayfood" id="todaySteps" href="#" hidden></a>
     <section id="testerCampaign" class="pc" hidden></section>
     <div id="saleBox"></div>
     <div id="nagBox"></div><div id="acctHome"></div><div id="revHome" translate="no"></div>
@@ -5776,7 +5805,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-20b';
+const APP_VERSION='2026-12-20c';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -7560,10 +7589,69 @@ async function renderTodayFood(){ const el=$('todayFood'); if(!el) return;
           list.forEach(e=>{ const v=e.n100||{}, g=+e.grams||0; const kc=v.kcal!=null?v.kcal:(v.kj!=null?v.kj/4.184:0); kcal+=kc*g/100; pr+=(+v.p||0)*g/100; }); n=list.length; } }finally{ db.close(); } } }
     if(!goal&&!n){ el.hidden=true; return; }
     const pc=goal?Math.min(100,Math.round(100*kcal/goal.kcal)):0;
-    el.innerHTML=`<i>🍽️</i><div>${n?`<b>${fmt(kcal)}</b>${goal?` / ${fmt(goal.kcal)}`:''} kcal <small>· ${fmt(pr)}${goal?` / ${goal.p}`:''} g ${LX('Eiweiß','protein')}</small>`:`<b>${LX('Heute noch nichts eingetragen','Nothing logged today')}</b>${goal?` <small>· ${LX('Ziel','Goal')} ${fmt(goal.kcal)} kcal</small>`:''}`}${hsNow()?` <small>· 👟 ${fmt(HS.steps)}</small>`:''}<div class="tbar"><em style="width:${pc}%"></em></div></div><span>›</span>`;
+    el.innerHTML=`<i>🍽️</i><div>${n?`<b>${fmt(kcal)}</b>${goal?` / ${fmt(goal.kcal)}`:''} kcal <small>· ${fmt(pr)}${goal?` / ${goal.p}`:''} g ${LX('Eiweiß','protein')}</small>`:`<b>${LX('Heute noch nichts eingetragen','Nothing logged today')}</b>${goal?` <small>· ${LX('Ziel','Goal')} ${fmt(goal.kcal)} kcal</small>`:''}`}<div class="tbar"><em style="width:${pc}%"></em></div></div><span>›</span>`;
     el.setAttribute('aria-label',LX('Ernährung heute','Nutrition today')); el.hidden=false;
   }catch(e){ el.hidden=true; } }
 (function(){ const prev=renderSummary; renderSummary=function(){ const r=prev.apply(this,arguments); setTimeout(renderTodayFood,0); return r; }; })();
+/* ===== Live-Tag: Schritte & Kalorien live verfolgen ===== */
+const HL={hours:null,days:null,t:0};
+async function hsSeries(){ const H=hsPlug(); if(!H) return; try{ const d=new Date(), s0=new Date(d.getFullYear(),d.getMonth(),d.getDate()), w0=new Date(s0.getTime()-6*864e5);
+    const [h,w]=await Promise.all([H.queryAggregated({dataType:'steps',startDate:s0.toISOString(),endDate:d.toISOString(),bucket:'hour',aggregation:'sum'}),H.queryAggregated({dataType:'steps',startDate:w0.toISOString(),endDate:d.toISOString(),bucket:'day',aggregation:'sum'})]);
+    const hrs=Array(24).fill(0); (h&&h.samples||[]).forEach(x=>{ const k=new Date(x.startDate).getHours(); if(k>=0&&k<24) hrs[k]+=Math.round(+x.value||0); });
+    const days=[]; for(let i=6;i>=0;i--){ const dd=new Date(s0.getTime()-i*864e5); days.push({d:dd,v:0}); }
+    (w&&w.samples||[]).forEach(x=>{ const t=new Date(x.startDate); const k=days.findIndex(o=>o.d.getFullYear()===t.getFullYear()&&o.d.getMonth()===t.getMonth()&&o.d.getDate()===t.getDate()); if(k>=0) days[k].v+=Math.round(+x.value||0); });
+    HL.hours=hrs; HL.days=days; HL.t=Date.now(); HL.err=null;
+  }catch(e){ HL.err=String(e&&e.message||e); } }
+function stepBase(){ return parseFloat(prof.steps)>=0&&prof.steps!==''?parseFloat(prof.steps):5000; }
+function kcalSteps(st){ const r=calc(Object.assign({},prof,{steps:st})); return r?r.kcal:0; }
+async function renderTodaySteps(){ const el=$('todaySteps'); if(!el) return;
+  if(!hsPlug()||!calc(prof)){ el.hidden=true; return; }
+  if(!prof.stepsAuto){ el.innerHTML=`<i>👟</i><div><b>${LX('Schritte live von deiner Apple Watch','Live steps from your Apple Watch')}</b><br><small>${LX('Tippen zum Einschalten – sieh, wie viele Kalorien du heute wirklich übrig hast','Tap to turn on – see how many calories you really have left today')}</small></div><span>›</span>`; el.hidden=false;
+    el.onclick=e=>{ e.preventDefault(); prof.stepsAuto=true; saveProf(); hsRefresh(true).then(()=>openLiveDay()); }; return; }
+  const st=HS.steps, base=stepBase(), std=kcalSteps(base), now=st!=null?kcalSteps(st):std, diff=now-std, pc=Math.min(100,Math.round(100*(st||0)/Math.max(1,base)));
+  const f=await foodToday(), left=Math.round(now-f.kcal);
+  el.innerHTML=`<i>👟</i><div><b>${st!=null?fmt(st):'…'} ${LX('Schritte','steps')}</b> <small>· ${diff>=0?'+':'−'}${fmt(Math.abs(diff))} kcal · ${left>=0?LX('noch','left'):LX('drüber','over')} ${fmt(Math.abs(left))} kcal</small><div class="tbar"><em style="width:${pc}%"></em></div></div><span>${LX('Live','Live')} ›</span>`;
+  el.hidden=false; el.onclick=e=>{ e.preventDefault(); openLiveDay(); }; }
+function barsSVG(vals,{hi=-1,line=null,labels=[],h=120,unit=''}={}){ const W=320, n=vals.length, max=Math.max(1,...vals,line||0)*1.12, bw=W/n;
+  let g=''; vals.forEach((v,i)=>{ const bh=Math.round((v/max)*(h-18)); g+=`<rect x="${(i*bw+bw*0.15).toFixed(1)}" y="${h-16-bh}" width="${(bw*0.7).toFixed(1)}" height="${Math.max(bh,v>0?2:0)}" rx="3" fill="${i===hi?'var(--acc)':'rgba(200,255,61,.38)'}"/>`; });
+  if(line){ const y=h-16-(line/max)*(h-18); g+=`<line x1="0" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ffb347" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-2}" y="${(y-4).toFixed(1)}" text-anchor="end" font-size="10" fill="#ffb347">${unit}</text>`; }
+  labels.forEach((l,i)=>{ if(l) g+=`<text x="${(i*bw+bw/2).toFixed(1)}" y="${h-3}" text-anchor="middle" font-size="10" fill="var(--mut,#9aa3a9)">${l}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${h}" width="100%" style="display:block">${g}</svg>`; }
+let ldTimer=null;
+async function openLiveDay(){ let ov=$('liveDay'); if(!ov){ ov=document.createElement('div'); ov.id='liveDay'; document.body.appendChild(ov); }
+  ov.innerHTML=`<div class="ldbox"><div class="ldhead"><b>👟 ${LX('Live heute','Live today')}</b><button id="ldClose" aria-label="close">✕</button></div><div id="ldBody"><p class="muted" style="text-align:center;padding:30px 0">${LX('Lade Daten aus Apple Health …','Loading data from Apple Health …')}</p></div></div>`;
+  ov.classList.add('on'); document.body.style.overflow='hidden';
+  const close=()=>{ ov.classList.remove('on'); document.body.style.overflow=''; clearInterval(ldTimer); ldTimer=null; try{ renderTodaySteps(); }catch(e){} };
+  $('ldClose').onclick=close;
+  const tick=async()=>{ await hsRefresh(true); await hsSeries(); await renderLiveDay(); };
+  await tick(); clearInterval(ldTimer); ldTimer=setInterval(()=>{ if(document.visibilityState==='visible'&&ov.classList.contains('on')) tick(); },60000); }
+async function renderLiveDay(){ const b=$('ldBody'); if(!b) return; const st=HS.steps||0, base=stepBase(), std=kcalSteps(base), now=kcalSteps(st), diff=now-std;
+  const f=await foodToday(), left=Math.round(now-f.kcal), sg=v=>(v>0?'+':v<0?'−':'±')+fmt(Math.abs(v)), pc=Math.min(100,Math.round(100*st/Math.max(1,base)));
+  const hr=new Date().getHours(), hrs=HL.hours||Array(24).fill(0), days=HL.days||[];
+  const per1000=Math.max(1,kcalSteps(base+1000)-std);
+  const wd=d=>d.toLocaleDateString(LANG==='en'?'en-GB':'de-DE',{weekday:'short'}).replace('.','');
+  const noData=!st&&!hrs.some(v=>v>0)&&!days.some(o=>o.v>0);
+  b.innerHTML=`
+   ${noData?`<div class="warn" style="margin-bottom:10px">⚠️ ${LX('Apple Health liefert noch keine Schritte. Öffne die <b>Health-App</b> → Profilbild oben rechts → <b>Apps</b> → <b>Dr. Muskel Coach</b> → <b>Schritte</b> einschalten. Danach hier wieder öffnen.','Apple Health returns no steps yet. Open the <b>Health app</b> → profile picture top right → <b>Apps</b> → <b>Dr. Muskel Coach</b> → turn on <b>Steps</b>. Then open this again.')}</div>`:''}
+   <div class="ldbig"><div><em>${LX('Schritte heute','Steps today')}</em><b>${fmt(st)}</b><span>${pc}% ${LX('deiner Pauschale','of your flat rate')} (${fmt(base)})</span></div>
+     <div class="ldring" style="--p:${pc}"><span>${pc}%</span></div></div>
+   <div class="tbar big"><em style="width:${pc}%"></em></div>
+   <div class="cmpgrid"><div><em>${LX('Standard','Standard')}</em><b>${fmt(std)}</b><span>kcal · ${fmt(base)} ${LX('Schritte','steps')}</span></div>
+     <div class="now"><em>${LX('Heute live','Today live')}</em><b>${fmt(now)}</b><span>kcal · ${fmt(st)} ${LX('Schritte','steps')}</span></div></div>
+   <div class="cmpdiff ${diff>=0?'up':'down'}">${sg(diff)} kcal ${LX('gegenüber Standard','vs. standard')}</div>
+   <div class="cmpgrid"><div><em>🍽️ ${LX('Gegessen','Eaten')}</em><b>${fmt(f.kcal)}</b><span>kcal · ${f.n} ${LX('Einträge','entries')}</span></div>
+     <div class="${left>=0?'now':'over'}"><em>${left>=0?LX('Noch übrig','Still left'):LX('Drüber','Over')}</em><b>${fmt(Math.abs(left))}</b><span>${LX('kcal mit echten Schritten','kcal with real steps')}</span></div></div>
+   <p class="ldtip">💡 ${LX(`Jede 1.000 Schritte mehr = ca. <b>+${fmt(per1000)} kcal</b> für dich.`,`Every 1,000 extra steps ≈ <b>+${fmt(per1000)} kcal</b> for you.`)}${st<base?' '+LX(`Bis zu deiner Pauschale fehlen noch <b>${fmt(base-st)}</b> Schritte.`,`<b>${fmt(base-st)}</b> steps to reach your flat rate.`):''}</p>
+   <h4 class="ldh">${LX('Schritte pro Stunde','Steps per hour')}</h4>
+   ${barsSVG(hrs,{hi:hr,labels:hrs.map((_,i)=>i%3===0?String(i):'')})}
+   ${days.length?`<h4 class="ldh">${LX('Letzte 7 Tage','Last 7 days')}</h4>
+   ${barsSVG(days.map(o=>o.v),{hi:6,line:base,unit:LX('Pauschale','flat rate'),h:104})}
+   <div class="ldweek">${days.map((o,i)=>{ const dd=kcalSteps(o.v)-std; return `<div><small>${i===6?LX('Heute','Today'):wd(o.d)}</small><b>${fmt(o.v)}</b><em class="${dd>=0?'up':'down'}">${sg(dd)}</em></div>`; }).join('')}</div>
+   <p class="muted" style="font-size:12px;margin:6px 0 0">${LX('Zeile unten: kcal gegenüber deinem Standard. Ø 7 Tage','Bottom row: kcal vs. your standard. 7-day avg')}: <b>${fmt(Math.round(days.reduce((a,o)=>a+o.v,0)/7))}</b> ${LX('Schritte','steps')}</p>`:''}
+   <p class="muted" style="font-size:12px;margin:10px 0 0">${LX('Aktualisiert sich jede Minute automatisch','Updates automatically every minute')} · ${new Date().toLocaleTimeString(LANG==='en'?'en-GB':'de-DE',{hour:'2-digit',minute:'2-digit'})}</p>`; }
+(function(){ const prev=renderTodayFood; renderTodayFood=async function(){ const r=await prev.apply(this,arguments); try{ renderTodaySteps(); }catch(e){} return r; }; })();
+setTimeout(()=>{ try{ renderTodaySteps(); }catch(e){} },600);
+
 setTimeout(renderTodayFood,300); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') renderTodayFood(); });
 </script>
 <style>
