@@ -1296,7 +1296,8 @@ const MC=(function(){ const H='1o8nfmawtnm', TRIAL=7, D=864e5;
   const acU0=ac&&ac.t&&!ac.b&&+ac.lu>now?+ac.lu:0;                      // gültige Konto-Lizenz
   /* iPhone ohne Konto: Abo/Kauf direkt über die Apple-ID (lokal aus Apples signierten Belegen gelesen) */
   let ie=null; try{ ie=JSON.parse(localStorage.getItem('mc_ios_ent')||'null'); }catch(e){}
-  const ieU=IOS_IAP&&ie&&+ie.u>now?+ie.u:0;
+  let ibo=0; try{ ibo=+localStorage.getItem('mc_ios_bonus')||0; }catch(e){} /* Bonus-Monate vom Entwickler (z. B. Entschädigung) */
+  const ieU=IOS_IAP?Math.max(ie&&+ie.u>now?+ie.u:0,ibo>now?ibo:0):0;
   const acU=Math.max(acU0,ieU);
   const uE=unlocked||acU>0, untilE=kind==='master'&&unlocked?until:Math.max(unlocked?until:0,acU), kindE=unlocked&&(kind==='master'||until>=acU)?kind:(acU?'account':kind);
   const expE=!uE&&(expired||!!(ac&&ac.t&&+ac.lu&&+ac.lu<=now)||!!(IOS_IAP&&ie&&+ie.u&&+ie.u<=now));
@@ -1324,7 +1325,7 @@ const MC=(function(){ const H='1o8nfmawtnm', TRIAL=7, D=864e5;
   if(saleMode&&uE&&['basic','trial','expired','renew'].includes(pv)){ o.preview=pv;
     if(pv==='renew'){ o.kind='code'; o.daysLeft=5; o.until=Date.now()+5*D; }
     else { o.unlocked=false; o.expired=pv==='expired'; o.left=pv==='trial'?7:0; o.trial=pv==='trial'; o.pro=pv==='trial'; } }
-  o.subTrial=!!(saleMode&&uE&&((ac&&ac.lk==='apple_trial'&&acU0>=untilE)||(ie&&ie.tr&&ieU>=untilE)));
+  o.subTrial=!!(saleMode&&uE&&((ac&&ac.lk==='apple_trial'&&acU0>=untilE)||(ie&&ie.tr&&+ie.u>=ibo&&ieU>=untilE)));
   if(o.subTrial) o.daysLeft=Math.max(0,Math.ceil((untilE-6*3600e3-now)/D)); /* Server gibt 6 Std. Puffer auf das Abo-Ende */
   o.lite=saleMode&&!o.pro&&!o.needAcct;
   try{ localStorage.setItem('mc_tier',o.lite?'lite':o.needAcct?'acct':'full'); }catch(e){}
@@ -4965,7 +4966,7 @@ function renderGymCard(){ const b=$('gymCard'); if(!b) return; const g=(prof.gym
   b.title=g?LX('Auslastung ansehen: ','View busy times: ')+g:LX('Studio auswählen','Choose gym');
   b.querySelector('b').textContent=LX('Wie voll ist dein Studio?','How busy is your gym?');
   }
-function saveProf(){ try{localStorage.setItem('mc_prof',JSON.stringify(prof))}catch(e){} }
+function saveProf(){ try{ if(IOS_IAP&&prof&&prof.name&&prof.name!==localStorage.getItem('mc_ios_nm')){ localStorage.setItem('mc_ios_nm',prof.name); localStorage.removeItem('mc_ios_rep'); } }catch(e){} try{localStorage.setItem('mc_prof',JSON.stringify(prof))}catch(e){} }
 try{ $('f_stepauto').onchange=()=>{ prof.stepsAuto=$('f_stepauto').checked; saveProf(); renderResults(); if(prof.stepsAuto) hsRefresh(true); }; }catch(e){}
 $('f_stepchips').onclick=e=>{const b=e.target.closest('button'); if(!b)return; prof.steps=b.dataset.s; fillForm(); renderResults(); saveProf();};
 /* Profilbild */
@@ -5904,7 +5905,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-20i';
+const APP_VERSION='2026-12-20j';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6646,9 +6647,19 @@ const IAP=(function(){
       let u=+p.expiresDate||0; if(!u&&p.productId===P_FULL) u=(+p.purchaseDate||0)+365*864e5;
       if(u>Date.now()&&(!best||u>best.u)) best={u,tr:+p.offerType===1&&(!p.offerDiscountType||p.offerDiscountType==='FREE_TRIAL'),pid:p.productId}; }); return best; }
   function setEnt(e){ let old=''; try{ old=localStorage.getItem('mc_ios_ent')||''; }catch(x){} const v=e?JSON.stringify(e):''; try{ if(v) localStorage.setItem('mc_ios_ent',v); else localStorage.removeItem('mc_ios_ent'); }catch(x){} return old!==v; }
+  /* Kundenliste für den Entwickler: Belege + Profilname an den Server (prüft Apples Signatur), Bonus-Monate zurück */
+  async function anonReport(list){ try{ let did=localStorage.getItem('mc_did'); if(!did){ did='D'+Math.random().toString(36).slice(2,12)+Date.now().toString(36); localStorage.setItem('mc_did',did); }
+      let own=[]; try{ own=JSON.parse(localStorage.getItem('mc_ios_own')||'[]'); }catch(x){}
+      if(!(list&&list.length)&&!own.length) return;
+      let nm=''; try{ nm=String(prof&&prof.name||'').slice(0,40); }catch(x){}
+      const r=await fetch(API_URL.replace(/\/$/,'')+'/iap/anon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jws:list||[],own,name:nm,did})}); const j=await r.json();
+      if(!j||!j.ok) return; const ids=[...new Set(own.concat((j.items||[]).map(x=>x.own)))].slice(-10); localStorage.setItem('mc_ios_own',JSON.stringify(ids));
+      const ob=+localStorage.getItem('mc_ios_bonus')||0, nb=+j.bonus_until||0;
+      if(nb!==ob){ if(nb) localStorage.setItem('mc_ios_bonus',String(nb)); else localStorage.removeItem('mc_ios_bonus'); return true; } }catch(x){} return false; }
   async function syncEnt(reload){ if(!NP) return null; const a=ACCT.get(); if(a&&a.t) return null;
-    try{ const r=await NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:true}); const e=entFrom((r&&r.purchases||[]).map(p=>p&&p.jwsRepresentation).filter(Boolean));
-      if(setEnt(e)&&reload) location.reload(); return e; }catch(x){ return null; } }
+    try{ const r=await NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:true}); const list=(r&&r.purchases||[]).map(p=>p&&p.jwsRepresentation).filter(Boolean); const e=entFrom(list);
+      const ch=setEnt(e); let bch=false; try{ const last=+localStorage.getItem('mc_ios_rep')||0; if(ch||Date.now()-last>6*3600e3){ localStorage.setItem('mc_ios_rep',String(Date.now())); bch=await anonReport(list); } }catch(x){}
+      if((ch||bch)&&reload) location.reload(); return e; }catch(x){ return null; } }
   async function claim(list,quiet){ list=[...new Set(list.filter(Boolean))]; if(!list.length) return {none:true};
     const a=ACCT.get(); if(!a||!a.t){ setPend(pend().concat(list)); return {acct:true}; }
     const j=await ACCT.req('POST','/auth/apple',{jws:list},a.t);
@@ -6669,7 +6680,7 @@ const IAP=(function(){
     if(!a||!a.t){ busy=true; render();
       try{ const tx=await NP.purchaseProduct({productIdentifier:pid,productType:'inapp',quantity:1});
         const e=tx&&tx.jwsRepresentation?entFrom([tx.jwsRepresentation]):null;
-        if(e){ setEnt(e); close(); const mp=prods[P_M]&&prods[P_M].priceString||'4,99 €';
+        if(e){ setEnt(e); try{ localStorage.setItem('mc_ios_rep',String(Date.now())); await anonReport([tx.jwsRepresentation]); }catch(x){} close(); const mp=prods[P_M]&&prods[P_M].priceString||'4,99 €';
           if(e.tr){ try{ cntHit('iap-subtrial'); }catch(x){} toast2(LX(`🎁 Deine 7 Tage gratis laufen! Danach ${mp} im Monat – kündbar jederzeit in den Apple-Einstellungen.`,`🎁 Your 7 free days have started! Then ${mp} per month – cancel anytime in your Apple settings.`)); setTimeout(()=>location.reload(),1800); }
           else { try{ cntHit(e.pid===P_FULL?'iap-full':'iap-sub'); }catch(x){} celebrateUnlock(e.u,true); } }
         else msg(LX('Der Kauf wartet noch auf eine Bestätigung (z. B. „Kaufen anfragen“). Sobald Apple ihn freigibt, wird er automatisch freigeschaltet.','The purchase is waiting for approval (e.g. “Ask to Buy”). As soon as Apple approves it, it is unlocked automatically.'));
@@ -6682,8 +6693,8 @@ const IAP=(function(){
     }catch(e){ const t=String(e&&(e.message||e.code||e)||''); if(!/cancel/i.test(t)) msg(LX('Der Kauf hat nicht geklappt – es wurde nichts abgebucht. Bitte versuch es noch einmal.','The purchase did not go through – you have not been charged. Please try again.')+(t?' ('+t.slice(0,80)+')':'')); }
     busy=false; render(); }
   async function restore(){ if(busy) return; const a=ACCT.get();
-    if(!a||!a.t){ busy=true; render(); try{ await NP.restorePurchases(); }catch(e){} const e=await syncEnt(false); busy=false;
-      if(e){ close(); toast2(LX('✅ Käufe wiederhergestellt.','✅ Purchases restored.')); setTimeout(()=>location.reload(),1200); }
+    if(!a||!a.t){ busy=true; render(); try{ await NP.restorePurchases(); }catch(e){} try{ localStorage.removeItem('mc_ios_rep'); }catch(x){} const e=await syncEnt(false); busy=false; const bo=+localStorage.getItem('mc_ios_bonus')||0;
+      if(e||bo>Date.now()){ close(); toast2(LX('✅ Käufe wiederhergestellt.','✅ Purchases restored.')); setTimeout(()=>location.reload(),1200); }
       else { render(); msg(LX('Für deine Apple-ID wurden keine aktiven Käufe gefunden.','No active purchases were found for your Apple ID.')); } return; }
     busy=true; render(); let list=[];
     try{ try{ await NP.restorePurchases(); }catch(e){} const r=await NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:false});
@@ -7296,11 +7307,45 @@ async function custAdmin(){ const box=$('custBox'); if(!box) return;
    <p class="muted" id="cmInfo" style="font-size:12px;margin:4px 0"></p>
    <div class="cmrow"><input id="cmQ" type="search" placeholder="E-Mail oder Konto-ID suchen" value="${esc(CUST.q)}" autocapitalize="off"><select id="cmF">${[['','Alle'],['verified','Bestätigt'],['unverified','Unbestätigt'],['licensed','Lizenz aktiv'],['expired','Lizenz abgelaufen'],['nolicense','Ohne Lizenz'],['apple','🍏 Apple-Käufer'],['trial','🎁 In Testphase'],['promo','Aktion 2027'],['paid','Bezahlt (Web, alt)'],['manual','Manuell'],['blocked','Gesperrt']].map(([k,l])=>`<option value="${k}"${CUST.f===k?' selected':''}>${l}</option>`).join('')}</select></div>
    <div class="cmrow"><button class="savebtn sec2" style="margin:0" id="cmCsv">⬇️ CSV-Export (aktuelle Auswahl)</button></div>
-   <div id="cmList" class="cmlist"><p class="muted">Lade …</p></div><div id="cmMore"></div><div id="cmDet"></div>`;
+   <div id="cmList" class="cmlist"><p class="muted">Lade …</p></div><div id="cmMore"></div><div id="cmDet"></div><div id="anonBox" style="margin-top:18px"></div>`;
   let t=0; $('cmQ').oninput=e=>{ clearTimeout(t); t=setTimeout(()=>{ CUST.q=e.target.value.trim(); CUST.off=0; custLoad(); },350); };
   $('cmF').onchange=e=>{ CUST.f=e.target.value; CUST.off=0; custLoad(); };
   $('cmCsv').onclick=async()=>{ const b=$('cmCsv'); b.disabled=true; try{ const r=await custApi('/admin/accounts.csv?q='+encodeURIComponent(CUST.q)+'&f='+CUST.f); const blob=await r.blob(); const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download='kunden-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }catch(e){ toast2(e.message||'Export fehlgeschlagen'); } b.disabled=false; };
-  custLoad(); }
+  custLoad(); anonLoad(); }
+/* iPhone-Kunden ohne Konto (Abo über Apple-ID) – nach Profilname, mit Bonus-Monaten für Entschädigungen */
+const ANON={q:'',f:'',items:[],sel:null};
+async function anonLoad(){ const B=$('anonBox'); if(!B) return;
+  if(!$('anQ')){ B.innerHTML=`<b>🍏 Abo-Kunden ohne Konto</b><div id="anSum" class="cmsum"></div>
+    <div class="cmrow"><input id="anQ" type="search" placeholder="Profilname suchen" autocapitalize="off"><select id="anF">${[['','Alle'],['active','Aktiv'],['paid','💰 Zahlend'],['trial','🎁 Testwoche'],['expired','Nicht verlängert'],['bonus','🎁 Mit Bonus']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
+    <div id="anList" class="cmlist"><p class="muted">Lade …</p></div><div id="anDet"></div>`;
+    let t=0; $('anQ').oninput=e=>{ clearTimeout(t); t=setTimeout(()=>{ ANON.q=e.target.value.trim().toLowerCase(); anonRender(); },250); };
+    $('anF').onchange=e=>{ ANON.f=e.target.value; anonRender(); }; }
+  let j; try{ j=await (await custApi('/admin/accounts-anon')).json(); }catch(e){ $('anList').innerHTML='<p class="muted">'+esc(e.message||'Server nicht erreichbar')+'</p>'; return; }
+  if(!j.ok){ $('anList').innerHTML='<p class="muted">Server kennt die Liste noch nicht.</p>'; return; }
+  ANON.items=j.items||[]; const s=j.summary||{};
+  $('anSum').innerHTML=`<div><b>${s.all||0}</b><small>gesamt</small></div><div><b>${s.active||0}</b><small>aktiv</small></div><div><b>${s.paid||0}</b><small>💰 zahlend</small></div><div><b>${s.trial||0}</b><small>🎁 Testwoche</small></div><div><b>${s.expired||0}</b><small>nicht verlängert</small></div>`;
+  anonRender(); }
+function anonState(r){ const now=Date.now(), u=+r.until||0, b=+r.bonus_until||0, end=Math.max(u,b);
+  if(end<=now) return {k:'expired',h:`<span class="acbadge r">nicht verlängert · seit ${cdtEnd(end)}</span>`};
+  if(b>u) return {k:'bonus',h:`<span class="acbadge g">🎁 Bonus bis ${cdtEnd(b)}</span>`};
+  return r.trial?{k:'trial',h:`<span class="acbadge w">🎁 Testwoche bis ${cdtEnd(u)}</span>`}:{k:'paid',h:`<span class="acbadge g">💰 ${String(r.pid||'').includes('year')?'Jahres-Abo':String(r.pid||'').includes('month')?'Monats-Abo':'12 Monate'} bis ${cdtEnd(u)}</span>`}; }
+function anonRender(){ const L=$('anList'); if(!L) return;
+  const rows=ANON.items.filter(r=>{ const st=anonState(r).k; if(ANON.q&&!String(r.name||'').toLowerCase().includes(ANON.q)) return false;
+    if(!ANON.f) return true; if(ANON.f==='active') return st!=='expired'; if(ANON.f==='bonus') return +r.bonus_until>Date.now(); return st===ANON.f; });
+  L.innerHTML=rows.map(r=>`<button data-own="${esc(r.own)}"><b>${esc(r.name||'(ohne Namen)')}</b>${r.env==='Sandbox'?' <small class="muted">Test</small>':''}<div>${anonState(r).h}${r.renewals?` <span class="acbadge">${r.renewals}× verlängert</span>`:''}</div><small>seit ${cdt(r.first)} · zuletzt gesehen ${cdt(r.last)}${r.country?' · '+esc(r.country):''}${r.note?' · 📝 '+esc(r.note):''}</small></button>`).join('')||'<p class="muted">Noch keine Abo-Kunden ohne Konto.</p>';
+  L.onclick=e=>{ const b=e.target.closest('[data-own]'); if(b) anonDetail(b.dataset.own); }; }
+function anonDetail(own){ const r=ANON.items.find(x=>x.own===own), D=$('anDet'); if(!r||!D) return;
+  D.innerHTML=`<div class="cmdet"><b>${esc(r.name||'(ohne Namen)')}</b> <small class="muted">${esc(r.own)}</small><div>${anonState(r).h}</div>
+    <table><tr><td>Produkt</td><td>${esc(r.pid||'–')}</td></tr><tr><td>Apple bis</td><td>${cdtEnd(r.until)}</td></tr><tr><td>Bonus bis</td><td>${r.bonus_until?cdtEnd(r.bonus_until):'–'}</td></tr><tr><td>Erster Kauf</td><td>${cdt(r.first)}</td></tr><tr><td>Zuletzt gesehen</td><td>${cdt(r.last)}</td></tr><tr><td>Verlängert</td><td>${r.renewals||0}×</td></tr></table>
+    <div class="cmrow"><select id="anMon">${[1,2,3,6,12].map(m=>`<option value="${m}">${m} Monat${m>1?'e':''}</option>`).join('')}</select><button class="savebtn" style="margin:0;flex:1" id="anGrant">🎁 Bonus gutschreiben</button></div>
+    <div class="cmrow"><input id="anNote" placeholder="Notiz (z. B. Reklamation vom …)" value="${esc(r.note||'')}" maxlength="200"><button class="savebtn sec2" style="margin:0;flex:none;width:auto;padding:10px 14px" id="anNoteS">💾</button></div>
+    ${r.bonus_until?'<div class="acts"><button id="anUnb">✖️ Bonus entfernen</button></div>':''}
+    <p class="muted" style="font-size:12px">Der Bonus gilt zusätzlich zu Apple: Die App des Kunden holt ihn beim nächsten Öffnen ab (spätestens nach 6 Std.) und schaltet die Vollversion bis zum Bonus-Datum frei – auch wenn er sein Abo gekündigt hat.</p></div>`;
+  D.scrollIntoView({behavior:'smooth',block:'nearest'});
+  const post=async(o)=>{ const x=await (await custApi('/admin/accounts-anon/'+encodeURIComponent(own),{method:'POST',body:JSON.stringify(o)})).json(); if(!x.ok) throw Error('Nicht möglich'); return x; };
+  $('anGrant').onclick=async()=>{ const m=+$('anMon').value; if(!confirm(`${r.name||'Kunde'}: ${m} Monat${m>1?'e':''} Bonus gutschreiben?`)) return; try{ const x=await post({action:'bonus',months:m}); toast2('🎁 Bonus bis '+cdtEnd(x.bonus_until)); await anonLoad(); anonDetail(own); }catch(e){ toast2(e.message); } };
+  $('anNoteS').onclick=async()=>{ try{ await post({action:'note',note:$('anNote').value}); toast2('Notiz gespeichert'); await anonLoad(); anonDetail(own); }catch(e){ toast2(e.message); } };
+  const ub=$('anUnb'); if(ub) ub.onclick=async()=>{ if(!confirm('Bonus wirklich entfernen?')) return; try{ await post({action:'unbonus'}); toast2('Bonus entfernt'); await anonLoad(); anonDetail(own); }catch(e){ toast2(e.message); } }; }
 async function custLoad(append){ const L=$('cmList'); if(!L) return;
   let j; try{ const r=await custApi('/admin/accounts?limit=50&offset='+CUST.off+'&q='+encodeURIComponent(CUST.q)+'&f='+CUST.f); j=await r.json(); }catch(e){ L.innerHTML='<p class="muted">'+esc(e.message||'Server nicht erreichbar')+'</p>'; return; }
   if(!j.ok&&j.error==='admin_key_weak'){ custWeak(); return; }
