@@ -5835,7 +5835,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-20d';
+const APP_VERSION='2026-12-20e';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -7647,8 +7647,8 @@ async function openLiveDay(){ let ov=$('liveDay'); if(!ov){ ov=document.createEl
   const close=()=>{ ov.classList.remove('on'); document.body.style.overflow=''; clearInterval(ldTimer); ldTimer=null; try{ renderTodaySteps(); }catch(e){} };
   $('ldClose').onclick=close;
   renderLiveDay(true); /* sofort mit den letzten Werten */
-  const tick=async()=>{ const u=$('ldUpd'); if(u) u.textContent=LX('aktualisiert …','updating …'); await hsRefresh(true); await renderLiveDay(); };
-  tick(); clearInterval(ldTimer); ldTimer=setInterval(()=>{ if(document.visibilityState==='visible'&&ov.classList.contains('on')) tick(); },15000); }
+  const tick=async()=>{ await hsRefresh(true); await renderLiveDay(); };
+  tick(); clearInterval(ldTimer); ldTimer=setInterval(()=>{ if(document.visibilityState==='visible'&&ov.classList.contains('on')) tick(); },4000); }
 async function renderLiveDay(cached){ const b=$('ldBody'); if(!b) return; const r0=calc(prof); if(!r0){ b.innerHTML=`<p class="muted">${LX('Bitte zuerst dein Profil ausfüllen.','Please fill in your profile first.')}</p>`; return; }
   const std=r0.kcal, t=todayK(prof)||{kcal:std,src:'std'}, diff=t.kcal-std, st=HS.steps||0, base=stepBase();
   const f=await foodToday(), left=Math.round(t.kcal-f.kcal), sg=v=>(v>0?'+':v<0?'−':'±')+fmt(Math.abs(v)), pc=Math.min(100,Math.round(100*st/Math.max(1,base)));
@@ -7657,7 +7657,7 @@ async function renderLiveDay(cached){ const b=$('ldBody'); if(!b) return; const 
   const wd=i=>{ const d=new Date(Date.now()-(6-i)*864e5); return i===6?LX('Heute','Today'):d.toLocaleDateString(LANG==='en'?'en-GB':'de-DE',{weekday:'short'}).replace('.',''); };
   const tm=x=>{ try{ return new Date(x).toLocaleTimeString(LANG==='en'?'en-GB':'de-DE',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
   const noData=HS.t&&!st&&!HS.active&&!HS.hr;
-  const u=$('ldUpd'); if(u) u.textContent=HS.t?LX('Stand','As of')+' '+tm(HS.t):'';
+  const u=$('ldUpd'); if(u) u.textContent=HS.t?LX('Stand','As of')+' '+new Date(HS.t).toLocaleTimeString(LANG==='en'?'en-GB':'de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
   b.innerHTML=`
    ${noData?`<div class="warn" style="margin-bottom:10px">⚠️ ${LX('Apple Health liefert noch keine Daten. Öffne die <b>Health-App</b> → Profilbild oben rechts → <b>Apps</b> → <b>Dr. Muskel Coach</b> → <b>Alle aktivieren</b>. Danach hier wieder öffnen.','Apple Health returns no data yet. Open the <b>Health app</b> → profile picture top right → <b>Apps</b> → <b>Dr. Muskel Coach</b> → <b>Turn On All</b>. Then open this again.')}</div>`:''}
    <div class="cmpgrid"><div><em>${LX('Standard','Standard')}</em><b>${fmt(std)}</b><span>kcal · ${LX('Pauschale','flat rate')} ${fmt(base)} ${LX('Schritte','steps')}</span></div>
@@ -7680,7 +7680,7 @@ async function renderLiveDay(cached){ const b=$('ldBody'); if(!b) return; const 
    ${barsSVG(days,{hi:6,line:base,unit:LX('Pauschale','flat rate'),h:104})}
    <div class="ldweek">${days.map((v,i)=>`<div><small>${wd(i)}</small><b>${fmt(v)}</b><em class="up">🔥${adays[i]!=null?fmt(adays[i]):'–'}</em></div>`).join('')}</div>
    <p class="muted" style="font-size:12px;margin:6px 0 0">${LX('Oben Schritte, unten aktive kcal. Ø 7 Tage','Top steps, bottom active kcal. 7-day avg')}: <b>${fmt(Math.round(days.reduce((a,v)=>a+v,0)/7))}</b> ${LX('Schritte','steps')}</p>`:''}
-   <p class="muted" style="font-size:12px;margin:10px 0 0">${LX('Die Apple Watch überträgt ihre Messungen alle paar Minuten ans iPhone – die App holt sie bei jedem Öffnen und alle 15 Sekunden neu.','The Apple Watch syncs its readings to the iPhone every few minutes – the app fetches them every time you open it and every 15 seconds.')}</p>`; }
+   <p class="muted" style="font-size:12px;margin:10px 0 0">${LX('Die Apple Watch überträgt ihre Messungen alle paar Minuten ans iPhone – die App holt sie bei jedem Öffnen und alle 4 Sekunden neu. Tipp für Läufe: Starte auf der Watch ein Training (z. B. „Laufen drinnen“) – dann misst sie den Puls im Sekundentakt und überträgt deutlich schneller.','The Apple Watch syncs its readings to the iPhone every few minutes – the app fetches them every time you open it and every 4 seconds. Tip for runs: start a workout on the Watch (e.g. “Indoor Run”) – it then measures heart rate every second and syncs much faster.')}</p>`; }
 (function(){ const prev=renderTodayFood; renderTodayFood=async function(){ const r=await prev.apply(this,arguments); try{ renderTodaySteps(); }catch(e){} return r; }; })();
 setTimeout(()=>{ try{ renderTodaySteps(); }catch(e){} },600);
 
