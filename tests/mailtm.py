@@ -1,6 +1,8 @@
 """Eigenes Testpostfach außerhalb von netcup (mail.tm, kostenlos). Wird pro Testlauf neu angelegt und danach gelöscht."""
-import json, os, re, time, random, string, urllib.request, urllib.error
+import http.client, json, os, re, time, random, string, urllib.request, urllib.error
 API='https://api.mail.tm'
+class Outage(RuntimeError):
+    """Der fremde Postfachdienst selbst ist gestört. Sagt nichts über unseren Mailversand aus."""
 UA={'User-Agent':'Mozilla/5.0 (DrMuskelCoach-E2E)','Content-Type':'application/json','Accept':'application/json'}
 def _r(method,path,body=None,token=None):
     h=dict(UA)
@@ -10,13 +12,17 @@ def _r(method,path,body=None,token=None):
         try:
             with urllib.request.urlopen(rq,timeout=30) as r: t=r.read(); return json.loads(t) if t else {}
         except urllib.error.HTTPError as e:
-            if e.code==429: time.sleep(3+i*2); continue
-            raise RuntimeError(f'mail.tm {method} {path}: HTTP {e.code} {e.read()[:200]!r}')
-    raise RuntimeError('mail.tm: zu viele Anfragen')
+            last=f'HTTP {e.code}'
+            if e.code==429 or e.code>=500: time.sleep(3+i*2); continue
+            raise Outage(f'mail.tm {method} {path}: HTTP {e.code} {e.read()[:200]!r}')
+        except (OSError,http.client.HTTPException,ValueError) as e: last=repr(e)[:200]; time.sleep(3+i*2)   # Netz, Zeitüberschreitung, unlesbare Antwort
+    raise Outage(f'mail.tm {method} {path}: nicht erreichbar ({last})')
 def _items(x):
     return x if isinstance(x,list) else (x.get('hydra:member') or x.get('member') or [])
 def create():
-    d=[x for x in _items(_r('GET','/domains')) if x.get('isActive',True)][0]['domain']
+    ds=[x for x in _items(_r('GET','/domains')) if x.get('isActive',True)]
+    if not ds: raise Outage('mail.tm liefert keine Domain für ein Testpostfach')
+    d=ds[0]['domain']
     pw=''.join(random.choice(string.ascii_letters+string.digits) for _ in range(20))
     # mail.tm lehnt einzelne Zufallsnamen gelegentlich ab (HTTP 422) → bis zu 6× mit neuem Namen probieren
     for attempt in range(6):

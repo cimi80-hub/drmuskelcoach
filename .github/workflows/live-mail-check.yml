@@ -1,5 +1,6 @@
 name: Live – Mailversand prüfen & Registrierung freigeben
-# Läuft nach jedem Server-Deploy (und von Hand). Registrierung bleibt geschlossen, solange der echte Mailtest nicht bestanden ist.
+# Läuft nach jedem Server-Deploy (und von Hand). Schlägt der echte Mailtest fehl, wird die Registrierung geschlossen.
+# Ist nur der fremde Postfachdienst gestört, bleibt sie, wie sie vorher war; der Lauf wird trotzdem rot.
 # Test: eigenes Testpostfach außerhalb von netcup (mail.tm) → Registrierung in der LIVE-App → Bestätigungsmail → Link in der Live-App
 #       → Passwort-Reset-Mail → Link → neues Passwort. Das Testkonto und das Testpostfach werden danach gelöscht. Keine Mails an Kunden.
 on:
@@ -61,7 +62,9 @@ jobs:
         if: env.MC_SMTP_PASS != ''
         run: |
           pip install -q playwright >/dev/null 2>&1
-          # Registrierung für den Test öffnen – wird bei Misserfolg sofort wieder geschlossen
+          # Bisherigen Stand merken, dann Registrierung für den Test öffnen
+          prev=$(wrangler d1 execute "$DB" --remote --json --command "SELECT value FROM app_settings WHERE key='accounts_open'" | jq -r '.[0].results[0].value // 0')
+          case "$prev" in 1|1.0) prev=1;; *) prev=0;; esac; echo "Registrierung vorher: $prev"
           wrangler d1 execute "$DB" --remote --command "INSERT INTO app_settings (key,value) VALUES ('accounts_open',1) ON CONFLICT(key) DO UPDATE SET value=1" >/dev/null
           sleep 3; curl -s "$API/license-mode" -H 'User-Agent: Mozilla/5.0 (E2E)'; echo
           set +e; APP="$APP" API="$API" ADMIN_KEY="$MC_ADMIN_KEY" EXPECT_LINK="$APP?" PW_CHANNEL=chrome python3 -u tests/ui_links.py > ui.log 2>&1; rc=$?; set -e; cat ui.log
@@ -70,10 +73,15 @@ jobs:
           wrangler d1 execute "$DB" --remote --command "DELETE FROM sessions WHERE account_id IN $W; DELETE FROM auth_tokens WHERE account_id IN $W; DELETE FROM lic_events WHERE account_id IN $W; UPDATE mail_log SET account_id=NULL WHERE account_id IN $W; DELETE FROM accounts WHERE email LIKE 'mc-ext-%';" >/dev/null
           if [ $rc = 0 ]; then
             echo "### ✅ Live-Mailtest bestanden – Registrierung ist geöffnet" >> $GITHUB_STEP_SUMMARY
+          elif [ $rc = 3 ]; then
+            wrangler d1 execute "$DB" --remote --command "INSERT INTO app_settings (key,value) VALUES ('accounts_open',$prev) ON CONFLICT(key) DO UPDATE SET value=$prev" >/dev/null
+            [ $prev = 1 ] && st="weiter geöffnet" || st="weiter geschlossen"
+            echo "::error::Postfachdienst mail.tm gestört – Mailversand nicht geprüft, Registrierung $st"
+            echo "### ⚠️ Postfachdienst mail.tm gestört – Mailversand nicht geprüft, Registrierung $st" >> $GITHUB_STEP_SUMMARY
           else
             wrangler d1 execute "$DB" --remote --command "INSERT INTO app_settings (key,value) VALUES ('accounts_open',0) ON CONFLICT(key) DO UPDATE SET value=0" >/dev/null
             echo "### ❌ Live-Mailtest fehlgeschlagen – Registrierung wieder geschlossen, kostenlose App läuft weiter" >> $GITHUB_STEP_SUMMARY
           fi
-          { echo '```'; grep -E "^(✅|❌)|Tests bestanden" ui.log; echo '```'; } >> $GITHUB_STEP_SUMMARY
+          { echo '```'; grep -E "^(✅|❌|⚠️)|Tests bestanden" ui.log || true; echo '```'; } >> $GITHUB_STEP_SUMMARY
           curl -s "$API/license-mode" -H 'User-Agent: Mozilla/5.0 (E2E)'; echo
           exit $rc
