@@ -171,12 +171,19 @@ async function start(){ cur={kind,start:Date.now(),pts:[],segs:[0],paused:false,
   if(lastFix&&lastFix.acc<=35&&Date.now()-lastFix.t<15000) cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),Date.now(),Math.round(lastFix.acc)]);
   await restartBG(true); await startGPS(true); wakeOn(); runTick(); render();
   try{ const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; if(P&&P.start&&localStorage.getItem('mc_watch')!=='0') P.start({type:kind==='bike'?'bike':kind==='walk'?'walk':'run'}).then(()=>{ if(cur){ cur.watch=true; save(); } }).catch(()=>{}); }catch(e){} }
-setInterval(()=>{ try{ if(!cur||!cur.watch) return; const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; if(!P||!P.send) return; const ms=(cur.paused?cur.pausedAt:Date.now())-cur.start-cur.pauseMs, km=cur.dist/1000;
+function watchSend(cmd){ try{ if(!cur||!cur.watch) return; const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; if(!P||!P.send) return; const ms=(cur.paused?cur.pausedAt:Date.now())-cur.start-cur.pauseMs, km=cur.dist/1000;
   const pace=km>0.05?ms/60000/km:0, sp=ms>0?km/(ms/3600000):0, K=KIND[cur.kind]||{};
   const sub=`${km.toFixed(2).replace('.',',')} km · `+(K.pace?(pace?`${Math.floor(pace)}:${String(Math.round((pace%1)*60)).padStart(2,'0')} /km`:'–:– /km'):`${sp.toFixed(1).replace('.',',')} km/h`)+(cur.paused?' · ⏸':'');
-  P.send({json:JSON.stringify({t:`${K.ic||''} ${K.n||''}`.trim(),s:sub,n:'',d:false,r:0})}).catch(()=>{}); }catch(e){} },3000);
-function pause(){ if(!cur||cur.paused) return; cur.paused=true; cur.pausedAt=Date.now(); save(); render(); }
-function resume(){ if(!cur||!cur.paused) return; cur.pauseMs+=Date.now()-cur.pausedAt; cur.paused=false; cur.segs.push(cur.pts.length); save(); wakeOn(); render(); }
+  const o={t:`${K.ic||''} ${T(K.n||'')}`.trim(),s:lang==='en'?sub.replace(/(\d),(\d)/g,'$1.$2'):sub,n:'',d:false,r:0,l:lang};
+  let age=0; try{ age=parseInt((JSON.parse(localStorage.getItem('mc_prof')||'{}')||{}).age,10); }catch(e){} if(age>=10&&age<=100) o.mx=220-age;
+  if(cmd) o.cmd=cmd; P.send({json:JSON.stringify(o)}).catch(()=>{}); }catch(e){} }
+setInterval(()=>watchSend(),3000);
+/* Pausieren / Fortsetzen auf der Apple Watch */
+let fromWatch=false;
+(function(){ try{ const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; if(!P||!P.addListener) return;
+  P.addListener('watch',d=>{ if(!d||!cur||(d.cmd!=='pause'&&d.cmd!=='resume')) return; fromWatch=true; try{ d.cmd==='pause'?pause():resume(); } finally{ fromWatch=false; } }); }catch(e){} })();
+function pause(){ if(!cur||cur.paused) return; cur.paused=true; cur.pausedAt=Date.now(); save(); if(!fromWatch) watchSend('pause'); render(); }
+function resume(){ if(!cur||!cur.paused) return; cur.pauseMs+=Date.now()-cur.pausedAt; cur.paused=false; cur.segs.push(cur.pts.length); save(); if(!fromWatch) watchSend('resume'); wakeOn(); render(); }
 function finishAsk(){ if(!cur) return; pause(); const short=cur.dist<100;
   sheet(`<h3>${T('Strecke speichern?')}</h3><p class="mut">${KIND[cur.kind].ic} ${T(KIND[cur.kind].n)} · ${fmtN(cur.dist/1000,2)} km · ${fmtT(moving())}</p>${short?`<p class="warn">${T('Die Strecke ist sehr kurz. Trotzdem speichern?')}</p>`:''}
    <div class="row"><button id="fSave" style="background:var(--acc);color:#111;border:0">${T('Speichern')}</button><button id="fCont">${T('▶ Weiter')}</button></div><div class="row" style="margin-top:10px"><button id="fDrop" class="del">${T('Verwerfen')}</button></div>`);
