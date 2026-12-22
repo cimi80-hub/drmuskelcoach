@@ -5939,7 +5939,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-22c';
+const APP_VERSION='2026-12-22d';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6044,15 +6044,15 @@ const WN_HL_14=[
   ['🏅',LX('Aktivitätsringe füllen','Fill your Activity rings'),LX('Deine Trainings landen in Apple Health und zählen für deine Ringe.','Your workouts are saved to Apple Health and count toward your rings.')],
 ];
 const WN_HL_15=[
+  ['⌚',LX('Lass dein Handy in der Hosentasche','Leave your phone in your pocket'),LX('Gib deine Werte im Training direkt an der Uhr ein: Gewicht, Wiederholungen, Satz fertig.','Enter your numbers right on your watch while you train: weight, reps, set done.')],
   ['🎙️',LX('Essen einfach ansagen','Just say what you ate'),LX('„Reis gekocht“ – deine Uhr fragt „Wie viel Gramm?“ und trägt es ins Tagebuch ein. Falsch? Sag „Korrektur Reis 250 Gramm“.','“Cooked rice” – your watch asks “How many grams?” and logs it. Wrong? Say “Change rice 250 grams”.')],
   ['🗣️',LX('Mit Siri eintragen','Log with Siri'),LX('Sag „Hey Siri, Ernährung in Muskel Coach“ – ganz ohne die App zu öffnen.','Say “Hey Siri, nutrition in Muskel Coach” – without opening the app.')],
-  ['🏋️',LX('Gewicht mit der Krone ändern','Change weight with the crown'),LX('Gewicht und Wiederholungen direkt am Handgelenk anpassen – das iPhone kann in der Tasche bleiben.','Adjust weight and reps right on your wrist – your iPhone can stay in your bag.')],
   ['⏱️',LX('Pausen im Griff','Control your rest'),LX('Satzpause um 15 Sekunden verlängern oder überspringen, Training pausieren und fortsetzen.','Add 15 seconds to your rest or skip it, pause and resume your workout.')],
   ['❤️',LX('Pulszonen in Farbe','Heart rate zones in colour'),LX('Du siehst sofort, wie hart du trainierst – und danach eine Zusammenfassung mit Dauer, Kalorien und Puls.','See at a glance how hard you’re training – plus a summary with duration, calories and heart rate.')],
 ];
 /* Neuigkeiten je Version. Fehlt eine neue Version hier, zeigt das Fenster automatisch die „Neuerungen“ aus dem App-Store-Text der App. */
 const WN_LIST=[
-  {v:'1.5',sub:LX('Deine Apple Watch kann jetzt viel mehr ⌚','Your Apple Watch can now do much more ⌚'),items:WN_HL_15},
+  {v:'1.5',sub:LX('Apple Watch komplett eingebunden ⌚','Apple Watch fully integrated ⌚'),items:WN_HL_15},
   {v:'1.4',sub:LX('Jetzt mit Apple Watch ⌚','Now with Apple Watch ⌚'),items:WN_HL_14},
   {v:'1.3',sub:LX('Calisthenics + Supplement-Erinnerungen + Laufen mit GPS 🤸','Calisthenics + supplement reminders + GPS running 🤸'),items:WN_HL_13},
   {v:'1.1',sub:LX('AI + Gym-Übungen + Ernährungs-Tracker – neueste echte KI 🤖','AI + gym exercises + nutrition tracker – latest real AI 🤖'),items:WN_HL_11},
