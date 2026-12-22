@@ -3772,12 +3772,8 @@ function suggestKg(id,target){
   const step=(CAT[id]==='big'||CAT[id]==='mid')?2.5:1;
   return allHit?{kg:top+step,up:true}:{kg:top,up:false};
 }
-function startLive(dIdx){
-  if(!proOrLite()||(MC.lite&&dIdx>=LITE_DAYS)){ upsell('Training'); return; }
-  const d0=plan.days[dIdx], lockedN=d0.items.filter(i=>isLocked(exById(i.id))).length, d=Object.assign({},d0,{items:d0.items.filter(i=>!isLocked(exById(i.id)))});
-  if(!d.items.length){ upsell(); return; }
-  if(lockedN) setTimeout(()=>{ try{ toast2(`🔒 ${lockedN} Pro-Übung${lockedN>1?'en':''} übersprungen – in der Vollversion dabei`); }catch(e){} },600);
-  LIVE={date:ymd(new Date()),day:dIdx,name:d.name,start:Date.now(),idx:0,items:d.items.map(it=>{
+/* Sätze eines Plan-Tags mit den letzten Werten vorbelegen (iPhone-Training und Plan für die Uhr) */
+function liveItems(items){ return items.map(it=>{
     if(it.id==='laufband'){ const n=nums(it.reps); return {id:it.id,target:it.reps,sets:[{kg:String(n[2]||4),reps:String(n[0]&&n[1]?Math.round((n[0]+n[1])/2):(n[0]||6)),done:false}]}; }
     const r=rng(it.reps), cnt=r.list?r.list.length:(parseInt(it.sets)||3), h=history(it.id)[0];
     const sets=[]; for(let i=0;i<cnt;i++){ const prev=h&&h.sets[i];
@@ -3785,7 +3781,13 @@ function startLive(dIdx){
       const reps=r.list?String(r.list[i]):String(r.lo);
       sets.push({kg:String(kg),reps,done:false}); }
     return {id:it.id,target:it.reps,sets,ss:!!it.ss};
-  })};
+  }); }
+function startLive(dIdx){
+  if(!proOrLite()||(MC.lite&&dIdx>=LITE_DAYS)){ upsell('Training'); return; }
+  const d0=plan.days[dIdx], lockedN=d0.items.filter(i=>isLocked(exById(i.id))).length, d=Object.assign({},d0,{items:d0.items.filter(i=>!isLocked(exById(i.id)))});
+  if(!d.items.length){ upsell(); return; }
+  if(lockedN) setTimeout(()=>{ try{ toast2(`🔒 ${lockedN} Pro-Übung${lockedN>1?'en':''} übersprungen – in der Vollversion dabei`); }catch(e){} },600);
+  LIVE={date:ymd(new Date()),day:dIdx,name:d.name,start:Date.now(),idx:0,items:liveItems(d.items)};
   saveLive(); openLive();
 }
 let liveTimer=0, liveRaf=0, restEnd=0, restTotal=0, audioCtx=null;
@@ -4627,11 +4629,45 @@ function updWatchPill(){ const el=$('lvHr'); if(el) el.innerHTML=`❤️ ${WL.hr
   if(d.state==='ended'||d.state==='disconnected'){ WL.on=false; } else { WL.on=true; if(d.hr!=null) WL.hr=d.hr; if(d.kcal!=null) WL.kcal=d.kcal; WL.t=Date.now(); }
   updWatchPill(); try{ const ov=$('liveDay'); if(ov&&ov.classList.contains('on')) renderLiveDay(); }catch(e){} }); }catch(e){} })();
 
+/* Training ohne iPhone in der Nähe: Die Uhr bekommt Plan, letzte Gewichte und Einstellungen vorab … */
+function watchPlan(){ if(!proOrLite()||!plan||!plan.days.length) return null; const keep=LIVE, days=[];
+  try{ plan.days.forEach((d,i)=>{ if(MC.lite&&i>=LITE_DAYS) return; const its=d.items.filter(x=>exById(x.id)&&!isLocked(exById(x.id))); if(!its.length) return;
+      LIVE={day:i,name:d.name,items:liveItems(its)}; if(MC.pro&&fwActive()) fwApplyLive({});
+      const n=v=>parseFloat(String(v).replace(',','.'))||0;
+      days.push({i,name:d.name,t:tr(d.name),items:LIVE.items.map(x=>({id:x.id,t:tr(exById(x.id).name),target:String(x.target||''),rest:x.rest||REST_CAT[CAT[x.id]||'iso'],hold:!!isHold(x.target),walk:x.id==='laufband',ss:!!x.ss,sets:x.sets.map(s=>({kg:n(s.kg),reps:n(s.reps)}))}))}); });
+  } finally { LIVE=keep; }
+  if(!days.length) return null; const nx=nextIdx(); return {type:plan.type==='cali'?'cali':'strength',next:days.some(d=>d.i===nx)?nx:days[0].i,days}; }
+let wcLast='';
+function watchCfg(){ const P=WB(); if(!P||!P.foodConfig) return; try{ let tier=null; try{ tier=localStorage.getItem('mc_tier'); }catch(e){}
+  const pl=watchPlan(), o={allowed:tier==='full',lang:LANG,plan:pl?JSON.stringify(pl):''}, age=parseInt(prof&&prof.age,10); if(age>=10&&age<=100) o.mx=220-age;
+  const j=JSON.stringify(o); if(j===wcLast) return; wcLast=j; P.foodConfig(o).catch(()=>{ wcLast=''; }); }catch(e){ console.warn('watchCfg',e); } }
+/* … und schickt das fertige Training zurück: gleicher Abschluss wie am iPhone (Verlauf, Rekorde, Abzeichen, Zusammenfassung) */
+let wwBusy=false;
+async function watchWorkouts(){ const P=WB(); if(!P||!P.workoutInbox||wwBusy||LIVE) return; wwBusy=true;
+  try{ const list=((await P.workoutInbox())||{}).entries||[]; if(!list.length||LIVE) return;
+    let seen=[]; try{ seen=JSON.parse(localStorage.getItem('mc_watch_w')||'[]'); }catch(e){}
+    const ws=list.map(s=>{ try{ return JSON.parse(s); }catch(e){ return null; } }).filter(w=>w&&w.id&&w.end>0&&Array.isArray(w.items)).sort((a,b)=>a.end-b.end); let n=0;
+    for(const w of ws){ if(seen.includes(w.id)) continue;
+      const items=w.items.filter(x=>exById(x.id)&&Array.isArray(x.sets)&&x.sets.length).map(x=>({id:x.id,target:x.target||'',sets:x.sets.map(s=>({kg:+s.kg>0?String(+s.kg):'',reps:String(+s.reps||0),done:true}))}));
+      if(items.length){ const mins=Math.min(600,Math.max(1,Math.round(+w.mins)||1)), had=new Set(LOG);
+        LIVE={date:ymd(new Date(w.start||w.end)),day:Number.isInteger(w.day)?w.day:0,name:String(w.name||'Training'),start:Date.now()-mins*60000,idx:0,items,fromWatch:true};
+        finishLive(); const e=LOG.find(x=>!had.has(x)); if(e){ e.ts=Math.round(w.end); LOG.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts); saveLog(); n++; } }
+      seen.push(w.id); localStorage.setItem('mc_watch_w',JSON.stringify(seen.slice(-60))); }
+    await P.workoutAck({entries:list});
+    if(n){ $('tsheet').classList.add('open'); $('tsheet').scrollTop=0; document.body.style.overflow='hidden'; $('lvDone').onclick=()=>{ closeLive(); calSel=null; setView('cal'); renderSummary(); };
+      toast2(LX('⌚ Training von der Uhr übernommen','⌚ Workout from your watch added')); }
+    watchCfg(); }catch(e){ console.warn('watchWorkouts',e); } finally{ wwBusy=false; } }
+(function(){ try{ const P=WB(); if(!P||!P.addListener) return; P.addListener('watchWorkout',()=>watchWorkouts());
+  const gate=()=>{ const g=$('gate'); if((g&&g.style.display!=='none')||$('onb')) return setTimeout(gate,1000); watchWorkouts(); }; setTimeout(gate,2200);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) watchCfg(); else setTimeout(watchWorkouts,500); });
+  const sv=setView; setView=function(){ const r=sv.apply(this,arguments); setTimeout(watchCfg,300); return r; };
+  const fl=finishLive; finishLive=function(){ const r=fl.apply(this,arguments); setTimeout(watchCfg,300); return r; }; }catch(e){} })();
+
 /* Ernährung von der Uhr: Freischaltung melden und Einträge aus dem Posteingang ins Tagebuch übernehmen (ab App 1.5) */
 let wfBusy=false;
 async function watchFood(){ const P=WB(); if(!P||!P.foodInbox||wfBusy) return; wfBusy=true;
   try{ let tier=null; try{ tier=localStorage.getItem('mc_tier'); }catch(e){}
-    await P.foodConfig({allowed:tier==='full',lang:LANG}); if(tier!=='full') return;
+    watchCfg(); if(tier!=='full') return;
     const list=((await P.foodInbox())||{}).entries||[]; if(!list.length) return;
     const E=await coLoadFood(); if(!E||!E.syncWatch) return;
     const n=await E.syncWatch(list); await P.foodAck({entries:list}); renderTodayFood();
@@ -4701,14 +4737,14 @@ function finishLive(){
     kcal=estimated??originalKcal;
     LOG.push({date:LIVE.date,day:LIVE.day,name:LIVE.name,groups,kcal,originalKcal,effort:'moderate',mins,vol:Math.round(vol),sets,holds,bodyWeightKg:weight||null,ts:Date.now()});
     LOG.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts); saveLog();
-    if(!LIVE.watch) mcHealthSave({type:(plan&&plan.type==='cali')?'cali':'strength',start:LIVE.start,end:Date.now(),kcal:Math.round(kcal)||0}); }
+    if(!LIVE.watch&&!LIVE.fromWatch) mcHealthSave({type:(plan&&plan.type==='cali')?'cali':'strength',start:LIVE.start,end:Date.now(),kcal:Math.round(kcal)||0}); }
   const nSets=Object.values(sets).reduce((a,x)=>a+x.length,0);
-  const finishedDate=LIVE.date;
+  const finishedDate=LIVE.date, fromW=!!LIVE.fromWatch;
   const finishedIndex=nSets?LOG.findIndex(entry=>entry.sets===sets):-1;
   LIVE=null; saveLive(); restEnd=0;
   $('tbody').innerHTML=`<div class="sum2">
     <div style="font-size:58px">${prs.length?'🏆':'💪'}</div>
-    <h2>Training geschafft!</h2><p>${esc(d.name)}</p>
+    <h2>Training geschafft!</h2><p>${fromW?'⌚ ':''}${esc(d.name)}</p>
     <div class="stats3"><div><b>${mins}</b><small>Minuten</small></div><div><b>${Math.round(kcal)}</b><small>kcal</small></div><div><b>${nSets}</b><small>Sätze</small></div></div>
     ${vol?`<div class="vol">Bewegtes Gewicht: <b>${Math.round(vol).toLocaleString('de-DE')} kg</b></div>`:''}
     <a class="wa full" target="_blank" rel="noopener" href="${waHref('🏁 Training geschafft: '+d.name+'\n⏱ '+mins+' Min · 🔥 '+Math.round(kcal)+' kcal · '+nSets+' Sätze'+(vol?' · '+Math.round(vol).toLocaleString('de-DE')+' kg bewegt':'')+(prs.length?'\n🏆 Neue Rekorde: '+prs.join(', '):'')+'\n\nMit Muskel-Coach 💪 '+appUrl())}">${WA_ICON} Erfolg per WhatsApp teilen</a>
@@ -5939,7 +5975,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-22d';
+const APP_VERSION='2026-12-22e';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -6044,7 +6080,7 @@ const WN_HL_14=[
   ['🏅',LX('Aktivitätsringe füllen','Fill your Activity rings'),LX('Deine Trainings landen in Apple Health und zählen für deine Ringe.','Your workouts are saved to Apple Health and count toward your rings.')],
 ];
 const WN_HL_15=[
-  ['⌚',LX('Lass dein Handy in der Hosentasche','Leave your phone in your pocket'),LX('Gib deine Werte im Training direkt an der Uhr ein: Gewicht, Wiederholungen, Satz fertig.','Enter your numbers right on your watch while you train: weight, reps, set done.')],
+  ['⌚',LX('Lass dein Handy im Spind','Leave your phone in the locker'),LX('Training an der Apple Watch starten, Gewicht und Wiederholungen eingeben, beenden – fertig.','Start on your Apple Watch, enter weight and reps, finish – all without your phone.')],
   ['🎙️',LX('Essen einfach ansagen','Just say what you ate'),LX('„Reis gekocht“ – deine Uhr fragt „Wie viel Gramm?“ und trägt es ins Tagebuch ein. Falsch? Sag „Korrektur Reis 250 Gramm“.','“Cooked rice” – your watch asks “How many grams?” and logs it. Wrong? Say “Change rice 250 grams”.')],
   ['🗣️',LX('Mit Siri eintragen','Log with Siri'),LX('Sag „Hey Siri, Ernährung in Muskel Coach“ – ganz ohne die App zu öffnen.','Say “Hey Siri, nutrition in Muskel Coach” – without opening the app.')],
   ['⏱️',LX('Pausen im Griff','Control your rest'),LX('Satzpause um 15 Sekunden verlängern oder überspringen, Training pausieren und fortsetzen.','Add 15 seconds to your rest or skip it, pause and resume your workout.')],
