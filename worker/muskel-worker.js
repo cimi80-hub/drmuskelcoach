@@ -888,6 +888,7 @@ async function askHandler(req, env) {
   if (req.method !== 'POST') return json(req, env, { ok: false, error: 'method' }, 405);
   if (!enabled) return json(req, env, { ok: false, error: 'off' }, 503);
   let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
+  if (b.ai18 !== true) return json(req, env, { ok: false, error: 'age' }, 403);   // App bestätigt: ab 18 und zugestimmt (ki-zustimmung.js)
   const q = clean(b.q, 500); if (!q) return json(req, env, { ok: false, error: 'empty' }, 400);
   const lang = b.lang === 'en' ? 'en' : 'de';
   const db = env.DB, now = Date.now(), k = await clientKey(req, env), cap = aiCap(env);
@@ -981,6 +982,7 @@ async function mealPhotoHandler(req, env) {
   let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
   const lang = b.lang === 'en' ? 'en' : 'de';
   if (b.rate) { const n = Math.round(Number(b.rate)); if (n >= 1 && n <= 5) { await env.DB.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('meal-rate-' + n).run(); return json(req, env, { ok: true }); } return json(req, env, { ok: false, error: 'rate' }, 400); }
+  if (b.ai18 !== true) return json(req, env, { ok: false, error: 'age' }, 403);   // wie /ask
   const txt = clean(b.text, 600);
   let userParts, sys;
   if (txt) {

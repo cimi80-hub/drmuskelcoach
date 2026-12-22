@@ -153,7 +153,7 @@ jobs:
           st=$(curl -s "$URL/ask"); echo "Status: $st"; en=$(echo "$st" | jq -r '.enabled')
           { echo "### 🤖 Coach-KI (Gemini)"; echo "Aktiv: **$en**"; } >> $GITHUB_STEP_SUMMARY
           if [ "$en" = "true" ]; then
-            s=$(date +%s%3N); r=$(curl -s -X POST "$URL/ask" -H 'Origin: https://drmuskelcoach.com' -H 'Content-Type: application/json' -d '{"q":"Wie viele Sätze pro Übung sind für Anfänger sinnvoll?","lang":"de"}'); e=$(( $(date +%s%3N) - s ))
+            s=$(date +%s%3N); r=$(curl -s -X POST "$URL/ask" -H 'Origin: https://drmuskelcoach.com' -H 'Content-Type: application/json' -d '{"ai18":true,"q":"Wie viele Sätze pro Übung sind für Anfänger sinnvoll?","lang":"de"}'); e=$(( $(date +%s%3N) - s ))
             echo "Antwort (${e} ms): $(echo "$r" | jq -c '{ok,model,error,detail,a:(.a // "" | .[0:160])}')"
             echo "Testfrage: $(echo "$r" | jq -r 'if .ok then "✅ \(.model) – \(.a[0:120])" else "❌ \(.error) \(.detail // "")" end') (${e} ms)" >> $GITHUB_STEP_SUMMARY
             x=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/ask" -H 'Origin: https://boese.example' -H 'Content-Type: application/json' -d '{"q":"x"}'); echo "Fremde Herkunft: HTTP $x (erwartet 403)"; [ "$x" = "403" ]

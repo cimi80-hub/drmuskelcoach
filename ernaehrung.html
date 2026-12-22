@@ -472,7 +472,7 @@ $('#dPrev').onclick=()=>{day=F.addDays(day,-1);renderDay();};
 $('#dNext').onclick=()=>{day=F.addDays(day,1);renderDay();};
 
 /* Vor jeder Übertragung an Google Gemini: Zustimmung (ki-zustimmung.js) */
-const aiAllowed=again=>window.AIConsent?AIConsent.ask(F.lang,again):Promise.resolve(false);
+const aiAllowed=again=>window.AIConsent?AIConsent.ask(F.lang,again):Promise.resolve(false), aiMinor=()=>!!window.AIConsent&&AIConsent.minor();
 /* ===== KI-Vollbild: Kamera · Stimme · Text ===== */
 let aivStream=null, aivRec=null;
 function aivClose(){ try{ aivStream&&aivStream.getTracks().forEach(t=>t.stop()); }catch(e){} aivStream=null; try{ aivRec&&aivRec.abort(); }catch(e){} aivRec=null; const v=$('#aiv'); if(v) v.remove(); document.body.style.overflow=''; }
@@ -480,7 +480,7 @@ function aivOpen(cls,inner){ aivClose(); closeSheet(); const d=document.createEl
   d.innerHTML=`<div class="aivh"><button class="aivb" id="aivBack" aria-label="Zurück">‹</button><div class="aivt"><b>Dr. Muskel Coach</b><span class="aipill">✦ KI · ${mealName($('#addMeal').value)}</span></div><span class="aivr" id="aivR"></span></div>${inner}`;
   document.body.appendChild(d); document.body.style.overflow='hidden'; $('#aivBack').onclick=aivClose; return d; }
 async function aiCamera(m){ $('#addMeal').value=m; const L=F.lang==='en';
-  if(!await aiAllowed(true)){ toast(L?'Without your permission the AI photo scan stays off.':'Ohne deine Zustimmung bleibt der KI-Foto-Scan aus.'); return; }
+  if(!await aiAllowed(true)){ if(!aiMinor()) toast(L?'Without your permission the AI photo scan stays off.':'Ohne deine Zustimmung bleibt der KI-Foto-Scan aus.'); return; }
   aivOpen('cam',`<div class="camf"><video id="camV" autoplay playsinline muted></video><div class="camg"></div><p class="camhint" id="camH">${L?'Put the whole plate in the frame':'Ganzen Teller mittig ins Bild'}</p><span class="camauto">Auto</span></div>
     <div class="camb"><button class="camgal" id="camGal"><span>🖼️</span>${L?'Gallery':'Fotogalerie'}</button><button class="shut" id="camShot" aria-label="Foto aufnehmen"></button><button class="camgal" id="camTorch" hidden><span>🔦</span>${L?'Light':'Licht'}</button></div>
     <input type="file" id="camFile" accept="image/*" hidden><input type="file" id="camNative" accept="image/*" capture="environment" hidden>`);
@@ -906,13 +906,13 @@ async function mealPhotoRun(file){
 }
 async function mealAnalyze({img,text,hint}){
   const L=F.lang==='en';
-  if(!await aiAllowed(true)){ if(text){ aivClose(); show('coach'); $('#cIn').value=text; sendCoach(); } else toast(L?'Without your permission the AI photo scan stays off.':'Ohne deine Zustimmung bleibt der KI-Foto-Scan aus.'); return; }
+  if(!await aiAllowed(!text||!aiMinor())){ if(text){ aivClose(); show('coach'); $('#cIn').value=text; sendCoach(); } else if(!aiMinor()) toast(L?'Without your permission the AI photo scan stays off.':'Ohne deine Zustimmung bleibt der KI-Foto-Scan aus.'); return; }
   const d=aivOpen('anav',`<div class="ana">${img?`<div class="anabg" style="background-image:url('${img}')"></div>`:''}<div class="anar"><svg viewBox="0 0 120 120"><defs><linearGradient id="anaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4ff3a"/><stop offset="1" stop-color="#22d3a5"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="9"/><circle id="anaArc" cx="60" cy="60" r="50" fill="none" stroke="url(#anaG)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 60 60)"/></svg><b id="anaP">0%</b></div><p class="anat">${L?'Analysing':'Analysieren'}</p><p class="anas" id="anaSt">${text?'„'+esc(text)+'“':''}</p></div>`);
   const t0=Date.now(), C=2*Math.PI*50; let done=false;
   const msgs=img?(L?['Recognising the dish …','Estimating the grams …','Splitting into ingredients …','Checking the database …']:['Erkenne das Gericht …','Schätze die Gramm …','Zerlege in Zutaten …','Prüfe die Datenbank …']):(L?['Understanding your text …','Estimating amounts …','Checking the database …']:['Verstehe deine Beschreibung …','Schätze die Mengen …','Prüfe die Datenbank …']);
   const tick=()=>{ if(done||!$('#anaP')) return; const p=Math.min(96,Math.round(96*(1-Math.exp(-(Date.now()-t0)/5500)))); $('#anaP').textContent=p+'%'; $('#anaArc').setAttribute('stroke-dasharray',`${p/100*C} ${C}`); if(img) $('#anaSt').textContent=msgs[Math.min(msgs.length-1,Math.floor((Date.now()-t0)/2600))]; requestAnimationFrame(tick); }; tick();
   const body=img?{img:img.split(',')[1],mime:'image/jpeg',hint:hint||''}:{text:hint?text+' – '+hint:text};
-  let j=null; try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,lang:L?'en':'de'}),signal:AbortSignal.timeout(60000)}); j=await r.json().catch(()=>null); }catch(e){ j={ok:false,error:'net'}; }
+  let j=null; try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,lang:L?'en':'de',ai18:true}),signal:AbortSignal.timeout(60000)}); j=await r.json().catch(()=>null); }catch(e){ j={ok:false,error:'net'}; }
   done=true; if(!$('#aiv')) return; // abgebrochen
   if(j&&j.ok){ try{ $('#anaP').textContent='100%'; $('#anaArc').setAttribute('stroke-dasharray',`${C} ${C}`); }catch(e){} await new Promise(r=>setTimeout(r,250)); }
   if((!j||!j.ok)&&text){ aivClose(); show('coach'); $('#cIn').value=text; sendCoach(); return; }
@@ -1918,7 +1918,7 @@ async function foodAI(q){ const L=F.lang==='en';
   if(!await aiAllowed()) return null;
   if(foodAIUsed()>=FOOD_AI_MAX) return L?'You have used today\'s 25 AI questions. Tomorrow I can look things up online again – until then I answer from the offline database.':'Du hast heute schon 25 KI-Fragen gestellt. Morgen kann ich wieder online nachschauen – bis dahin antworte ich aus der Offline-Datenbank.';
   const wait=bubble(L?'💭 Thinking …':'💭 Ich überlege …','co');
-  try{ const r=await fetch(FOOD_AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:q.slice(0,500),lang:L?'en':'de',mode:'food',hist:foodHist.slice(-6),ctx:await foodAICtx()}),signal:AbortSignal.timeout(30000)});
+  try{ const r=await fetch(FOOD_AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:q.slice(0,500),lang:L?'en':'de',mode:'food',hist:foodHist.slice(-6),ctx:await foodAICtx(),ai18:true}),signal:AbortSignal.timeout(30000)});
     const j=await r.json().catch(()=>({})); wait.remove();
     if(j.ok&&j.a){ foodAICount(); foodHist.push({r:'u',t:q},{r:'a',t:j.a}); return j.a; }
     if(j.error==='limit_food'){ try{ localStorage.setItem('dmc_food_ai',JSON.stringify({d:new Date().toDateString(),n:FOOD_AI_MAX})); }catch(e){} return L?'Today\'s 25 AI questions are used up – tomorrow it works again.':'Die 25 KI-Fragen für heute sind aufgebraucht – morgen geht es wieder.'; }

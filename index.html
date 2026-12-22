@@ -4504,7 +4504,7 @@ async function coAI(q,voice){ if(!CO_ASK_URL||(navigator.onLine===false)) return
   if(!window.AIConsent||!await AIConsent.ask(LANG)) return null; /* ohne Zustimmung geht nichts an die KI */
   try{ const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),15000);
     const hist=CO.hist.slice(-7,-1).filter(x=>x.txt).map(x=>({r:x.who,t:x.txt}));
-    const r=await fetch(CO_ASK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:String(q).slice(0,500),lang:coL(),hist,voice:!!voice,ctx:coCtx()}),signal:ctl.signal});
+    const r=await fetch(CO_ASK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:String(q).slice(0,500),lang:coL(),hist,voice:!!voice,ctx:coCtx(),ai18:true}),signal:ctl.signal});
     clearTimeout(to); if(!r.ok) return null; const d=await r.json(); return d&&d.a?String(d.a).slice(0,1500):null; }catch(e){ return null; } }
 /* Muskel-Lexikon: Frage nach einem Muskel → Anleitung + Muskelbild + passende Übungen */
 const CO_Q={up:/^(ober|oben|upper|top|hoch|schluesselbein)/,down:/^(unter|unten|lower|bottom|tief)/,in:/^(inner|innen|mid|mitte|mittler|inside|zentr)/,out:/^(aeuss|aussen|outer|outside|seitl|seite|side|lateral)/,front:/^(vord|vorn|front|anterior)/,rear:/^(hint|rear|posterior)/};
@@ -5892,7 +5892,7 @@ function renderSettings(){
     <p class="muted">Es werden wöchentlich wiederkehrende Termine mit Erinnerung angelegt. iPhone: Datei öffnen → „Alle hinzufügen“. Hast du deine Trainingstage geändert, einfach nochmal eintragen (alte Termine vorher im Kalender löschen).</p>`}
   </div>
   <h3 class="vh">🤖 ${LX('KI-Funktionen','AI features')}</h3>
-  <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setAI" ${window.AIConsent&&AIConsent.get()==='1'?'checked':''} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Coach-Fragen, Essensfotos und die dafür nötigen Profil- und Ernährungswerte an Google Gemini senden','Send coach questions, meal photos and the profile and nutrition values they need to Google Gemini')}</label>
+  <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setAI" ${window.AIConsent&&AIConsent.allowed()?'checked':''} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Coach-Fragen, Essensfotos und die dafür nötigen Profil- und Ernährungswerte an Google Gemini senden (ab 18)','Send coach questions, meal photos and the profile and nutrition values they need to Google Gemini (18+)')}</label>
     <p class="muted" style="font-size:13px;margin:8px 0 0"><a href="datenschutz.html#ki">${LX('Was dabei übertragen wird','What is sent (German)')}</a></p></div>
   <h3 class="vh">💾 Datensicherung</h3>
   <div class="pcard">
@@ -5901,7 +5901,7 @@ function renderSettings(){
     <button class="savebtn" id="bakMake">💾 Backup erstellen</button>
     <label class="savebtn sec2">📂 Backup laden<input type="file" id="bakIn" accept=".json,application/json" hidden></label>
   </div>`;
-  try{ const a=$('setAI'); if(a) a.onchange=()=>AIConsent.set(a.checked); }catch(e){}
+  try{ const a=$('setAI'); if(a) a.onchange=async()=>{ if(a.checked) a.checked=await AIConsent.ask(LANG,true); else AIConsent.set(false); }; }catch(e){}
   try{ const w=$('setWatch'); if(w) w.onchange=()=>{ try{ localStorage.setItem('mc_watch',w.checked?'1':'0'); }catch(e){} }; }catch(e){}
   try{ const h=$('setHealth'); if(h) h.onchange=()=>{ try{ localStorage.setItem('mc_health',h.checked?'1':'0'); }catch(e){} }; }catch(e){}
   $('remPre').value=rt.pre;
