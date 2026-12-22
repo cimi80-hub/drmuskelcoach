@@ -46,3 +46,6 @@ html[dir=rtl] .watch15 .watch15-proof figcaption,html[dir=rtl] .watch15 .watch15
 @media(min-width:920px){.watch15{padding:56px 0 72px}.watch15 .watch15-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:clamp(28px,4vw,58px)}.watch15 .watch15-proof{max-width:none;gap:18px}.watch15 .watch15-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.watch15 .watch15-title{font-size:clamp(3.2rem,4.6vw,4.65rem)}.watch15 .watch15-card{padding:22px}.watch15 .watch15-grid-title{margin-top:46px}.watch15 .watch15-download{padding:27px 30px}.watch15 .watch15-qr img{width:132px;height:132px}}
 @media(max-width:420px){.watch15 .watch15-title{font-size:clamp(2.2rem,10vw,3rem)}.watch15 .watch15-kicker{font-size:.78rem}.watch15 .watch15-card{padding:16px}.watch15 .watch15-proof figcaption{font-size:.78rem}.watch15 .watch15-action{width:100%}}
 @media(prefers-reduced-motion:reduce){.watch15 *, .watch15 *::before,.watch15 *::after{transition:none!important;animation:none!important}}
+
+/* Website language selection is independent of supported app languages. */
+.watch15 .watch15-language-note{max-width:34rem;margin:13px 0 0;color:var(--w15-muted);font-size:.875rem;line-height:1.6}
