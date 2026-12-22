@@ -3808,9 +3808,15 @@ function openLive(){
 }
 function updResume(){ const b=$('resume'); if(b) b.style.display=(MC.pro&&LIVE&&!$('tsheet').classList.contains('open'))?'block':'none'; }
 function closeLive(){ try{ vcWake(false); vcRecKill(); if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} setTimeout(updResume,0); $('tsheet').classList.remove('open'); document.body.style.overflow=''; clearInterval(liveTimer); cancelAnimationFrame(liveRaf); restEnd=0; }
+/* Pause (Apple Watch): Startzeit wandert um die Pausendauer weiter, damit Dauer und Satzpause stimmen */
+function liveNow(){ return (LIVE&&LIVE.pausedAt)||Date.now(); }
+function livePause(on,fromWatch,noRender){ if(!LIVE||!!LIVE.pausedAt===!!on) return;
+  if(on) LIVE.pausedAt=Date.now(); else { const d=Date.now()-LIVE.pausedAt; LIVE.start+=d; if(restEnd) restEnd+=d; delete LIVE.pausedAt; }
+  saveLive(); if(!fromWatch) wbSync(true,on?'pause':'resume');
+  if(!noRender&&$('tsheet').classList.contains('open')&&$('lvClock')) renderLive(); }
 function tickLive(){
-  if(!LIVE){ const rb=$('restBar'); if(rb) rb.classList.remove('on'); return; } const el=$('lvClock'); if(el) el.textContent=mmss((Date.now()-LIVE.start)/1000);
-  const bar=$('restBar'); if(!bar) return;
+  if(!LIVE){ const rb=$('restBar'); if(rb) rb.classList.remove('on'); return; } const el=$('lvClock'); if(el) el.textContent=(LIVE.pausedAt?'⏸ ':'')+mmss((liveNow()-LIVE.start)/1000);
+  const bar=$('restBar'); if(!bar) return; if(LIVE.pausedAt){ bar.classList.remove('on'); return; }
   if(restEnd){ const left=(restEnd-Date.now())/1000;
     if(left<=0){ restEnd=0; beep(); bar.classList.remove('on'); $('lvMsg').textContent='⏰ Pause vorbei – nächster Satz!'; if(VC.used&&vcTTSon()&&!muted()) setTimeout(()=>vcTTS(LX(vcPick(['Deine Pause ist vorbei. Bereit für den nächsten Satz?','Pause vorbei – auf geht’s zum nächsten Satz.','Okay, durchatmen ist vorbei. Nächster Satz!']),vcPick(['Your rest is over. Ready for the next set?','Rest is over – on to the next set.','Okay, breather’s done. Next set!'])),undefined,'rest'),600); }
     else { bar.classList.add('on'); $('restTime').textContent=mmss(left); $('restFill').style.width=(100*left/restTotal)+'%'; } }
@@ -3822,8 +3828,9 @@ function renderLive(){
   const h=history(it.id)[0], sg=walk?null:suggestKg(it.id,it.target);
   const doneSets=LIVE.items.reduce((a,x)=>a+x.sets.filter(s=>s.done).length,0), allSets=LIVE.items.reduce((a,x)=>a+(x.skip?x.sets.filter(s=>s.done).length:x.sets.length),0);
   $('tbody').innerHTML=`
-    <div class="lvtop"><div><small>${esc(LIVE.name)}</small><b id="lvClock">${mmss((Date.now()-LIVE.start)/1000)}</b>${LIVE.watch||WL.on?`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}</em>`:''}</div>
+    <div class="lvtop"><div><small>${esc(LIVE.name)}</small><b id="lvClock">${LIVE.pausedAt?'⏸ ':''}${mmss((liveNow()-LIVE.start)/1000)}</b>${LIVE.watch||WL.on?`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}</em>`:''}</div>
       <div class="lvprog"><i style="width:${allSets?100*doneSets/allSets:0}%"></i></div><span>${doneSets}/${allSets} Sätze</span><button class="lvmute ${muted()?'on':''}" id="lvMute" aria-label="${LX('Ton an/aus','Sound on/off')}">${muted()?'🔇':'🔊'}</button></div>
+    ${LIVE.pausedAt?`<button class="savebtn" id="lvResume">${LX('▶ Pausiert – Training fortsetzen','▶ Paused – resume workout')}</button>`:''}
     ${LIVE.test?'<div class="lvtest">👀 <b>Testlauf</b> – schau dir alles in Ruhe an, es wird nichts gespeichert.</div>':''}
     <div class="lvchips" id="lvChips">${LIVE.items.map((x,i)=>{const f=x.sets.every(s=>s.done); return `<button data-i="${i}" class="${i===LIVE.idx?'on':''} ${f?'fin':''} ${x.skip&&!f?'skip':''}">${f?'✓':x.skip?'–':i+1}</button>`}).join('')}</div>
     <div class="lvcard">
@@ -3851,6 +3858,7 @@ function renderLive(){
     ${LIVE.idx<LIVE.items.length-1&&!LIVE.test?'<button class="lvend" id="lvFinish2">Training jetzt beenden &amp; speichern</button>':''}
     <div id="lvCx"><button class="lvend" id="lvCancel">${LIVE.test?'✕ Testlauf beenden':'✕ Training abbrechen …'}</button></div>`;
   $('lvMute').onclick=()=>{ setMuted(!muted()); renderLive(); };
+  if($('lvResume')) $('lvResume').onclick=()=>livePause(false);
   $('lvChips').onclick=e=>{const b=e.target.closest('button'); if(!b)return; LIVE.idx=+b.dataset.i; saveLive(); renderLive();};
   $('lvSets').oninput=e=>{const f=e.target.dataset.f; if(!f)return; const i=+e.target.closest('.lvrow').dataset.s; it.sets[i][f]=e.target.value; saveLive();};
   $('lvSets').onclick=e=>{ const rb=e.target.closest('[data-rm]');
@@ -3862,6 +3870,7 @@ function renderLive(){
       const m=$('lvMsg'); if(m) m.textContent=LX(`🗑 Satz ${i+1} gelöscht.`,`🗑 Set ${i+1} deleted.`); return; }
     const b=e.target.closest('[data-ck]'); if(!b) return; const i=+b.dataset.ck, s=it.sets[i];
     try{ if(!muted()&&!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx&&!muted()) if(audioCtx.state==='suspended') audioCtx.resume(); }catch(err){}
+    if(LIVE.pausedAt) livePause(false,false,true);
     s.done=!s.done; saveLive();
     if(s.done&&!walk){ restTotal=it.rest||REST_CAT[CAT[it.id]||'iso']; restEnd=Date.now()+restTotal*1000; }
     const wasLast=it.sets.every(x=>x.done);
@@ -4614,7 +4623,7 @@ function mcWatchStart(type){ const P=WB(); if(!P||localStorage.getItem('mc_watch
 function mcWatchStop(){ const P=WB(); if(P) P.stop().catch(()=>{}); WL.on=false; }
 function updWatchPill(){ const el=$('lvHr'); if(el) el.innerHTML=`❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}`; else if(LIVE&&WL.on&&$('lvClock')){ const c=$('lvClock'); c.insertAdjacentHTML('afterend',`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}</em>`); } }
 (function(){ try{ const P=WB(); if(!P||!P.addListener) return; P.addListener('watch',d=>{ if(!d) return;
-  if(d.cmd==='done'){ wbDone(); return; }
+  if(d.cmd){ wbCmd(d); return; }
   if(d.state==='ended'||d.state==='disconnected'){ WL.on=false; } else { WL.on=true; if(d.hr!=null) WL.hr=d.hr; if(d.kcal!=null) WL.kcal=d.kcal; WL.t=Date.now(); }
   updWatchPill(); try{ const ov=$('liveDay'); if(ov&&ov.classList.contains('on')) renderLiveDay(); }catch(e){} }); }catch(e){} })();
 
@@ -4624,13 +4633,26 @@ function wbState(){ if(!LIVE) return null; const it=LIVE.items[LIVE.idx]; if(!it
   const i=it.sets.findIndex(x=>!x.done), st=i>=0?it.sets[i]:null;
   let sub=''; if(st){ sub=walk?`${st.kg||4} km/h · ${st.reps||''} Min`:`${LX('Satz','Set')} ${i+1}/${it.sets.length}`+((parseFloat(String(st.kg).replace(',','.'))||0)>0?` · ${st.kg} kg`:'')+(st.reps?` × ${st.reps}`:''); } else sub=LX('Übung fertig ✓','Exercise done ✓');
   let nx=''; for(let k=LIVE.idx+1;k<LIVE.items.length;k++){ const x=LIVE.items[k]; if(!x.skip&&x.sets.some(y=>!y.done)){ nx=(exById(x.id)||{name:x.id}).name; break; } }
-  return {t:ex.name,s:sub,n:nx,d:!!st,r:(typeof restEnd!=='undefined'&&restEnd>Date.now())?restEnd:0}; }
-function wbSync(force){ try{ const P=WB(); if(!P||!P.send||!LIVE||!LIVE.watch) return; const o=wbState(); if(!o) return; const j=JSON.stringify(o); if(!force&&j===wbLast) return; wbLast=j; P.send({json:j}).catch(()=>{}); }catch(e){} }
-function wbDone(){ try{ if(!LIVE) return; const it=LIVE.items[LIVE.idx]; const i=it.sets.findIndex(x=>!x.done); if(i<0) return; const b=document.querySelector(`#tbody [data-ck="${i}"]`); if(b) b.click(); else { it.sets[i].done=true; saveLive(); } setTimeout(()=>wbSync(true),150); }catch(e){} }
+  const o={t:tr(ex.name),s:sub,n:nx?tr(nx):'',d:!!st,r:(!LIVE.pausedAt&&typeof restEnd!=='undefined'&&restEnd>Date.now())?restEnd:0,l:LANG,k:wbKey(it,i)};
+  const age=parseInt(prof&&prof.age,10); if(age>=10&&age<=100) o.mx=220-age;
+  if(st&&!walk){ o.sl=`${LX('Satz','Set')} ${i+1}/${it.sets.length}`; o.kg=kgNum(st.kg); o.reps=parseFloat(String(st.reps).replace(',','.'))||0; o.hold=!!isHold(it.target); }
+  return o; }
+function wbKey(it,i){ return i<0?'':`${LIVE.idx}:${it.id}:${i}`; }
+function wbSync(force,cmd){ try{ const P=WB(); if(!P||!P.send||!LIVE||!LIVE.watch) return; const o=wbState(); if(!o) return; const j=JSON.stringify(o); if(!force&&j===wbLast) return; wbLast=j; P.send({json:cmd?JSON.stringify({...o,cmd}):j}).catch(()=>{}); }catch(e){} }
+/* Befehle von der Uhr: Satz fertig (mit geändertem Gewicht/Wdh.), Satzpause +15 s / überspringen, Training pausieren/fortsetzen */
+function wbCmd(d){ try{ if(!LIVE) return;
+  if(d.cmd==='done') return wbDone(d);
+  if(d.cmd==='pause'||d.cmd==='resume') livePause(d.cmd==='pause',true);
+  else if(d.cmd==='rest'&&restEnd){ if(d.v==='plus'){ restEnd+=15000; restTotal+=15; } else if(d.v==='skip') restEnd=0; tickLive(); }
+  setTimeout(()=>wbSync(true),150); }catch(e){} }
+function wbDone(d){ try{ if(!LIVE) return; const it=LIVE.items[LIVE.idx]; const i=it.sets.findIndex(x=>!x.done);
+  if(i<0||(d&&d.k&&d.k!==wbKey(it,i))){ wbSync(true); return; } /* Satz schon abgehakt – nur Stand neu senden */
+  if(d&&d.kg!=null&&isFinite(d.kg)) it.sets[i].kg=d.kg>0?String(d.kg).replace('.',','):''; if(d&&d.reps!=null&&isFinite(d.reps)) it.sets[i].reps=String(d.reps);
+  const b=document.querySelector(`#tbody [data-ck="${i}"]`); if(b) b.click(); else { it.sets[i].done=true; saveLive(); } setTimeout(()=>wbSync(true),150); }catch(e){} }
 (function(){ const o=renderLive; renderLive=function(){ const r=o.apply(this,arguments); setTimeout(()=>wbSync(),60); return r; }; })();
 setInterval(()=>{ if(LIVE&&LIVE.watch) wbSync(); },2000);
 (function(){ const o=startLive; startLive=function(){ const r=o.apply(this,arguments); setTimeout(()=>{ try{ if(LIVE&&!LIVE.test&&!LIVE.watch) mcWatchStart(plan&&plan.type==='cali'?'cali':'strength'); }catch(e){} },400); return r; }; })();
-(function(){ const o=finishLive; finishLive=function(){ try{ if(LIVE&&LIVE.watch) mcWatchStop(); }catch(e){} return o.apply(this,arguments); }; })();
+(function(){ const o=finishLive; finishLive=function(){ try{ if(LIVE&&LIVE.pausedAt) livePause(false,true,true); if(LIVE&&LIVE.watch) mcWatchStop(); }catch(e){} return o.apply(this,arguments); }; })();
 /* Apple Health: abgeschlossene Trainings speichern (nur iPhone-App, ab Build mit saveWorkout) */
 function mcHealthOk(){ try{ const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Health; return !!(IS_IOS_APP&&H&&H.saveWorkout); }catch(e){ return false; } }
 function mcHealthSave(o){ try{ if(localStorage.getItem('mc_health')==='0'||!mcHealthOk()) return; Capacitor.Plugins.Health.saveWorkout(o).then(()=>{ try{ if(!localStorage.getItem('mc_health_t')){ localStorage.setItem('mc_health_t','1'); toast2(LX('❤️ In Apple Health gespeichert – zählt jetzt auch für deine Aktivitätsringe.','❤️ Saved to Apple Health – now counts toward your Activity rings.')); } }catch(e){} }).catch(()=>{}); }catch(e){} }
@@ -5905,7 +5927,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-20j';
+const APP_VERSION='2026-12-22a';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
@@ -7541,7 +7563,7 @@ async function frFlush(){ if(!frOn()||!frMe()||FR.flushing) return; let q=[]; tr
         if(it.id==='laufband'||isHold(it.target)) continue;
         let top=0; for(const s of done){ const k=kgNum(s.kg), r=parseFloat(String(s.reps).replace(',','.'))||0; vol+=k*r; if(k>top) top=k; }
         const rec=maxKgRec(it.id); if(rec&&top>rec.kg) prs.push({n:(exById(it.id)||{}).name||it.id,kg:top}); }
-      if(sets) act={name:LIVE.name||'',min:Math.max(1,Math.round((Date.now()-(LIVE.start||Date.now()))/60000)),ex,sets,vol:Math.round(vol),prs}; } }catch(e){}
+      if(sets) act={name:LIVE.name||'',min:Math.max(1,Math.round((liveNow()-(LIVE.start||liveNow()))/60000)),ex,sets,vol:Math.round(vol),prs}; } }catch(e){}
   const r=prev.apply(this,arguments); if(act) frQueue(act); return r; }; })();
 /* ---- Einladungslink ?fr=CODE ---- */
 /* (history ist in dieser App durch die Übungs-Funktion history() belegt – deshalb merken wir uns bearbeitete Codes statt die Adresse zu ändern) */
