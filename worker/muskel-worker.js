@@ -703,9 +703,9 @@ function azRegion(env) { const r = String(env.AZURE_SPEECH_REGION || '').toLower
 
 /* ===== Coach-KI (Gemini) =====
    Der Coach in der App fragt hier NUR, wenn seine Offline-Wissensbasis keine Antwort hat.
-   Schlüssel: im Entwicklermodus der App eintragen (verschlüsselt in D1) – sonst Secret GEMINI_API_KEY. Kostenlose Stufe → 0 € Kosten.
+   Schlüssel: im Entwicklermodus der App eintragen (verschlüsselt in D1) – sonst Secret GEMINI_API_KEY.
    Schutz: je Nutzer 40 Fragen/Stunde und 120/Tag, je Schlüssel höchstens AI_DAILY (Standard 1500) pro Tag.
-   Ist ein Modell überlastet / ohne Kontingent, wird automatisch das nächste kostenlose Modell probiert. */
+   Ist ein Modell überlastet / ohne Kontingent, wird automatisch das nächste Modell probiert. */
 const AI_MODELS = ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 const AI_SYSTEM = {
   de: `Du bist „Dr. Muskel Coach“, ein freundlicher, lockerer Personal Trainer in einer Fitness-App.
@@ -921,7 +921,7 @@ async function askHandler(req, env) {
 }
 
 
-/* ===== Teller-Foto: Gerichte + Gramm schätzen (Gemini Vision, gleiche Gratis-Schlüssel wie der Coach) ===== */
+/* ===== Teller-Foto: Gerichte + Gramm schätzen (Gemini Vision, gleiche Schlüssel wie der Coach) ===== */
 const MEAL_SYS = {
   de: `Du bist ein erfahrener Ernährungsberater und analysierst ein Foto einer Mahlzeit.
 1. Bestimme zuerst das Gericht so genau wie möglich. Denke dabei ausdrücklich auch an internationale Küche (türkisch, arabisch, griechisch, italienisch, asiatisch, indisch …). Beispiele für leicht verwechselbare Gerichte: rote Linsensuppe (Mercimek Çorbası) vs. Kürbissuppe vs. Karottensuppe – achte auf Farbe, Textur, Beilagen (Zitrone, Pul Biber, Brot).
