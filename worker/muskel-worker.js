@@ -14,6 +14,7 @@
  */
 import { handleAuth, handleAdminAccounts, stripeWebhook, appleNotify, anonIap, getMode, setMode, reminders, processOutbox } from './accounts.js';
 import { handleMove, moveCleanup } from './umove.js';
+import { websiteLikes, cleanupWebsiteLikes } from './website-likes.js';
 const LIMIT_HOUR = 3;        // Einsendungen je Gerät/Netz pro Stunde
 const LIMIT_DAY = 10;        // … pro Tag
 const ADMIN_FAIL_LIMIT = 10; // falsche Admin-Versuche pro Stunde je Netz
@@ -1102,6 +1103,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (!env.DB) return;
     await ensureSchema(env.DB);
+    if (event && event.cron === '23 6 * * *') ctx.waitUntil(cleanupWebsiteLikes(env.DB).catch(() => {}));
     // jede Minute: Mail-Warteschlange; täglich 06:23 UTC: Hinweise zum Lizenzablauf
     if (event && event.cron === '23 6 * * *') ctx.waitUntil(reminders(env).then(() => processOutbox(env)).then(() => moveCleanup(env.DB)).catch(() => {}));
     else ctx.waitUntil(processOutbox(env).catch(() => {}));
@@ -1113,6 +1115,7 @@ export default {
     await ensureSchema(env.DB);
     try {
       if (url.pathname === '/' && req.method === 'GET') return new Response('Dr. Muskel Coach Server läuft', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...cors(req, env) } });
+      if (url.pathname === '/website-likes') return await websiteLikes(req, env, (data, status) => json(req, env, data, status), origins(env));
       if (url.pathname === '/nutrition-camera' && req.method === 'GET') return await nutritionCameraStatus(req, env);
       if (url.pathname === '/license-mode' && req.method === 'GET') return json(req, env, { ok: true, ...(await getMode(env.DB, env)) });
       if (url.pathname.startsWith('/auth/')) {
