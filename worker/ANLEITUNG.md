@@ -1,10 +1,10 @@
-# KI für den Coach einschalten (kostenlos, ca. 10 Minuten)
+# KI für den Coach einschalten (ca. 10 Minuten)
 
 Der Coach antwortet weiter zuerst **offline** aus seiner Wissensbasis.
 Nur wenn er etwas nicht weiß, fragt er die KI (Groq, Ersatz: Google Gemini).
 Die Schlüssel liegen geheim bei Cloudflare, also nicht in der App und nicht auf GitHub.
 
-## 1. Kostenlosen Groq-Schlüssel holen
+## 1. Groq-Schlüssel holen
 1. Öffne **console.groq.com** und melde dich an (Google-Konto geht).
 2. Geh auf **API Keys**, dann **Create API Key**, und kopiere den Schlüssel (beginnt mit `gsk_`).
 
@@ -28,8 +28,8 @@ Wenn du sie im Browser öffnest, muss dort stehen: `Muskel-Coach KI läuft`.
 Schick die Adresse an Claude. Er trägt sie in der App als `CO_AI_URL` ein, schreibt den Hinweis unter „Was ist neu“ und lädt das Update hoch.
 
 ## Gut zu wissen
-- Pro Nutzer sind **20 KI-Fragen pro Stunde** erlaubt. Das schützt dein Gratis-Kontingent.
+- Pro Nutzer sind **20 KI-Fragen pro Stunde** erlaubt. Das schützt dein Kontingent.
 - Die KI-Antworten sind in der App mit „🌐 KI-Antwort – ohne Gewähr“ markiert.
-- Die Frage geht an Groq bzw. Google. Name und Profildaten werden **nicht** mitgeschickt.
+- Die Frage geht an Groq bzw. Google. Den Profilnamen fügt die App nicht hinzu. Welche Angaben mitgehen, steht in `datenschutz.html`, Abschnitt 8a.
 - Die KI verweigert Dosierungen von Medikamenten, Hormonen und Peptiden und verweist dafür auf einen Arzt.
-- Die Gratis-Kontingente der Anbieter können sich ändern. Fällt Groq aus, springt Gemini ein. Fallen beide aus, sagt der Coach wie bisher „Dazu weiß ich noch nichts“.
+- Die Kontingente der Anbieter können sich ändern. Fällt Groq aus, springt Gemini ein. Fallen beide aus, sagt der Coach wie bisher „Dazu weiß ich noch nichts“.

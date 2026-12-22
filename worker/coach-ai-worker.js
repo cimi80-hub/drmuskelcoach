@@ -1,10 +1,10 @@
-/* Muskel-Coach – KI-Helfer (Cloudflare Worker, kostenlos)
+/* Muskel-Coach – KI-Helfer (Cloudflare Worker)
    Der Coach in der App fragt diesen Worker NUR, wenn seine Offline-Wissensbasis keine Antwort hat.
    Die API-Schlüssel liegen geheim in Cloudflare (nicht in der App, nicht auf GitHub).
 
    Geheime Variablen in Cloudflare (Settings › Variables and Secrets):
-     GROQ_API_KEY    – kostenloser Schlüssel von console.groq.com   (optional, Anbieter 1)
-     GEMINI_API_KEY  – kostenloser Schlüssel von aistudio.google.com (reicht allein; Ersatz wenn Groq ausfällt)
+     GROQ_API_KEY    – Schlüssel von console.groq.com   (optional, Anbieter 1)
+     GEMINI_API_KEY  – Schlüssel von aistudio.google.com (reicht allein; Ersatz wenn Groq ausfällt)
    Mindestens einer der beiden Schlüssel muss gesetzt sein.
    Optional (normale Variablen):
      GROQ_MODEL      – Standard: llama-3.3-70b-versatile
@@ -12,7 +12,7 @@
      ALLOWED_ORIGIN  – Standard: https://cimi80-hub.github.io
 */
 
-const LIMIT_PER_HOUR = 20;      // Fragen pro Nutzer (IP) und Stunde – schützt dein Gratis-Kontingent
+const LIMIT_PER_HOUR = 20;      // Fragen pro Nutzer (IP) und Stunde – schützt dein Kontingent
 const MAX_Q = 500;              // maximale Länge einer Frage
 const hits = new Map();         // einfache Zählung (pro Worker-Instanz)
 
