@@ -3828,10 +3828,11 @@ function renderLive(){
   if(!LIVE){ closeLive(); return; }
   const it=LIVE.items[LIVE.idx], ex=exById(it.id), walk=it.id==='laufband', hold=isHold(it.target);
   const h=history(it.id)[0], sg=walk?null:suggestKg(it.id,it.target);
-  const doneSets=LIVE.items.reduce((a,x)=>a+x.sets.filter(s=>s.done).length,0), allSets=LIVE.items.reduce((a,x)=>a+(x.skip?x.sets.filter(s=>s.done).length:x.sets.length),0);
+  /* Fortschritt nur für die aktuelle Übung: Satz 1 von 3, bei der nächsten Übung wieder ab 1 */
+  const doneSets=it.sets.filter(s=>s.done).length, allSets=it.sets.length, open=it.sets.findIndex(s=>!s.done);
   $('tbody').innerHTML=`
     <div class="lvtop"><div><small>${esc(LIVE.name)}</small><b id="lvClock">${LIVE.pausedAt?'⏸ ':''}${mmss((liveNow()-LIVE.start)/1000)}</b>${LIVE.watch||WL.on?`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}</em>`:''}</div>
-      <div class="lvprog"><i style="width:${allSets?100*doneSets/allSets:0}%"></i></div><span>${doneSets}/${allSets} Sätze</span><button class="lvmute ${muted()?'on':''}" id="lvMute" aria-label="${LX('Ton an/aus','Sound on/off')}">${muted()?'🔇':'🔊'}</button></div>
+      <div class="lvprog"><i style="width:${allSets?100*doneSets/allSets:0}%"></i></div><span translate="no">${open<0?LX('Fertig ✓','Done ✓'):walk?'':LX(`Satz ${open+1} von ${allSets}`,`Set ${open+1} of ${allSets}`)}</span><button class="lvmute ${muted()?'on':''}" id="lvMute" aria-label="${LX('Ton an/aus','Sound on/off')}">${muted()?'🔇':'🔊'}</button></div>
     ${LIVE.pausedAt?`<button class="savebtn" id="lvResume">${LX('▶ Pausiert – Training fortsetzen','▶ Paused – resume workout')}</button>`:''}
     ${LIVE.test?'<div class="lvtest">👀 <b>Testlauf</b> – schau dir alles in Ruhe an, es wird nichts gespeichert.</div>':''}
     <div class="lvchips" id="lvChips">${LIVE.items.map((x,i)=>{const f=x.sets.every(s=>s.done); return `<button data-i="${i}" class="${i===LIVE.idx?'on':''} ${f?'fin':''} ${x.skip&&!f?'skip':''}">${f?'✓':x.skip?'–':i+1}</button>`}).join('')}</div>
@@ -4687,7 +4688,7 @@ function wbState(){ if(!LIVE) return null; const it=LIVE.items[LIVE.idx]; if(!it
   const o={t:tr(ex.name),s:sub,n:nx?tr(nx):'',d:!!st,r:(!LIVE.pausedAt&&typeof restEnd!=='undefined'&&restEnd>Date.now())?restEnd:0,l:LANG,k:wbKey(it,i),xi:LIVE.idx,
     x:LIVE.items.map(x=>({id:x.id,t:tr((exById(x.id)||{name:x.id}).name),d:x.sets.filter(y=>y.done).length,n:x.sets.length}))};
   const age=parseInt(prof&&prof.age,10); if(age>=10&&age<=100) o.mx=220-age;
-  if(st&&!walk){ o.sl=`${LX('Satz','Set')} ${i+1}/${it.sets.length}`; o.kg=kgNum(st.kg); o.reps=parseFloat(String(st.reps).replace(',','.'))||0; o.hold=!!isHold(it.target); }
+  if(st&&!walk){ o.sl=LX(`Satz ${i+1} von ${it.sets.length}`,`Set ${i+1} of ${it.sets.length}`); o.kg=kgNum(st.kg); o.reps=parseFloat(String(st.reps).replace(',','.'))||0; o.hold=!!isHold(it.target); }
   return o; }
 function wbKey(it,i){ return i<0?'':`${LIVE.idx}:${it.id}:${i}`; }
 function wbSync(force,cmd){ try{ const P=WB(); if(!P||!P.send||!LIVE||!LIVE.watch) return; const o=wbState(); if(!o) return; const j=JSON.stringify(o); if(!force&&j===wbLast) return; wbLast=j; P.send({json:cmd?JSON.stringify({...o,cmd}):j}).catch(()=>{}); }catch(e){} }
@@ -5982,7 +5983,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-22f';
+const APP_VERSION='2026-12-22g';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
