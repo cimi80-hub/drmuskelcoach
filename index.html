@@ -1473,7 +1473,7 @@ function celebrateUnlock(until,reload){
   try{ navigator.vibrate&&navigator.vibrate([60,40,120]); }catch(e){}
   ov.querySelector('button').onclick=()=>{ run=false; if(reload) location.reload(); else { ov.remove(); document.body.style.overflow=''; } };
 }
-function proTeaser(title){ return `<div class="teaser"><div class="tlock">🔒</div><h3>${title}</h3><p>Diese Funktion gehört zur <b>Vollversion</b> – 1 Jahr alles für nur ${typeof priceTag==="function"?priceTag():"<b>19,99 €</b>"}.</p>
+function proTeaser(title){ return `<div class="teaser"><div class="tlock">🔒</div><h3>${title}</h3><p>Diese Funktion gehört zur <b>Vollversion</b> – 1 Jahr alles für nur ${typeof priceTag==="function"?priceTag():"<b>29,99 €</b>"}.</p>
   <ul>${PRO_FEATURES.map(f=>`<li${f[3]?' class="isnew"':''}><i>${f[0]}</i><div><b>${f[1]}${f[3]?' <em class="nbadge">'+LX('NEU','NEW')+'</em>':''}</b><small>${f[2]}</small></div></li>`).join('')}</ul><button class="savebtn" onclick="upsell()">Vollversion holen</button></div>`; }
 /* ============ Figuren-Engine ============ */
 const S = {hd:[100,46],sh:[100,64],el:[101,90],ha:[102,115],hp:[100,115],kn:[101,150],ft:[100,184],to:[113,184]};
@@ -6732,7 +6732,7 @@ document.addEventListener('click',e=>{ try{ if(!MC.lite) return; const a=e.targe
 /* Angebot: old = alter Preis (durchgestrichen), sale = Name der Aktion. Angebot beenden: old:'' und sale:'' setzen. */
 /* stripe: Zahlungslink aus Stripe (Preis dort einstellen – bei Preisänderung neuen Link eintragen) */
 /* Verkauf nur noch über den App Store (iPhone-App) – die Webseite verweist dorthin, kein Stripe/Chat-Verkauf mehr. Ein Kauf in der App gilt über das Konto auch hier. */
-const BUY={ price:'19,99 €', old:'', sale:'', pct:0, stripe:'', paypal:'', whatsapp:'', tawk:'', store:IOS_STORE_URL, name:'Dr. Muskel Coach' };
+const BUY={ price:'29,99 €', old:'', sale:'', pct:0, stripe:'', paypal:'', whatsapp:'', tawk:'', store:IOS_STORE_URL, name:'Dr. Muskel Coach' };
 function mcOrderNo(){ let o=''; try{ o=localStorage.getItem('mc_order')||''; }catch(e){} if(!/^MC-\d{5}$/.test(o)){ const a=new Uint32Array(1); crypto.getRandomValues(a); o='MC-'+String(10000+a[0]%90000); try{ localStorage.setItem('mc_order',o); }catch(e){} } return o; }
 if(IS_IOS_APP){ BUY.stripe=''; BUY.paypal=''; }
 /* ===== iPhone-App: Kauf über Apple (StoreKit 2, Apple-Regel 3.1.1) =====
@@ -6787,6 +6787,9 @@ const IAP=(function(){
     try{ const r=await NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:true}); const list=(r&&r.purchases||[]).map(p=>p&&p.jwsRepresentation).filter(Boolean); const e=entFrom(list);
       const ch=setEnt(e); let bch=false; try{ const last=+localStorage.getItem('mc_ios_rep')||0; if(ch||Date.now()-last>6*3600e3){ localStorage.setItem('mc_ios_rep',String(Date.now())); bch=await anonReport(list); } }catch(x){}
       if((ch||bch)&&reload) location.reload(); return e; }catch(x){ return null; } }
+  /* Hinweis nach dem Start der Gratis-Woche: Preis des gewählten Abos (Apple-Preis, sonst Ersatzwert Stand 21.12.2026) */
+  const trialMsg=pid=>{ const y=pid===P_Y, p=prods[pid]&&prods[pid].priceString||(y?LX('29,99 €','€29.99'):LX('12,99 €','€12.99'));
+    return LX(`🎁 Deine 7 Tage gratis laufen! Danach ${p} im ${y?'Jahr':'Monat'} – kündbar jederzeit in den Apple-Einstellungen.`,`🎁 Your 7 free days have started! Then ${p} per ${y?'year':'month'} – cancel anytime in your Apple settings.`); };
   async function claim(list,quiet){ list=[...new Set(list.filter(Boolean))]; if(!list.length) return {none:true};
     const a=ACCT.get(); if(!a||!a.t){ setPend(pend().concat(list)); return {acct:true}; }
     const j=await ACCT.req('POST','/auth/apple',{jws:list},a.t);
@@ -6794,8 +6797,7 @@ const IAP=(function(){
     setPend(pend().filter(x=>!list.includes(x)));
     const before=JSON.stringify(ACCT.get()); ACCT.setFromPub(a.t,j.account); const changed=before!==JSON.stringify(ACCT.get());
     const R=j.results||[], stri=R.find(r=>r.ok&&r.sub&&r.trial&&!r.dup), full=R.find(r=>r.ok&&r.until&&!r.dup&&!r.trial), tri=R.find(r=>r.ok&&r.trial&&!r.sub), used=R.find(r=>r.ok&&r.trial_used), other=R.find(r=>r.error==='other_account');
-    if(stri){ close(); try{ cntHit('iap-subtrial'); }catch(e){} const mp=prods[P_M]&&prods[P_M].priceString||'4,99 €';
-      toast2(LX(`🎁 Deine 7 Tage gratis laufen! Danach ${mp} im Monat – kündbar jederzeit in den Apple-Einstellungen.`,`🎁 Your 7 free days have started! Then ${mp} per month – cancel anytime in your Apple settings.`)); setTimeout(()=>location.reload(),1800); return {ok:true}; }
+    if(stri){ close(); try{ cntHit('iap-subtrial'); }catch(e){} toast2(trialMsg(stri.product)); setTimeout(()=>location.reload(),1800); return {ok:true}; }
     if(full){ close(); try{ cntHit(full.sub?'iap-sub':'iap-full'); }catch(e){} if(full.sub&&quiet){ if(!MC.unlocked) location.reload(); return {ok:true}; } celebrateUnlock(full.until,true); return {ok:true}; }
     if(tri){ close(); try{ cntHit('iap-trial'); }catch(e){} toast2(LX('🎁 Deine 7 Tage Vollversion laufen – viel Spaß!','🎁 Your 7-day full access has started – enjoy!')); setTimeout(()=>location.reload(),900); return {ok:true}; }
     if(!quiet){ if(used) msg(LX('Die kostenlose Testphase wurde für dieses Konto schon genutzt. Die Vollversion kannst du jederzeit freischalten.','The free trial has already been used for this account. You can unlock the full version at any time.'));
@@ -6807,8 +6809,8 @@ const IAP=(function(){
     if(!a||!a.t){ busy=true; render();
       try{ const tx=await NP.purchaseProduct({productIdentifier:pid,productType:'inapp',quantity:1});
         const e=tx&&tx.jwsRepresentation?entFrom([tx.jwsRepresentation]):null;
-        if(e){ setEnt(e); try{ localStorage.setItem('mc_ios_rep',String(Date.now())); await anonReport([tx.jwsRepresentation]); }catch(x){} close(); const mp=prods[P_M]&&prods[P_M].priceString||'4,99 €';
-          if(e.tr){ try{ cntHit('iap-subtrial'); }catch(x){} toast2(LX(`🎁 Deine 7 Tage gratis laufen! Danach ${mp} im Monat – kündbar jederzeit in den Apple-Einstellungen.`,`🎁 Your 7 free days have started! Then ${mp} per month – cancel anytime in your Apple settings.`)); setTimeout(()=>location.reload(),1800); }
+        if(e){ setEnt(e); try{ localStorage.setItem('mc_ios_rep',String(Date.now())); await anonReport([tx.jwsRepresentation]); }catch(x){} close();
+          if(e.tr){ try{ cntHit('iap-subtrial'); }catch(x){} toast2(trialMsg(e.pid)); setTimeout(()=>location.reload(),1800); }
           else { try{ cntHit(e.pid===P_FULL?'iap-full':'iap-sub'); }catch(x){} celebrateUnlock(e.u,true); } }
         else msg(LX('Der Kauf wartet noch auf eine Bestätigung (z. B. „Kaufen anfragen“). Sobald Apple ihn freigibt, wird er automatisch freigeschaltet.','The purchase is waiting for approval (e.g. “Ask to Buy”). As soon as Apple approves it, it is unlocked automatically.'));
       }catch(e){ const t=String(e&&(e.message||e.code||e)||''); if(!/cancel/i.test(t)) msg(LX('Der Kauf hat nicht geklappt – es wurde nichts abgebucht. Bitte versuch es noch einmal.','The purchase did not go through – you have not been charged. Please try again.')+(t?' ('+t.slice(0,80)+')':'')); }
