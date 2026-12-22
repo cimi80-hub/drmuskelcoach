@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Echter Mail-Empfang an einem eigenen Testpostfach außerhalb von netcup (mail.tm) + Links in der App öffnen.
 Umgebung: APP (URL der zu testenden App), API (Server), ADMIN_KEY, EXPECT_LINK (Präfix der Links), OUT_JSON (optional)
-Registriert ausschließlich das eigene Test-Postfach und löscht Konto und Postfach am Ende.
-Ende mit 0 = bestanden, 1 = fehlgeschlagen, 3 = nicht prüfbar, weil nur der fremde Postfachdienst gestört war."""
+Registriert ausschließlich das eigene Test-Postfach und löscht Konto und Postfach am Ende."""
 import os, re, sys, json, time, urllib.request
 sys.path.insert(0, os.path.dirname(__file__)); import mailtm
 from playwright.sync_api import sync_playwright
@@ -14,12 +13,7 @@ def admin(method,path,body=None):
     try:
         with urllib.request.urlopen(rq,timeout=30) as r: return json.loads(r.read())
     except urllib.error.HTTPError as e: return {'ok':False,'status':e.code}
-def outage(e):
-    print('⚠️ Postfachdienst gestört, Mailversand nicht geprüft:',str(e)[:300]); sys.stdout.flush()
-    return 1 if any(not c for _,c in R) else 3   # ein vorher fehlgeschlagener Test zählt weiter als Fehlschlag
-try: box=mailtm.create()
-except mailtm.Outage as e: sys.exit(outage(e))
-EM=box['address']; PW='Ext-Test-'+str(int(time.time())); PW2=PW+'-neu'; acc_id=None
+box=mailtm.create(); EM=box['address']; PW='Ext-Test-'+str(int(time.time())); PW2=PW+'-neu'; acc_id=None
 print('Externes Testpostfach angelegt (Domain', box['domain']+')')
 try:
   with sync_playwright() as p:
@@ -71,7 +65,6 @@ try:
     else: ok('Anmeldung mit neuem Passwort (zweites Gerät) + Lizenz', j.get('ok') and j['account']['license_until'], j)
     ok('Keine JavaScript-Fehler', not errs, errs[:3])
     b.close()
-except mailtm.Outage as e: sys.exit(outage(e))
 finally:
   if acc_id:
     d=admin('POST','/admin/accounts/'+acc_id,{'action':'delete'}); print('Testkonto gelöscht:', d.get('ok'))
