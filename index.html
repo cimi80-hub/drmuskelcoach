@@ -4677,11 +4677,15 @@ async function watchFood(){ const P=WB(); if(!P||!P.foodInbox||wfBusy) return; w
 
 /* Watch: Trainingsstand an die Uhr schicken (Übung, Satz, Pause) und „Satz fertig“ von der Uhr empfangen */
 let wbLast='';
+/* Nächste offene Übung: erst weiter hinten, dann ausgelassene von vorn */
+function wbNext(){ const n=LIVE.items.length; for(let k=1;k<n;k++){ const i=(LIVE.idx+k)%n, x=LIVE.items[i]; if(!x.skip&&x.sets.some(y=>!y.done)) return i; } return -1; }
 function wbState(){ if(!LIVE) return null; const it=LIVE.items[LIVE.idx]; if(!it) return null; const ex=exById(it.id)||{name:it.id}, walk=it.id==='laufband';
   const i=it.sets.findIndex(x=>!x.done), st=i>=0?it.sets[i]:null;
-  let sub=''; if(st){ sub=walk?`${st.kg||4} km/h · ${st.reps||''} Min`:`${LX('Satz','Set')} ${i+1}/${it.sets.length}`+((parseFloat(String(st.kg).replace(',','.'))||0)>0?` · ${st.kg} kg`:'')+(st.reps?` × ${st.reps}`:''); } else sub=LX('Übung fertig ✓','Exercise done ✓');
-  let nx=''; for(let k=LIVE.idx+1;k<LIVE.items.length;k++){ const x=LIVE.items[k]; if(!x.skip&&x.sets.some(y=>!y.done)){ nx=(exById(x.id)||{name:x.id}).name; break; } }
-  const o={t:tr(ex.name),s:sub,n:nx?tr(nx):'',d:!!st,r:(!LIVE.pausedAt&&typeof restEnd!=='undefined'&&restEnd>Date.now())?restEnd:0,l:LANG,k:wbKey(it,i)};
+  let sub=''; if(st){ sub=walk?`${st.kg||4} km/h · ${st.reps||''} Min`:`${LX('Satz','Set')} ${i+1}/${it.sets.length}`+((parseFloat(String(st.kg).replace(',','.'))||0)>0?` · ${st.kg} kg`:'')+(st.reps?` × ${st.reps}`:''); }
+  const ni=wbNext(), nx=ni<0?'':(exById(LIVE.items[ni].id)||{name:LIVE.items[ni].id}).name;
+  if(!st) sub=ni<0?LX('Alles geschafft – am iPhone beenden 🏁','All done – finish on your iPhone 🏁'):LX('Übung fertig ✓','Exercise done ✓');
+  const o={t:tr(ex.name),s:sub,n:nx?tr(nx):'',d:!!st,r:(!LIVE.pausedAt&&typeof restEnd!=='undefined'&&restEnd>Date.now())?restEnd:0,l:LANG,k:wbKey(it,i),xi:LIVE.idx,
+    x:LIVE.items.map(x=>({id:x.id,t:tr((exById(x.id)||{name:x.id}).name),d:x.sets.filter(y=>y.done).length,n:x.sets.length}))};
   const age=parseInt(prof&&prof.age,10); if(age>=10&&age<=100) o.mx=220-age;
   if(st&&!walk){ o.sl=`${LX('Satz','Set')} ${i+1}/${it.sets.length}`; o.kg=kgNum(st.kg); o.reps=parseFloat(String(st.reps).replace(',','.'))||0; o.hold=!!isHold(it.target); }
   return o; }
@@ -4690,13 +4694,16 @@ function wbSync(force,cmd){ try{ const P=WB(); if(!P||!P.send||!LIVE||!LIVE.watc
 /* Befehle von der Uhr: Satz fertig (mit geändertem Gewicht/Wdh.), Satzpause +15 s / überspringen, Training pausieren/fortsetzen */
 function wbCmd(d){ try{ if(!LIVE) return;
   if(d.cmd==='done') return wbDone(d);
+  if(d.cmd==='jump'){ const x=LIVE.items[d.i]; if(x&&x.id===d.id){ LIVE.idx=d.i; x.skip=false; saveLive(); renderLive(); } }
   if(d.cmd==='pause'||d.cmd==='resume') livePause(d.cmd==='pause',true);
   else if(d.cmd==='rest'&&restEnd){ if(d.v==='plus'){ restEnd+=15000; restTotal+=15; } else if(d.v==='skip') restEnd=0; tickLive(); }
   setTimeout(()=>wbSync(true),150); }catch(e){} }
 function wbDone(d){ try{ if(!LIVE) return; const it=LIVE.items[LIVE.idx]; const i=it.sets.findIndex(x=>!x.done);
   if(i<0||(d&&d.k&&d.k!==wbKey(it,i))){ wbSync(true); return; } /* Satz schon abgehakt – nur Stand neu senden */
   if(d&&d.kg!=null&&isFinite(d.kg)) it.sets[i].kg=d.kg>0?String(d.kg).replace('.',','):''; if(d&&d.reps!=null&&isFinite(d.reps)) it.sets[i].reps=String(d.reps);
-  const b=document.querySelector(`#tbody [data-ck="${i}"]`); if(b) b.click(); else { it.sets[i].done=true; saveLive(); } setTimeout(()=>wbSync(true),150); }catch(e){} }
+  const b=document.querySelector(`#tbody [data-ck="${i}"]`); if(b) b.click(); else { it.sets[i].done=true; saveLive(); }
+  /* Übung fertig: gleich weiter, das iPhone steckt vielleicht in der Tasche */
+  if(LIVE.items[LIVE.idx].sets.every(x=>x.done)){ const n=wbNext(); if(n>=0){ LIVE.idx=n; saveLive(); renderLive(); } } setTimeout(()=>wbSync(true),150); }catch(e){} }
 (function(){ const o=renderLive; renderLive=function(){ const r=o.apply(this,arguments); setTimeout(()=>wbSync(),60); return r; }; })();
 setInterval(()=>{ if(LIVE&&LIVE.watch) wbSync(); },2000);
 (function(){ const o=startLive; startLive=function(){ const r=o.apply(this,arguments); setTimeout(()=>{ try{ if(LIVE&&!LIVE.test&&!LIVE.watch) mcWatchStart(plan&&plan.type==='cali'?'cali':'strength'); }catch(e){} },400); return r; }; })();
@@ -5975,7 +5982,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-22e';
+const APP_VERSION='2026-12-22f';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
