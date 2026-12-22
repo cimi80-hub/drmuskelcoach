@@ -1,0 +1,48 @@
+/* Apple Watch 1.5 preview: scoped to its own section. */
+.watch15{--w15-accent:#C6FF3D;--w15-bg:#0c100d;--w15-panel:#161c17;--w15-muted:#b8c2b9;--w15-line:#343f31;position:relative;isolation:isolate;padding:42px 0 52px;background:radial-gradient(ellipse at 70% 8%,#253717 0,transparent 45%),linear-gradient(180deg,#0c100d,#101510 80%);border-bottom:1px solid var(--w15-line);color:#f5f8f2;overflow:hidden}
+.watch15 .watch15-inner{width:min(1180px,calc(100% - 32px));margin-inline:auto}
+.watch15 .watch15-hero{display:grid;gap:26px;align-items:center}
+.watch15 .watch15-copy{min-width:0}
+.watch15 .watch15-kicker{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0 0 17px;color:var(--w15-accent);font-size:.84rem;font-weight:800;letter-spacing:.045em}
+.watch15 .watch15-status{border:1px solid #53633c;border-radius:999px;background:#1f2c18;padding:5px 11px;color:#d4e5bd;font-size:.81rem;letter-spacing:0;font-weight:700}
+.watch15 .watch15-title{font:700 clamp(2.6rem,9vw,4.8rem)/1.01 Oswald,Inter,system-ui,sans-serif;letter-spacing:-.025em;text-transform:uppercase;margin:0 0 16px;overflow-wrap:break-word}
+.watch15 .watch15-title span{display:block;color:var(--w15-accent)}
+.watch15 .watch15-lead{font-size:clamp(1.05rem,3.8vw,1.28rem);line-height:1.55;font-weight:500;max-width:34rem;margin:0 0 22px;color:#e3eae2}
+.watch15 .watch15-action{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:50px;padding:13px 20px;border-radius:11px;background:var(--w15-accent);color:#101610;font-weight:850;font-size:1rem;text-decoration:none;line-height:1.3;letter-spacing:-.01em;box-shadow:0 9px 28px #0003;transition:background .15s,transform .15s}
+.watch15 .watch15-action:hover{background:#ddff82;transform:translateY(-1px)}
+.watch15 a:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.watch15 .watch15-action-secondary{background:#202a1d;color:var(--w15-accent);border:1px solid #586e41;box-shadow:none}
+.watch15 .watch15-action-secondary:hover{background:#293a20}
+.watch15 .watch15-proof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;min-width:0}
+.watch15 .watch15-proof figure{margin:0;min-width:0}
+.watch15 .watch15-proof a{display:block;position:relative;overflow:hidden;border:1px solid #53623e;border-radius:13px;background:#10150f;box-shadow:0 18px 38px #0005}
+.watch15 .watch15-proof img{display:block;width:100%;height:auto;aspect-ratio:944/2048;object-fit:contain;transition:transform .18s}
+.watch15 .watch15-proof a:hover img{transform:scale(1.015)}
+.watch15 .watch15-proof figcaption{font-size:.85rem;line-height:1.35;color:#d7e3d1;text-align:center;font-weight:650;margin-top:8px;overflow-wrap:anywhere}
+.watch15 .watch15-image-note{grid-column:1/-1;margin:0;text-align:center;font-size:.8rem;color:var(--w15-muted)}
+.watch15 .watch15-grid-title{font:700 clamp(1.8rem,5vw,2.7rem)/1.2 Oswald,Inter,system-ui,sans-serif;letter-spacing:-.018em;text-transform:uppercase;margin:36px 0 18px}
+.watch15 .watch15-grid{display:grid;grid-template-columns:1fr;gap:12px;scroll-margin-top:110px}
+.watch15 .watch15-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:19px;border:1px solid var(--w15-line);border-radius:16px;background:linear-gradient(145deg,#1b2319,#141914)}
+.watch15 .watch15-card-head{display:flex;align-items:center;gap:12px;margin:0 0 11px}
+.watch15 .watch15-symbol{display:grid;place-items:center;flex:none;width:42px;height:42px;background:#293820;color:var(--w15-accent);border:1px solid #4d6534;border-radius:12px;font:700 1.25rem/1 system-ui,sans-serif}
+.watch15 .watch15-card h3{margin:0;color:#f8faf5;font:750 1.12rem/1.3 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:-.015em;overflow-wrap:anywhere}
+.watch15 .watch15-card ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;color:#d5ded2;font-size:1rem;line-height:1.5}
+.watch15 .watch15-card li{padding-inline-start:18px;position:relative;overflow-wrap:anywhere}
+.watch15 .watch15-card li::before{content:'✓';position:absolute;inset-inline-start:0;top:0;color:var(--w15-accent);font-weight:750}
+.watch15 .watch15-conditions{margin:26px 0 0;font-size:.89rem;line-height:1.55;color:var(--w15-muted);padding:16px 17px 17px;border-radius:12px;border:1px solid #343f31;background:#141a13}
+.watch15 .watch15-conditions h3{font-size:.96rem;font-weight:760;text-transform:none;margin:0 0 9px;color:#e6ede1}
+.watch15 .watch15-conditions ul{padding-inline-start:19px;margin:0;display:grid;gap:4px}
+.watch15 .watch15-download{margin-top:20px;display:grid;gap:17px;align-items:center;padding:21px;border-radius:18px;border:1px solid #536d36;background:radial-gradient(ellipse at 88% 40%,#293c18,#1a2518)}
+.watch15 .watch15-download h3{font:700 clamp(1.45rem,4vw,2rem)/1.2 Oswald,Inter,system-ui,sans-serif;letter-spacing:-.01em;text-transform:uppercase;margin:0 0 9px;color:var(--w15-accent)}
+.watch15 .watch15-download p{margin:0 0 13px;color:#e2eadc;font-size:1rem;line-height:1.55}
+.watch15 .watch15-download .watch15-current{margin:10px 0 0;color:var(--w15-muted);font-size:.845rem}
+.watch15 .watch15-qr{display:none}
+.watch15 .watch15-qr img{width:122px;height:122px;display:block;margin:auto;border-radius:6px;image-rendering:pixelated;background:#fff}
+.watch15 .watch15-qr figcaption{font-size:.85rem;line-height:1.4;margin-top:9px;text-align:center;color:#e5efde}
+html[dir=rtl] .watch15 .watch15-title,html[lang=ja] .watch15 .watch15-title,html[lang=ko] .watch15 .watch15-title,html[dir=rtl] .watch15 .watch15-grid-title,html[lang=ja] .watch15 .watch15-grid-title,html[lang=ko] .watch15 .watch15-grid-title{font-family:system-ui,sans-serif;text-transform:none;letter-spacing:normal}
+html[dir=rtl] .watch15 .watch15-proof{direction:ltr}
+html[dir=rtl] .watch15 .watch15-proof figcaption,html[dir=rtl] .watch15 .watch15-image-note{direction:rtl}
+@media(min-width:640px){.watch15{padding:54px 0 64px}.watch15 .watch15-inner{width:min(1180px,calc(100% - 44px))}.watch15 .watch15-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.watch15 .watch15-proof{gap:14px;max-width:560px;margin-inline:auto}.watch15 .watch15-hero{gap:30px}.watch15 .watch15-download{grid-template-columns:1fr auto;padding:24px}.watch15 .watch15-qr{display:block;max-width:180px;margin:0}.watch15 .watch15-conditions{font-size:.9rem}}
+@media(min-width:920px){.watch15{padding:56px 0 72px}.watch15 .watch15-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:clamp(28px,4vw,58px)}.watch15 .watch15-proof{max-width:none;gap:18px}.watch15 .watch15-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.watch15 .watch15-title{font-size:clamp(3.2rem,4.6vw,4.65rem)}.watch15 .watch15-card{padding:22px}.watch15 .watch15-grid-title{margin-top:46px}.watch15 .watch15-download{padding:27px 30px}.watch15 .watch15-qr img{width:132px;height:132px}}
+@media(max-width:420px){.watch15 .watch15-title{font-size:clamp(2.2rem,10vw,3rem)}.watch15 .watch15-kicker{font-size:.78rem}.watch15 .watch15-card{padding:16px}.watch15 .watch15-proof figcaption{font-size:.78rem}.watch15 .watch15-action{width:100%}}
+@media(prefers-reduced-motion:reduce){.watch15 *, .watch15 *::before,.watch15 *::after{transition:none!important;animation:none!important}}
