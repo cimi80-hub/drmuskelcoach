@@ -5896,8 +5896,8 @@ function renderSettings(){
     <p class="muted">Es werden wöchentlich wiederkehrende Termine mit Erinnerung angelegt. iPhone: Datei öffnen → „Alle hinzufügen“. Hast du deine Trainingstage geändert, einfach nochmal eintragen (alte Termine vorher im Kalender löschen).</p>`}
   </div>
   <h3 class="vh">🤖 ${LX('KI-Funktionen','AI features')}</h3>
-  <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setAI" ${window.AIConsent&&AIConsent.allowed()?'checked':''} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Coach-Fragen, Essensfotos und die dafür nötigen Profil- und Ernährungswerte an Google Gemini senden (ab 18)','Send coach questions, meal photos and the profile and nutrition values they need to Google Gemini (18+)')}</label>
-    <p class="muted" style="font-size:13px;margin:8px 0 0"><a href="datenschutz.html#ki">${LX('Was dabei übertragen wird','What is sent (German)')}</a></p></div>
+  <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setAI" ${window.AIConsent&&AIConsent.allowed()?'checked':''} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Coach-Fragen, Essensfotos und die dafür nötigen Profil- und Ernährungswerte an einen externen KI-Anbieter senden (ab 18)','Send coach questions, meal photos and the profile and nutrition values they need to an external AI provider (18+)')}</label>
+    <p class="muted" style="font-size:13px;margin:8px 0 0"><a href="datenschutz.html#ki">${LX('Wer ist das und was wird übertragen?','Who is that and what is sent? (German)')}</a></p></div>
   <h3 class="vh">💾 Datensicherung</h3>
   <div class="pcard">
     <p style="font-size:14px">Letzte Sicherung: <b style="color:${bak?'#7dff9c':'#ff9a6e'}">${bak?fmtD(parseD(bak)):'noch nie'}</b></p>

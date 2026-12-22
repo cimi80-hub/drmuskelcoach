@@ -26,16 +26,9 @@
         <p style="margin:0">${L('Essens-Scan und KI-Antworten sind erst ab 18 Jahren verfügbar. Alles andere kannst du weiter nutzen.','The meal scan and AI answers are only available from age 18. You can keep using everything else.')}</p>
         <button type="button" data-c="x" style="${btn}background:#c6ff3d;color:#111;border:1px solid #c6ff3d">OK</button>`;
       d.innerHTML=`<div id="aiCoBox" style="background:#171b20;color:#eef2f6;border:1px solid #2c333b;border-radius:20px;padding:20px 18px;max-width:420px;width:100%;margin:auto;font-size:15px;line-height:1.5">${young?no18:`
-        <h2 id="aiCoT" style="margin:0 0 8px;font-size:21px;line-height:1.25">${L('Darf die KI von Google helfen?','May Google’s AI help?')}</h2>
-        <p style="margin:0 0 8px">${L('Für KI-Antworten und den Essens-Scan schickt die App Daten über unseren Server an <b>Google Gemini</b> (Google):','For AI answers and the meal scan, the app sends data via our server to <b>Google Gemini</b> (Google):')}</p>
-        <ul style="margin:0 0 10px;padding-left:20px">
-          <li>${L('Essensfotos und Beschreibungen deiner Mahlzeit','Meal photos and descriptions of your meal')}</li>
-          <li>${L('Fragen an den Coach und die letzten Nachrichten','Questions to the coach and the most recent messages')}</li>
-          <li>${L('Geschlecht, Alter, Größe, Gewicht, Zielgewicht und Ziel','Sex, age, height, weight, target weight and goal')}</li>
-          <li>${L('Kalorien und Nährwerte von heute und dein Tagesziel (mit Live-Daten aus Apple Health berechnet, falls eingeschaltet)','Today’s calories and nutrients and your daily target (calculated with live Apple Health data, if turned on)')}</li>
-        </ul>
-        <p style="margin:0 0 4px">${L('Das ist freiwillig. Ohne Zustimmung funktioniert der Rest der App weiter. Ändern kannst du das jederzeit unter Profil › Einstellungen.','This is optional. Without permission the rest of the app keeps working. You can change this anytime under Profile › Settings.')}</p>
-        <p style="margin:0"><a href="datenschutz.html#ki" target="_blank" rel="noopener" style="color:#c6ff3d">${L('Datenschutzerklärung','Privacy policy (German)')}</a></p>
+        <h2 id="aiCoT" style="margin:0 0 8px;font-size:21px;line-height:1.25">${L('KI-Coach einschalten?','Turn on the AI coach?')}</h2>
+        <p style="margin:0 0 6px">${L('Dafür gehen deine Fragen, Essensfotos und passende Profil- und Ernährungswerte an einen <b>externen KI-Anbieter</b>.','For this, your questions, meal photos and relevant profile and nutrition values go to an <b>external AI provider</b>.')} <a href="datenschutz.html#ki" target="_blank" rel="noopener" style="color:#c6ff3d;font-weight:700;display:inline-block;padding:4px 0">${L('Wer ist das?','Who is that? (German)')}</a></p>
+        <p style="margin:0;font-size:13px;color:#aab4be">${L('Freiwillig und jederzeit änderbar unter Profil › Einstellungen.','Optional. Change it anytime under Profile › Settings.')}</p>
         ${needAge?`<label style="display:block;margin-top:12px;font-weight:700">${L('Wie alt bist du?','How old are you?')}<input id="aiCoAge" type="text" inputmode="numeric" maxlength="3" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #4a545f;background:#0f1215;color:#eef2f6;font-size:18px"></label><div id="aiCoErr" role="alert" style="color:#ff8a7a;font-size:14px;min-height:20px"></div>`:''}
         <button type="button" data-c="1" style="${btn}background:#c6ff3d;color:#111;border:1px solid #c6ff3d">${L('Zustimmen','Allow')}</button>
         <button type="button" data-c="0" style="${btn}background:#262c33;color:#eef2f6;border:1px solid #4a545f">${L('Ablehnen','Don’t allow')}</button>`}</div>`;
