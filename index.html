@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Muskel-Coach">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-512.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-512.png?v=3">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Muskel-Coach – Übungen mit Vorführung</title>
 <!-- Schriften lokal (kein Google-Server): Inter & Oswald, SIL Open Font License, siehe fonts/ -->
@@ -132,7 +132,7 @@
 .card .fig:has(.lock) img,.card .fig:has(.lock) svg{filter:brightness(.32) grayscale(.75)}
 .iapov{position:fixed;inset:0;z-index:9500;background:rgba(5,7,10,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 18px) 14px calc(env(safe-area-inset-bottom) + 24px)}
 .iapbox{position:relative;max-width:460px;margin:0 auto;background:#141a20;border:1px solid #2a3540;border-radius:22px;padding:22px 18px 16px;text-align:center;color:#eef3f7}
-.iapbox h2{font-size:21px;margin:10px 0 6px}.iaplogo{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 28px rgba(255,40,40,.35)}
+.iapbox h2{font-size:21px;margin:10px 0 6px}.iaplogo{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 28px rgba(198,255,61,.25)}
 .iapx{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:#222c35;color:#cfd8df;font-size:16px}
 .iapwhy,.iapst{font-size:14px;margin:6px 0}.iapbox .profeat{text-align:left;margin:12px 0}
 .iapopt{position:relative;display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 0;padding:13px 12px;border-radius:14px;border:2px solid var(--line,#2a2f36);background:var(--card,#171b20);color:inherit;text-align:left;font:inherit}
@@ -856,7 +856,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   .tb-in{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
   .tb-l{display:flex;align-items:center;gap:10px;min-width:0}
   .tb-l .tb-logo,.tb-l h1{cursor:pointer}
-  .tb-logo{width:40px;height:40px;border-radius:11px;object-fit:cover;flex:none;box-shadow:0 4px 14px rgba(255,40,40,.3)}
+  .tb-logo{width:40px;height:40px;border-radius:11px;object-fit:cover;flex:none;box-shadow:0 4px 14px rgba(198,255,61,.22)}
   .topbar2 h1{font-family:Oswald,sans-serif;font-size:22px;letter-spacing:.5px;text-transform:uppercase;line-height:1}
   .topbar2 h1 span{color:var(--acc)}
   .topbar2 small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
@@ -1029,7 +1029,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 </head>
 <body>
 <div id="gate"><form class="box" id="gateForm" autocomplete="off">
-  <img src="icon-512.png" alt="Muskel-Coach" style="width:150px;height:150px;border-radius:32px;box-shadow:0 10px 40px rgba(255,40,40,.35)">
+  <img src="icon-512.png" alt="Muskel-Coach" style="width:150px;height:150px;border-radius:32px;box-shadow:0 10px 40px rgba(198,255,61,.25)">
   <h2>Muskel<span>·</span>Coach</h2>
   <p>Diese App ist geschützt.<br>Bitte Zugangs-Kennwort eingeben.</p>
   <input id="gatePw" type="password" inputmode="numeric" placeholder="•••••" aria-label="Kennwort">
@@ -6951,7 +6951,7 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
     const fmtD2=t=>new Date(t).toLocaleDateString(LANG==='en'?'en-GB':'de-DE');
     if(mode==='renew') mode='code';
     if(mode==='start'){ g.innerHTML=`<form class="box" id="gateForm" autocomplete="off" onsubmit="return false">
-      <img src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(255,40,40,.35)">
+      <img src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(198,255,61,.25)">
       <h2>${LX(`${MC.TRIAL} Tage kostenlos testen`,`Try free for ${MC.TRIAL} days`)}</h2>
       <p>${why?`🔒 <b>${String(why).replace(/[<>]/g,'')}</b> ${LX('gehört zur Vollversion.','is part of the full version.')}<br>`:''}${LX(`Erstelle ein kostenloses Konto und bestätige deine E-Mail – dann startet deine ${MC.TRIAL}-Tage-Testphase. Sie gilt auf allen deinen Geräten.`,`Create a free account and confirm your e-mail – your ${MC.TRIAL}-day trial then starts. It works on all your devices.`)}</p>
       <button type="button" id="gateReg">👤 ${LX('Konto erstellen & Test starten','Create account & start trial')}</button>
@@ -6984,7 +6984,7 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       <button type="button" class="later" id="gateLater">Abbrechen</button>
     </form>`;
     g.innerHTML=mode==='code'?codeForm():`<form class="box" id="gateForm" autocomplete="off">
-      <img src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(255,40,40,.35)">
+      <img src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(198,255,61,.25)">
       ${head}
       <ul class="profeat">${PRO_FEATURES.map(f=>`<li${f[3]?' class="isnew"':''}><i>${f[0]}</i><div><b>${f[1]}${f[3]?' <em class="nbadge">'+LX('NEU','NEW')+'</em>':''}</b><small>${f[2]}</small></div></li>`).join('')}</ul>
       ${mode==='trial'?'':`<ol class="buysteps"><li><span>1</span><div>${LX('<b>Dr. Muskel Coach</b> aus dem App Store auf dein iPhone laden','Download <b>Dr. Muskel Coach</b> from the App Store to your iPhone')}</div></li><li><span>2</span><div>${LX('Vollversion in der App holen – sie läuft über deine Apple-ID und gilt in der iPhone-App ✅','Get the full version in the app – it runs through your Apple ID and works in the iPhone app ✅')}</div></li></ol>`}
@@ -8403,7 +8403,7 @@ const ACCT=(function(){
     const sale=pv?pv==='sale':lic().mode==='sale';
     if(pv) w.dataset.pv=pv;
     w.innerHTML=`${pv?`<div class="rwpv">👀 Vorschau ${pv==='sale'?'Verkaufsmodus':'Gratis-Modus'} – so sehen es nicht registrierte Nutzer<button type="button" id="rwPvX">✕ Schließen</button></div>`:''}<div class="box">
-      <img class="tb-logo" src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(255,40,40,.35)">
+      <img class="tb-logo" src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(198,255,61,.25)">
       <h2>${sale?LX('Kurz registrieren','Quick sign-up'):LX('Jetzt <span>kostenlos</span> registrieren','Sign up <span>free</span> now')}</h2>
       ${sale?`<p>${LX(`Registriere dich kurz kostenlos – dann startet deine ${MC.TRIAL}-Tage-Testphase der Vollversion.`,`Sign up quickly for free – your ${MC.TRIAL}-day full-version trial then starts.`)}</p>`
         :`<p style="color:var(--txt);font-size:16px">${LX('Registriere dich kurz und teste die <b>Vollversion 7 Tage</b> – <b style="color:var(--acc)">100 % kostenlos</b>.','Sign up quickly and try the <b>full version for 7 days</b> – <b style="color:var(--acc)">100% free</b>.')}</p>

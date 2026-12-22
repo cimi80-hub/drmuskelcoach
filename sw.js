@@ -1,11 +1,11 @@
-const CACHE='muskel-coach-v254';
-const CORE=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','ernaehrung.html','laufen.html','supplements.html','food-engine.js','coach-anatomy.js','datenschutz.html','umzug.js','ki-zustimmung.js','fonts/inter.woff','fonts/oswald.woff'];
+const CACHE='muskel-coach-v256';
+const CORE=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-app-192.png','icon-512.png','ernaehrung.html','laufen.html','supplements.html','food-engine.js','coach-anatomy.js','datenschutz.html','umzug.js','ki-zustimmung.js','fonts/inter.woff','fonts/oswald.woff'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k.startsWith('muskel-coach-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET') return;
   const url=new URL(e.request.url);
-  if(url.origin===location.origin&&/\/videos\/.*\.mp4$/.test(url.pathname)) return; // Videos direkt vom Server (iPhone braucht Teil-Anfragen)
+  if(url.origin===location.origin&&/\.mp4$/i.test(url.pathname)) return; // Videos direkt vom Server (iPhone braucht Teil-Anfragen)
   if(url.origin===location.origin&&/\/foodscan\/models\//.test(url.pathname)) return; // KI-Modell: eigener Cache, nicht doppelt speichern
   if(url.origin===location.origin){
     // Netz zuerst (Updates), sonst Cache (offline)
