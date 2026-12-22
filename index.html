@@ -4627,6 +4627,18 @@ function updWatchPill(){ const el=$('lvHr'); if(el) el.innerHTML=`❤️ ${WL.hr
   if(d.state==='ended'||d.state==='disconnected'){ WL.on=false; } else { WL.on=true; if(d.hr!=null) WL.hr=d.hr; if(d.kcal!=null) WL.kcal=d.kcal; WL.t=Date.now(); }
   updWatchPill(); try{ const ov=$('liveDay'); if(ov&&ov.classList.contains('on')) renderLiveDay(); }catch(e){} }); }catch(e){} })();
 
+/* Ernährung von der Uhr: Freischaltung melden und Einträge aus dem Posteingang ins Tagebuch übernehmen (ab App 1.5) */
+let wfBusy=false;
+async function watchFood(){ const P=WB(); if(!P||!P.foodInbox||wfBusy) return; wfBusy=true;
+  try{ let tier=null; try{ tier=localStorage.getItem('mc_tier'); }catch(e){}
+    await P.foodConfig({allowed:tier==='full',lang:LANG}); if(tier!=='full') return;
+    const list=((await P.foodInbox())||{}).entries||[]; if(!list.length) return;
+    const E=await coLoadFood(); if(!E||!E.syncWatch) return;
+    const n=await E.syncWatch(list); await P.foodAck({entries:list}); renderTodayFood();
+    if(n) toast2(LX('⌚ Ernährung von der Uhr übernommen','⌚ Nutrition from your watch added')); }catch(e){} finally{ wfBusy=false; } }
+(function(){ try{ const P=WB(); if(!P||!P.addListener) return; P.addListener('watchFood',()=>watchFood()); setTimeout(watchFood,2500);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(watchFood,600); }); }catch(e){} })();
+
 /* Watch: Trainingsstand an die Uhr schicken (Übung, Satz, Pause) und „Satz fertig“ von der Uhr empfangen */
 let wbLast='';
 function wbState(){ if(!LIVE) return null; const it=LIVE.items[LIVE.idx]; if(!it) return null; const ex=exById(it.id)||{name:it.id}, walk=it.id==='laufband';
@@ -5927,7 +5939,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-22a';
+const APP_VERSION='2026-12-22b';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],

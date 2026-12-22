@@ -2057,6 +2057,11 @@ F.init({base:'./'}).then(()=>{
   if(F.lang==='en') $('#addMeal').innerHTML=F.MEALS.map(m=>`<option value="${m}">${mealName(m)}</option>`).join('');
 }).catch(e=>{ $('#loader').innerHTML='Datenbank konnte nicht geladen werden.<br><small>'+esc(e.message)+'</small><br><br>Liegt <b>lebensmittel-bls.json</b> im selben Ordner wie diese Seite?'; });
 if(window.speechSynthesis) speechSynthesis.onvoiceschanged=()=>{};
+/* Einträge von der Apple Watch übernehmen (iPhone-App ab 1.5) */
+(function(){ let P=null; try{ P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; }catch(e){} if(!P||!P.foodInbox) return; let busy=false;
+  const pull=async()=>{ if(busy) return; busy=true; try{ await F.init({base:'./'}); const list=((await P.foodInbox())||{}).entries||[];
+    if(list.length){ const n=await F.syncWatch(list); await P.foodAck({entries:list}); if(n){ renderDay(); toast(F.lang==='en'?'⌚ Added from your watch':'⌚ Von der Uhr übernommen'); } } }catch(e){} finally{ busy=false; } };
+  pull(); try{ P.addListener('watchFood',pull); }catch(e){} document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(pull,600); }); })();
 // Open the existing authenticated scanner settings without starting a scan.
 if(location.hash==='#scanner-master') void fsMaster();
 })();

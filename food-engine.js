@@ -670,6 +670,40 @@
     if (!byId.has(food.id) && (food.src === 'off' || food.src === 'usda')) await cacheOFF(food);
     return e;
   }
+  // Einträge von der Apple Watch übernehmen (Texte = JSON aus dem Posteingang der iPhone-App).
+  // Gleiche Kennung + höhere rev = Korrektur; watchMap merkt sich, welcher Tagebuch-Eintrag dazugehört.
+  let watchP = Promise.resolve();
+  function syncWatch(raw) {
+    const run = watchP.then(async () => {
+      const map = await kvGet('watchMap', {}); let n = 0;
+      const list = raw.map((s) => { try { return JSON.parse(s); } catch (e) { return null; } }).filter((e) => e && e.id && /^\d{4}-\d\d-\d\d$/.test(e.date)).sort((a, b) => a.rev - b.rev);
+      for (const e of list) {
+        const m = map[e.id]; if (m && m.rev >= e.rev) continue;
+        const now = { rev: e.rev, t: Date.now(), eid: m && m.eid, ml: 0 };
+        const grams = Math.max(0, +e.grams || 0);
+        if (m && m.ml && (e.deleted || !e.water)) await addWater(-m.ml, m.d || e.date);
+        const old = m && m.eid ? await tx(perDB, 'entries', 'readonly', (s) => s.get(m.eid)) : null;
+        if (e.water || e.deleted) {
+          if (old) await removeEntry(old.id);
+          now.eid = null;
+          if (e.water && !e.deleted) { await addWater(grams - ((m && m.ml) || 0), e.date); now.ml = grams; now.d = e.date; }
+        } else if (grams > 0 && !(m && m.eid && !old)) { // am iPhone gelöschte Einträge bleiben gelöscht
+          const food = byId.get(e.fid) || { id: e.fid, n: e.name, en: e.en, unit: e.unit, src: 'watch', q: 'est', kcal: e.kcal100, p: e.protein100 };
+          if (old) await updateEntry(Object.assign(old, { fid: food.id, name: food.n, en: food.en || null, brand: food.brand || null, unit: food.unit || 'g', src: food.src, q: food.q, n100: snapshot(food), grams: Math.round(grams), label: null }));
+          else {
+            const a = await addEntry({ food, grams, meal: MEALS.includes(e.meal) ? e.meal : 'snack', date: e.date, label: e.estimated ? 'geschätzt' : null });
+            if (e.ts) { a.ts = Math.round(e.ts); await updateEntry(a); }
+            now.eid = a.id;
+          }
+        }
+        map[e.id] = now; n++;
+      }
+      const keep = Object.entries(map).sort((a, b) => b[1].t - a[1].t).slice(0, 400);
+      await kvSet('watchMap', Object.fromEntries(keep));
+      return n;
+    });
+    watchP = run.catch(() => {}); return run;
+  }
   const updateEntry = (e) => tx(perDB, 'entries', 'readwrite', (s) => s.put(e));
   const removeEntry = (id) => tx(perDB, 'entries', 'readwrite', (s) => s.delete(id));
   const getDay = (date) => tx(perDB, 'entries', 'readonly', (s) => s.index('date').getAll(IDBKeyRange.only(date || today())));
@@ -967,7 +1001,7 @@
     countBy: () => foods.reduce((a, f) => { a[f.src] = (a[f.src] || 0) + 1; return a; }, {}),
     catName: (c) => catNames[c] || (c === 'TR' ? 'Türkische Küche' : c === 'FF' ? 'Restaurant & Fast Food' : c === 'O' ? 'Markenprodukte' : c === 'Z' ? 'Imbiss & Fast Food (Schätzwerte)' : c),
     sources, norm, nutrients, portionsFor, defaultPortion, parseMeal, answer, getPending: () => pending, clearPending: () => { pending = null; },
-    addEntry, updateEntry, removeEntry, getDay, getRange, entryNutr, sumEntries, copyDay,
+    syncWatch, addEntry, updateEntry, removeEntry, getDay, getRange, entryNutr, sumEntries, copyDay,
     getWater, addWater, getWeights, addWeight, getGoals, setGoals, calcGoals, findProfile, appBedarf,
     toggleFav, isFav, listFavs, listRecent, listFrequent, listCustom, saveCustom, deleteCustom, buildRecipe,
     lookupBarcode, searchOnline, cacheProduct: async f => { if(f?.src==='off'&&!byId.has(f.id)) await cacheOFF(f); }, exportData, importData, today, addDays, dateKey, fmt, kvGet, kvSet,
