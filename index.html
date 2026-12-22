@@ -4678,7 +4678,7 @@ async function watchFood(){ const P=WB(); if(!P||!P.foodInbox||wfBusy) return; w
     const list=((await P.foodInbox())||{}).entries||[]; if(!list.length) return;
     const E=await coLoadFood(); if(!E||!E.syncWatch) return;
     const n=await E.syncWatch(list); await P.foodAck({entries:list}); renderTodayFood();
-    if(n) toast2(LX('⌚ Ernährung von der Uhr übernommen','⌚ Nutrition from your watch added')); }catch(e){} finally{ wfBusy=false; } }
+    if(n) toast2(LX('🎙️ Ernährung eingetragen','🎙️ Nutrition added')); }catch(e){} finally{ wfBusy=false; } }
 (function(){ try{ const P=WB(); if(!P||!P.addListener) return; P.addListener('watchFood',()=>watchFood()); setTimeout(watchFood,2500);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(watchFood,600); }); }catch(e){} })();
 
@@ -5998,7 +5998,7 @@ document.addEventListener('focusout',e=>{
    „WAS IST NEU“ – bei jedem Update einmal anzeigen, 5 Tage als NEU markieren
    Für ein neues Update: APP_VERSION ändern, RELEASE-Datum setzen, CHANGES ausfüllen.
    ===================================================================== */
-const APP_VERSION='2026-12-22h';
+const APP_VERSION='2026-12-22i';
 const RELEASE='2026-12-16';
 const CHANGES=[
   ['👋','Einrichtung Schritt für Schritt','Neue Nutzer werden beim ersten Start durch ihr Profil geführt: Name, Geschlecht, Alter, Größe, Gewicht, Ziel, Arbeit, Schritte und Studio – danach rechnet die App sofort deinen Bedarf aus.'],
