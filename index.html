@@ -1273,6 +1273,9 @@ const RUN_OK=(function(){ try{ if(!IS_IOS_APP) return true; const C=window.Capac
 const IOS_IAP=IS_IOS_APP&&(function(){ try{ const C=window.Capacitor; if(C&&C.isPluginAvailable&&C.isPluginAvailable('NativePurchases')) return true; }catch(e){}
   try{ return /^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&!!window.__IAP_MOCK; }catch(e){ return false; } })();
 const IOS_NOBUY=IS_IOS_APP&&!IOS_IAP;
+/* Neue E-Mail-Konten: aus (Verkauf nur über die Apple-ID). false = keine Registrierung, keine Pflicht-Wand, kein Angebot – egal was der Server meldet.
+   Bestehende Konten behalten Anmeldung, Passwort-Zurücksetzen und Löschen. */
+const ACCT_NEW=false;
 if(IOS_NOBUY){ try{ const l=JSON.parse(localStorage.getItem('mc_lic')||'{}'); if(l.mode==='sale'){ l.mode='free'; localStorage.setItem('mc_lic',JSON.stringify(l)); } }catch(e){} }
 </script>
 <script>
@@ -1312,7 +1315,7 @@ const MC=(function(){ const H='1o8nfmawtnm', TRIAL=7, D=864e5;
   else if(saleMode){
     if(ac&&ac.t&&ac.v&&+ac.ts) stE=legacy?Math.min(+ac.ts,legacy):+ac.ts;
     else if(legacy) stE=legacy;
-    else if(lic.accounts) needAcct=true;
+    else if(ACCT_NEW&&lic.accounts) needAcct=true;
     else { let s2=0; try{ s2=+localStorage.getItem('mc_trial_s')||0; }catch(e){} const c2=(document.cookie.match(/(?:^|; )mc_trial_s=(\d+)/)||[])[1]; if(c2&&(!s2||+c2<s2)) s2=+c2;
       if(!s2){ s2=now; } try{ localStorage.setItem('mc_trial_s',String(s2)); document.cookie='mc_trial_s='+s2+';max-age=315360000;path=/;SameSite=Lax'; }catch(e){} stE=s2; }
   }
@@ -2020,12 +2023,12 @@ function appShareSale(){ try{ return JSON.parse(localStorage.getItem('mc_lic')||
 function appShareText(){ const sale=appShareSale();
   if(IS_IOS_APP) return LX('💪 Dr. Muskel Coach – Trainings-App mit Übungsvideos, Trainingsplan, KI-Coach und Ernährungstracker. Kostenlos im App Store:','💪 Dr. Muskel Coach – workout app with exercise videos, training plans, AI coach and food tracker. Free on the App Store:')+'\n'+IOS_STORE_URL;
   return (sale
-    ? LX('💪 Dr. Muskel Coach – Trainings-App mit 3D-Übungen, Trainingsplan, KI-Coach und Ernährungstracker. Kurz kostenlos registrieren und 7 Tage die Vollversion testen:','💪 Dr. Muskel Coach – workout app with 3D exercises, training plans, AI coach and food tracker. Sign up for free and try the full version for 7 days:')
-    : LX('💪 Dr. Muskel Coach – Trainings-App mit 3D-Übungen, Trainingsplan, KI-Coach und Ernährungstracker. Jetzt kurz registrieren und die Vollversion 7 Tage kostenlos testen – kein Abo, keine Kosten:','💪 Dr. Muskel Coach – workout app with 3D exercises, training plans, AI coach and food tracker. Sign up now and try the full version free for 7 days – no subscription, no cost:'))+'\n'+appUrl(); }
+    ? LX('💪 Dr. Muskel Coach – Trainings-App mit 3D-Übungen, Trainingsplan, KI-Coach und Ernährungstracker. 7 Tage die Vollversion testen:','💪 Dr. Muskel Coach – workout app with 3D exercises, training plans, AI coach and food tracker. Try the full version for 7 days:')
+    : LX('💪 Dr. Muskel Coach – Trainings-App mit 3D-Übungen, Trainingsplan, KI-Coach und Ernährungstracker. Jetzt die Vollversion 7 Tage kostenlos testen – kein Abo, keine Kosten:','💪 Dr. Muskel Coach – workout app with 3D exercises, training plans, AI coach and food tracker. Try the full version free for 7 days – no subscription, no cost:'))+'\n'+appUrl(); }
 function initShare(){ $('waApp').href=waHref(appShareText());
   const ss=$('shareSub'); if(ss){ ss.setAttribute('translate','no'); ss.innerHTML=IS_IOS_APP?LX('Schick die App an Freunde oder Familie – kostenlos im App Store.','Send the app to friends or family – free on the App Store.'):appShareSale()
-    ? LX('Schick die App an Freunde oder Familie – kostenlos registrieren und 7 Tage die Vollversion testen.','Send the app to friends or family – sign up for free and try the full version for 7 days.')
-    : LX('Schick die App an Freunde oder Familie – wer sich registriert, testet die Vollversion 7 Tage <b>100 % kostenlos</b>.','Send the app to friends or family – anyone who signs up can try the full version for 7 days <b>100% free</b>.'); }
+    ? LX('Schick die App an Freunde oder Familie – 7 Tage die Vollversion testen.','Send the app to friends or family – try the full version for 7 days.')
+    : LX('Schick die App an Freunde oder Familie – die Vollversion gibt es 7 Tage <b>100 % kostenlos</b>.','Send the app to friends or family – the full version is <b>100% free</b> for 7 days.'); }
   $('copyApp').onclick=async()=>{ const t=trMsg(appShareText()); try{ await navigator.clipboard.writeText(t); $('copyMsg').textContent='Kopiert ✓ – jetzt in WhatsApp einfügen'; }catch(e){ $('copyMsg').textContent=t; } }; }
 
 /* ============ Kalorien (MET-Methode) ============ */
@@ -6035,7 +6038,6 @@ const CHANGES=[
   ['💪','Neue Bizeps-Übungen','Bayesian Curls am Kabel und enge Langhantel-Curls – beide gezielt für den langen Bizepskopf (Bizeps-Peak). Zu finden unter Bizeps.'],
   ['🔇','Stumm-Modus','Im Training oben auf 🔊 tippen (oder im Profil unter Trainings-Optionen): keine Töne, keine Coach-Sprache – deine Musik auf AirPods läuft ungestört weiter. Pausen-Ende per Vibration.'],
   ['⌨️','Schneller eintragen','Im Training ist die alte Zahl beim Antippen sofort weg – einfach die neue eintippen. Tippst du nichts, bleibt der alte Wert.'],
-  ['👤','Kostenloses Konto','Zum Start der App ist jetzt ein kostenloses Konto nötig – deine Trainings- und Ernährungsdaten bleiben weiter nur auf deinem Gerät'],
   ['📲','App installieren noch einfacher','Aus TikTok, WhatsApp oder Instagram mit einem Tipp in Chrome bzw. Safari springen – dort öffnet sich die Installation direkt'],
   ['✕','Satz löschen','Einen Satz zu viel? Im Training rechts neben dem Haken auf ✕ und dann auf 🗑 tippen'],
   ['🗑','Übung im Training entfernen','Aus Versehen eine Übung hinzugefügt? Im Training unten „Übung aus diesem Training entfernen“ tippen – der Plan bleibt gleich'],
@@ -6329,10 +6331,10 @@ function devRender(){ const ov=$('devSheet');
       <div class="devview">${[['','⭐ Vollversion'],['basic','🔓 Lite-Version'],['trial','🎁 Demo'],['renew','⏳ Noch 5 Tage'],['expired','⌛ Abgelaufen']].map(([k,l])=>`<button data-dv="${k}" class="${(MC.preview||'')===k?'on':''}">${l}</button>`).join('')}</div>
       ${MC.real.unlocked?'':'<p class="muted" style="margin:8px 0 0">⚠️ Erst auf diesem Handy freischalten (z. B. Master-Code), dann funktioniert die Vorschau.</p>'}</div>
     <p class="muted" style="font-size:12px;margin:6px 2px" id="iapDiag">${typeof IAP!=='undefined'?esc(IAP.diag()):'Kauf-Modul: nicht geladen'} <button type="button" style="font-size:12px;padding:2px 8px;border-radius:8px" onclick="if(window.IAP){ IAP.reload().then(()=>{ const d=document.getElementById('iapDiag'); if(d) d.firstChild.textContent=IAP.diag()+' '; }); }">🔄 neu abfragen</button></p>
-    <div class="pc devtools"><button id="devSaleTest">${(()=>{try{return localStorage.getItem('mc_sale_test')==='1'}catch(e){return false}})()?'✅ Verkaufsmodus-Test AN (nur dieses Gerät) – ausschalten':'💳 Verkaufsmodus nur auf diesem Gerät testen'}</button><button id="devConf">🎉 Glückwunsch-Fenster ansehen</button><button id="devWN">„Was ist neu“ erneut zeigen</button><button id="devWall">🔒 Registrier-Popup ansehen (Gratis)</button><button id="devWallS">🔒 Registrier-Popup ansehen (Verkauf)</button></div>
+    <div class="pc devtools"><button id="devSaleTest">${(()=>{try{return localStorage.getItem('mc_sale_test')==='1'}catch(e){return false}})()?'✅ Verkaufsmodus-Test AN (nur dieses Gerät) – ausschalten':'💳 Verkaufsmodus nur auf diesem Gerät testen'}</button><button id="devConf">🎉 Glückwunsch-Fenster ansehen</button><button id="devWN">„Was ist neu“ erneut zeigen</button>${ACCT_NEW?'<button id="devWall">🔒 Registrier-Popup ansehen (Gratis)</button><button id="devWallS">🔒 Registrier-Popup ansehen (Verkauf)</button>':''}</div>
   </div>`;
   document.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>document.querySelectorAll('[data-ml]').forEach(x=>x.classList.toggle('on',x===b)));
-  $('devWall').onclick=()=>ACCT.wall('free'); $('devWallS').onclick=()=>ACCT.wall('sale');
+  if(ACCT_NEW) $('devWall').onclick=()=>ACCT.wall('free'), $('devWallS').onclick=()=>ACCT.wall('sale');
   devBioRender();
   $('devBack').onclick=devClose; $('devLock').onclick=()=>{ sessionStorage.removeItem('mc_dev'); devClose(); toast2('Entwickler-Modus gesperrt'); try{ ACCT.wall(); }catch(x){} };
   if($('devGen')) $('devGen').onclick=async()=>{ const months=+($('devMonths')||{}).value||12; window.DEVM=months; let code;
@@ -6841,6 +6843,15 @@ const IAP=(function(){
     busy=false;
     if(!list.length){ render(); msg(LX('Für deine Apple-ID wurden keine Käufe gefunden.','No purchases were found for your Apple ID.')); return; }
     const r=await claim(list.concat(pend())); render(); if(r&&r.ok&&!document.querySelector('.confpop')) msg(LX('✅ Käufe wiederhergestellt.','✅ Purchases restored.')); }
+  /* Geschenk- und Aktionscodes: Apples eigenes Fenster (Angebotscodes aus App Store Connect). Der Code startet ein normales Abo der Apple-ID, erkannt wie jeder Kauf. */
+  const codeBtn=()=>`<button type="button" class="iaplink" data-a="code"${busy?' disabled':''}>🎁 ${LX('Code einlösen','Redeem code')}</button>`;
+  async function code(){ if(busy) return; busy=true; render(); let err=false;
+    try{ await NP.presentOfferCodeRedeemSheet(); }catch(e){ err=!/cancel/i.test(String(e&&(e.message||e.code||e)||'')); }
+    busy=false; render();
+    if(err){ msg(LX('Das Code-Fenster ließ sich nicht öffnen. Du kannst den Code auch im App Store einlösen: oben auf dein Profilbild tippen, dann „Karte oder Code einlösen“.','The code window could not be opened. You can also redeem the code in the App Store: tap your profile picture, then “Redeem Gift Card or Code”.')); return; }
+    /* Apple meldet den Kauf meist sofort über transactionUpdated; hier zur Sicherheit noch einmal nachsehen */
+    const a=ACCT.get(); if(!a||!a.t){ await syncEnt(true); return; }
+    try{ const r=await NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:true}); const l=(r&&r.purchases||[]).filter(p=>p&&ALL.includes(p.productIdentifier)&&p.jwsRepresentation).map(p=>p.jwsRepresentation); if(l.length) await claim(l,true); }catch(e){} }
   function msg(t){ const m=ov&&ov.querySelector('.iapmsg'); if(m){ m.textContent=t; m.hidden=false; } else toast2(t); }
   function close(){ if(ov){ ov.remove(); ov=null; document.body.style.overflow=''; } }
   function render(){ if(!ov) return; const a=ACCT.get(), p=price(), fmt=t=>new Date(t).toLocaleDateString(LANG==='en'?'en-GB':'de-DE');
@@ -6849,7 +6860,7 @@ const IAP=(function(){
       :MC.trial?LX(`🎁 Testphase: noch <b>${MC.left} ${MC.left===1?'Tag':'Tage'}</b>`,`🎁 Trial: <b>${MC.left} ${MC.left===1?'day':'days'}</b> left`)
       :MC.lite?LX('🔓 Du nutzt die kostenlose <b>Lite-Version</b>','🔓 You are using the free <b>Lite version</b>'):'';
     let act='';
-    if((!a||!a.t)&&!subs()&&!prods[P_FULL]) act=`<p class="iapnote">${LX('Käufe gehören zu deinem kostenlosen Dr.-Muskel-Coach-Konto und gelten auf allen deinen Geräten.','Purchases belong to your free Dr. Muskel Coach account and work on all your devices.')}</p>
+    if(ACCT_NEW&&(!a||!a.t)&&!subs()&&!prods[P_FULL]) act=`<p class="iapnote">${LX('Käufe gehören zu deinem kostenlosen Dr.-Muskel-Coach-Konto und gelten auf allen deinen Geräten.','Purchases belong to your free Dr. Muskel Coach account and work on all your devices.')}</p>
       <button type="button" class="iapbtn" data-a="reg">👤 ${LX('Konto erstellen','Create account')}</button><button type="button" class="iapbtn alt" data-a="login">${LX('Anmelden','Sign in')}</button>`;
     else if(a&&a.t&&!a.v) act=`<p class="iapnote">${LX('Bitte bestätige zuerst deine E-Mail-Adresse (Link in deinem Postfach) – danach kannst du testen oder kaufen.','Please confirm your e-mail address first (link in your inbox) – then you can start the trial or buy.')}</p><button type="button" class="iapbtn alt" data-a="resend">✉️ ${LX('Mail erneut senden','Resend e-mail')}</button>`;
     else if(subs()){ const pm=prods[P_M], py=prods[P_Y], td=trialDays(P_M), tdy=trialDays(P_Y), save=Math.round(100-(+py.price)/((+pm.price)*12)*100), sel=selP===P_M?P_M:P_Y, std=sel===P_M?td:tdy;
@@ -6859,14 +6870,14 @@ const IAP=(function(){
        +opt(P_M,LX('Monats-Abo','Monthly'),pm.priceString+LX(' / Monat',' / month'),td?LX(`${td} Tage gratis testen, dann ${pm.priceString} im Monat`,`${td} days free, then ${pm.priceString} per month`):LX('monatlich kündbar','cancel monthly'),'')
        +`<button type="button" class="iapbtn" data-a="buy"${busy?' disabled':''}>${std?`🎁 ${LX(`${std} Tage gratis testen`,`Try ${std} days free`)}`:`⭐ ${sel===P_Y?LX(`Jahres-Abo für ${py.priceString}`,`Subscribe yearly · ${py.priceString}`):LX(`Monats-Abo für ${pm.priceString}`,`Subscribe monthly · ${pm.priceString}`)}`}</button>
         <p class="iapnote">${std?LX(`Heute 0,00 €. Nach ${std} Tagen ${sel===P_Y?py.priceString+' pro Jahr':pm.priceString+' pro Monat'}, wenn du nicht vorher kündigst.`,`0.00 today. After ${std} days ${sel===P_Y?py.priceString+' per year':pm.priceString+' per month'} unless you cancel before.`)+' ':''}${LX(`Das Abo verlängert sich automatisch um ${sel===P_Y?'ein Jahr':'einen Monat'} zum angegebenen Preis, wenn es nicht mindestens 24 Stunden vor Ablauf gekündigt wird. Kündigen jederzeit in den Einstellungen deiner Apple-ID unter „Abonnements“.`,`The subscription renews automatically for ${sel===P_Y?'one year':'one month'} at the price shown unless cancelled at least 24 hours before the end of the current period. Cancel anytime in your Apple ID settings under “Subscriptions”.`)}</p>`;
-      act+=`<button type="button" class="iaplink" data-a="restore"${busy?' disabled':''}>${LX('Käufe wiederherstellen','Restore purchases')}</button>`+((!a||!a.t)?`<p class="iapnote">${LX('Kein Konto nötig – alles läuft über deine Apple-ID.','No account needed – everything runs through your Apple ID.')}</p>`:''); }
+      act+=`<button type="button" class="iaplink" data-a="restore"${busy?' disabled':''}>${LX('Käufe wiederherstellen','Restore purchases')}</button>${codeBtn()}`+((!a||!a.t)?`<p class="iapnote">${LX('Kein Konto nötig – alles läuft über deine Apple-ID.','No account needed – everything runs through your Apple ID.')}</p>`:''); }
     else { const can=!!prods[P_FULL];
       act=(MC.trialAvail&&prods[P_TRIAL]?`<button type="button" class="iapbtn" data-a="trial"${busy?' disabled':''}>🎁 ${LX('7 Tage kostenlos testen','Try free for 7 days')}</button>
         <p class="iapnote">${LX('Kostenlos (0,00 €), kein Abo. Nach 7 Tagen geht die App automatisch in die kostenlose Lite-Version – es wird nichts berechnet.','Free (0.00), no subscription. After 7 days the app automatically switches to the free Lite version – you are not charged.')}</p>`:'')
       +(can?`<button type="button" class="iapbtn ${MC.trialAvail?'alt':''}" data-a="full"${busy?' disabled':''}>⭐ ${MC.unlocked?LX('Um 12 Monate verlängern','Extend by 12 months'):LX('Vollversion 12 Monate','Full version 12 months')} · ${p}</button>
         <p class="iapnote">${LX(`Einmalzahlung von ${p} für 12 Monate Vollversion. <b>Keine automatische Verlängerung</b> – danach nutzt du die Lite-Version weiter oder verlängerst selbst. Die Restzeit bleibt beim Verlängern erhalten.`,`One-time payment of ${p} for 12 months of full access. <b>Does not renew automatically</b> – afterwards you keep the Lite version or extend yourself. Remaining time is kept when extending.`)}</p>`
         :`<p class="iapnote">${loading?LX('⏳ Verbindung zum App Store …','⏳ Connecting to the App Store …'):LX('Der App Store ist gerade nicht erreichbar. Bitte Internet prüfen und später erneut versuchen.','The App Store is not reachable right now. Please check your internet and try again later.')}</p>`)
-      +`<button type="button" class="iaplink" data-a="restore"${busy?' disabled':''}>${LX('Käufe wiederherstellen','Restore purchases')}</button>`; }
+      +`<button type="button" class="iaplink" data-a="restore"${busy?' disabled':''}>${LX('Käufe wiederherstellen','Restore purchases')}</button>${codeBtn()}`; }
     ov.innerHTML=`<div class="iapbox" role="dialog" aria-modal="true" aria-label="${LX('Vollversion','Full version')}">
       <button type="button" class="iapx" data-a="close" aria-label="${LX('Schließen','Close')}">✕</button>
       <img src="icon-512.png" alt="" class="iaplogo"><h2>${(subs()?(trialDays(P_M)&&!hasSub()):MC.trialAvail)?LX('7 Tage alles kostenlos testen','Try everything free for 7 days'):LX('Dr. Muskel Coach Vollversion','Dr. Muskel Coach full version')}</h2>
@@ -6877,12 +6888,13 @@ const IAP=(function(){
       <button type="button" class="iaplater" data-a="close">${MC.unlocked||MC.trial?LX('Schließen','Close'):LX('Weiter mit der Lite-Version','Continue with the Lite version')}</button></div>`;
     ov.onclick=e=>{ const b=e.target.closest('[data-a]'); if(!b||b.disabled) return; const k=b.dataset.a;
       if(k==='close') close(); else if(k==='reg'||k==='login'){ close(); try{ ACCT.open(k); }catch(x){} } else if(k==='resend'){ try{ ACCT.resend(); }catch(x){} }
-      else if(k==='trial') buy(P_TRIAL); else if(k==='full') buy(P_FULL); else if(k==='restore') restore();
+      else if(k==='trial') buy(P_TRIAL); else if(k==='full') buy(P_FULL); else if(k==='restore') restore(); else if(k==='code') code();
       else if(k==='sel'){ selP=b.dataset.p; render(); } else if(k==='buy') buy(selP===P_M?P_M:P_Y); else if(k==='manage') manage(); }; }
   function show(why){ if(!on) return; lastWhy=why||''; if(!ov){ ov=document.createElement('div'); ov.className='iapov'; document.body.appendChild(ov); document.body.style.overflow='hidden'; } render(); if(!prods[P_FULL]&&!subs()) load(); }
   function card(){ if(!on) return ''; const st=MC.subTrial?LX(`🎁 Testphase · noch <b>${MC.daysLeft} Tage</b> gratis, danach Abo`,`🎁 Trial · <b>${MC.daysLeft} days</b> free, then subscription`):MC.unlocked?LX(`Vollversion bis <b>${new Date(MC.until).toLocaleDateString(LANG==='en'?'en-GB':'de-DE')}</b>`,`Full version until <b>${new Date(MC.until).toLocaleDateString(LANG==='en'?'en-GB':'de-DE')}</b>`):MC.trial?LX(`Testphase · noch <b>${MC.left} Tage</b>`,`Trial · <b>${MC.left} days</b> left`):MC.free?LX('Vollversion (kostenlos)','Full version (free)'):LX('Lite-Version','Lite version');
     return `<h3 class="vh">⭐ ${LX('Vollversion','Full version')}</h3><div class="pcard"><p style="font-size:14px;margin:0 0 10px">${st}</p>${MC.free?'':hasSub()&&subs()?`<button class="savebtn" type="button" onclick="IAP.manage()">⚙️ ${LX('Abo verwalten','Manage subscription')}</button>`:`<button class="savebtn" type="button" onclick="IAP.show()">${MC.unlocked?LX('Verlängern','Extend'):subs()?(trialDays(P_M)?LX('7 Tage kostenlos testen','Try free for 7 days'):LX('Abo wählen','Choose a plan')):MC.trialAvail?LX('7 Tage kostenlos testen','Try free for 7 days'):LX('Vollversion holen','Get full version')}</button>`}
-      <button class="savebtn sec2" type="button" onclick="IAP.restore()">${LX('Käufe wiederherstellen','Restore purchases')}</button></div>`; }
+      <button class="savebtn sec2" type="button" onclick="IAP.restore()">${LX('Käufe wiederherstellen','Restore purchases')}</button>
+      ${MC.free?'':`<button class="savebtn sec2" type="button" onclick="IAP.code()">🎁 ${LX('Code einlösen','Redeem code')}</button>`}</div>`; }
   function pill(){ if(MC.free||MC.needAcct||(MC.unlocked&&(MC.daysLeft>30||hasSub()))) return; let b=document.getElementById('demoPill'); if(!b){ b=document.createElement('div'); b.id='demoPill'; b.className='demopill'; document.body.appendChild(b); }
     b.classList.toggle('hot',(MC.trial&&MC.left<=2)||(MC.unlocked&&MC.daysLeft<=7));
     b.innerHTML=`<button type="button" class="dpmain">${MC.unlocked?LX(`⭐ Vollversion · noch <b>${MC.daysLeft} Tage</b>`,`⭐ Full version · <b>${MC.daysLeft} days</b> left`):MC.trial?LX(`🎁 Test · noch <b>${MC.left} ${MC.left===1?'Tag':'Tage'}</b>`,`🎁 Trial · <b>${MC.left} ${MC.left===1?'day':'days'}</b> left`):(subs()?trialDays(P_M):MC.trialAvail)?LX('🎁 <b>7 Tage kostenlos testen</b>','🎁 <b>Try free for 7 days</b>'):LX('🔓 Lite · <b>Vollversion holen</b>','🔓 Lite · <b>Get full version</b>')}</button>`;
@@ -6901,7 +6913,7 @@ const IAP=(function(){
     if(key&&seen!==key){ const go=()=>{ if(document.getElementById('onb')||document.querySelector('.acov')||document.getElementById('wnPop')){ setTimeout(go,1500); return; } try{ localStorage.setItem('mc_iap_pop',key); }catch(e){} show(); }; setTimeout(go,1200); } }
   const diag=()=>{ let pa='?'; try{ pa=String(!!(window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('NativePurchases'))); }catch(e){} return `iOS-App: ${IS_IOS_APP?'ja':'nein'} · Kauf-Modul verfügbar: ${pa} · aktiv: ${on?'ja':'nein'} · Produkte geladen: ${Object.keys(prods).length}/4 (${ALL.map(id=>id.split('.').pop()+(prods[id]?' ✓':' ✗')).join(', ')})${[P_M,P_Y].filter(id=>prods[id]).map(id=>{ const q=prods[id], ip=q.introductoryPrice; return ' · '+id.split('.').pop()+'-Probe: '+(ip?`${ip.price} ${JSON.stringify(ip.subscriptionPeriod||{})} berechtigt=${q.introEligibility}`:'keine'); }).join('')}${npErr?' · Fehler: '+npErr:''}`; };
   const reload=()=>{ loading=null; npErr=''; return load(); };
-  return {on,show,close,restore,card,boot,price,load,reload,diag,manage,subs,P_FULL,P_TRIAL,P_M,P_Y};
+  return {on,show,close,restore,code,card,boot,price,load,reload,diag,manage,subs,P_FULL,P_TRIAL,P_M,P_Y};
 })();
 window.IAP=IAP;
 if(MC.iap){ try{ Object.defineProperty(BUY,'price',{get:()=>IAP.price()||LX('im App Store','in the App Store'),configurable:true}); Object.defineProperty(BUY,'sale',{get:()=>'',configurable:true}); BUY.old=''; }catch(e){} }
@@ -6975,9 +6987,9 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       <img src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(255,40,40,.35)">
       ${head}
       <ul class="profeat">${PRO_FEATURES.map(f=>`<li${f[3]?' class="isnew"':''}><i>${f[0]}</i><div><b>${f[1]}${f[3]?' <em class="nbadge">'+LX('NEU','NEW')+'</em>':''}</b><small>${f[2]}</small></div></li>`).join('')}</ul>
-      ${mode==='trial'?'':`<ol class="buysteps"><li><span>1</span><div>${LX('<b>Dr. Muskel Coach</b> aus dem App Store auf dein iPhone laden','Download <b>Dr. Muskel Coach</b> from the App Store to your iPhone')}</div></li><li><span>2</span><div>${LX('Mit <b>demselben Konto</b> anmelden','Sign in with the <b>same account</b>')}</div></li><li><span>3</span><div>${LX('Vollversion in der App kaufen – sie gilt dann auch hier auf der Webseite ✅','Buy the full version in the app – it then also works here on the website ✅')}</div></li></ol>`}
+      ${mode==='trial'?'':`<ol class="buysteps"><li><span>1</span><div>${LX('<b>Dr. Muskel Coach</b> aus dem App Store auf dein iPhone laden','Download <b>Dr. Muskel Coach</b> from the App Store to your iPhone')}</div></li><li><span>2</span><div>${LX('Vollversion in der App holen – sie läuft über deine Apple-ID und gilt in der iPhone-App ✅','Get the full version in the app – it runs through your Apple ID and works in the iPhone app ✅')}</div></li></ol>`}
       ${mode==='trial'?'':`<div class="buyrow"><a class="buy pay" href="${BUY.store}" target="_blank" rel="noopener">${LX('Im App Store holen','Get it on the App Store')}</a></div>`}
-      ${(typeof ACCT!=='undefined'&&!ACCT.get())?`<button type="button" class="buy chat alt2" id="gateAcct">👤 ${LX('Mit Konto anmelden','Sign in with account')}</button>`:''}
+      ${(typeof ACCT!=='undefined'&&!ACCT.get())?`<button type="button" class="buy chat alt2" id="gateAcct">👤 ${LX('Ich habe schon ein Konto','I already have an account')}</button>`:''}
       <div class="codelbl">${mode==='trial'?LX('Du hast einen Freischalt-Code?','Have an activation code?'):'Schon gekauft? Code einmal eingeben:'}</div>
       <input id="gatePw" type="password" inputmode="numeric" placeholder="Freischalt-Code" aria-label="Freischalt-Code">
       <button type="submit">Freischalten</button>
@@ -7510,6 +7522,7 @@ function keyGenShow(out){ if(!out) return; const A='ABCDEFGHJKLMNPQRSTUVWXYZabcd
     <p class="muted" style="font-size:12px">Nicht weitergeben und nicht in Chats einfügen. Der Schlüssel wird nicht gespeichert – erst kopieren, dann diese Seite verlassen.</p>`;
   out.querySelector('[data-kc]').onclick=async()=>{ try{ await navigator.clipboard.writeText(k); toast2('Kopiert ✅'); }catch(e){ toast2('Bitte Schlüssel markieren und kopieren'); } }; }
 function custOpenRow(j){ const i=$('cmInfo'); if(!i||$('cmOpen')) return;
+  if(!ACCT_NEW&&!j.accounts){ if(!$('cmNoReg')){ const n=document.createElement('p'); n.id='cmNoReg'; n.className='muted'; n.style.margin='6px 0'; n.textContent='🔒 Neue Konten sind ausgeschaltet – Verkauf nur über den App Store. Bestehende Konten funktionieren weiter.'; i.parentNode.insertBefore(n,i); } return; }
   const row=document.createElement('div'); row.className='cmrow'; row.innerHTML=`<button class="savebtn sec2" style="margin:0" id="cmOpen">${j.accounts?'🔒 Registrierung schließen':'🔓 Registrierung öffnen'}</button>`;
   i.parentNode.insertBefore(row,i); $('cmOpen').onclick=async()=>{ const want=!j.accounts;
     if(!confirm(want?'Neue Registrierungen öffnen? Nur sinnvoll, wenn der Mailtest bestanden ist.':'Neue Registrierungen schließen? Bestehende Konten und Lizenzen bleiben gültig.')) return;
@@ -7841,7 +7854,7 @@ const COOP={n:10};
 function coGroups(){ const g={}; DEVC.filter(c=>c.co).forEach(c=>{ const k=c.co+'|'+c.batch; (g[k]=g[k]||{tag:c.co,batch:c.batch,m:c.m,exp:c.exp,date:c.date,mail:c.mail||'',codes:[]}).codes.push(c); }); return Object.values(g).sort((a,b)=>b.batch-a.batch); }
 const coDur=m=>m===12?'1 Jahr':m===1?'1 Monat':m+' Monate';
 const coExpTxt=e=>e?new Date(e).toLocaleDateString('de-DE'):'';
-function coText(G){ const url=appUrl(); return `Hallo! Hier sind deine ${G.codes.length} Freischalt-Codes für Dr. Muskel Coach 💪\nJeder Code schaltet die Vollversion für ${coDur(G.m)} frei und funktioniert genau einmal${G.exp?` – einlösbar bis ${coExpTxt(G.exp)}`:''}.\n\nSo geht's: App öffnen (${url}) → „Code eingeben“ → Code eintippen.\n\n${G.codes.map(c=>c.code).join('\n')}`; }
+function coText(G){ const url=appUrl(); return `Hallo! Hier sind deine ${G.codes.length} Freischalt-Codes für Dr. Muskel Coach 💪\nJeder Code schaltet die Vollversion für ${coDur(G.m)} frei und funktioniert genau einmal${G.exp?` – einlösbar bis ${coExpTxt(G.exp)}`:''}.\n\nSo geht's: App öffnen (${url}) → „Code eingeben“ → Code eintippen.\nDie Codes gelten auf der Webseite (Android, Computer, Browser), nicht in der iPhone-App aus dem App Store.\n\n${G.codes.map(c=>c.code).join('\n')}`; }
 function coMount(){ if(!$('devSheet')||$('coBox')) return; const ref=[...document.querySelectorAll('#devSheet .devwrap h3')].find(h=>/Freischaltungen/.test(h.textContent)); if(!ref) return;
   const h=document.createElement('h3'); h.className='vh'; h.textContent='🤝 Kooperation / Influencer'; const box=document.createElement('div'); box.className='pc'; box.id='coBox';
   ref.parentNode.insertBefore(h,ref); ref.parentNode.insertBefore(box,ref); coopRender(); }
@@ -8257,10 +8270,10 @@ const ACCT=(function(){
   const promoTxt=()=>LX('Mit deinem bestätigten Konto testest du die <b>Vollversion 7 Tage kostenlos</b> – auf allen Geräten, auf denen du dich anmeldest.','With your confirmed account you can try the <b>full version free for 7 days</b> – on every device you sign in on.');
   const dataTxt=()=>LX('Dein Konto sichert nur deine Lizenz. Trainings- und Ernährungsdaten bleiben auf diesem Gerät gespeichert und werden nicht übertragen.','Your account only stores your license. Training and nutrition data stay on this device and are not transferred.');
   function open(tab){
-    tab=tab||'reg'; const L=lic(); if(tab==='reg'&&!L.accounts){ toast2(ERR.closed); tab='login'; }
+    tab=tab||(ACCT_NEW?'reg':'login'); const L=lic(); if(tab==='reg'&&!ACCT_NEW) tab='login'; if(tab==='reg'&&!L.accounts){ toast2(ERR.closed); tab='login'; }
     const intro=tab==='reg'?(L.mode==='sale'?LX('Mit einem Konto gilt deine Vollversion auf allen deinen Geräten.','With an account, your full version works on all your devices.'):promoTxt()):tab==='login'?LX('Melde dich mit deinem Konto an – deine Lizenz gilt dann auch auf diesem Gerät.','Sign in with your account – your license then also works on this device.'):LX('Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.','We’ll send you a link to set a new password.');
     sheet(`<h2>${tab==='forgot'?LX('Passwort vergessen','Forgot password'):LX('Dein Konto','Your account')}</h2>
-      ${tab==='forgot'?'':`<div class="actabs"><button type="button" data-t="reg" class="${tab==='reg'?'on':''}">${LX('Registrieren','Sign up')}</button><button type="button" data-t="login" class="${tab==='login'?'on':''}">${LX('Anmelden','Sign in')}</button></div>`}
+      ${tab==='forgot'||!ACCT_NEW?'':`<div class="actabs"><button type="button" data-t="reg" class="${tab==='reg'?'on':''}">${LX('Registrieren','Sign up')}</button><button type="button" data-t="login" class="${tab==='login'?'on':''}">${LX('Anmelden','Sign in')}</button></div>`}
       <p>${intro}</p>
       <form id="acForm" autocomplete="on" novalidate>
         <label>${LX('E-Mail','E-mail')}<input id="acMail" type="email" inputmode="email" autocomplete="${tab==='reg'?'email':'username'}" autocapitalize="off" spellcheck="false" required></label>
@@ -8272,7 +8285,7 @@ const ACCT=(function(){
       </form>
       ${tab==='login'?`<button type="button" class="aclink" data-t="forgot">${LX('Passwort vergessen?','Forgot password?')}</button>`:''}
       ${tab==='forgot'?`<button type="button" class="aclink" data-t="login">‹ ${LX('Zurück zur Anmeldung','Back to sign in')}</button>`:''}
-      <p class="muted" style="font-size:12.5px;margin-top:10px">${dataTxt()} ${LX('Mit der Registrierung akzeptierst du die','By signing up you accept the')} <a href="datenschutz.html" target="_blank" rel="noopener" style="color:var(--acc)">${LX('Datenschutzhinweise','privacy notice')}</a>.</p>
+      <p class="muted" style="font-size:12.5px;margin-top:10px">${dataTxt()} ${tab==='reg'?LX('Mit der Registrierung akzeptierst du die','By signing up you accept the'):LX('Mehr dazu in den','More in the')} <a href="datenschutz.html" target="_blank" rel="noopener" style="color:var(--acc)">${LX('Datenschutzhinweise','privacy notice')}</a>.</p>
       <button type="button" class="later" style="width:100%;margin-top:6px;background:none;border:0;color:var(--txt);opacity:.7;padding:10px" id="acClose">${LX('Schließen','Close')}</button>`);
     ov.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>open(b.dataset.t));
     ov.querySelector('#acClose').onclick=close;
@@ -8339,6 +8352,9 @@ const ACCT=(function(){
   /* ---- Karte im Profil ---- */
   function card(){
     const a=get(), L=lic(), sale=L.mode==='sale'||(typeof MC!=='undefined'&&!MC.free);
+    if(!a&&!ACCT_NEW) return `<h3 class="vh">👤 ${LX('Bestehendes Konto','Existing account')}</h3><div class="pcard" id="acctCard" translate="no">
+      <p class="muted" style="font-size:13px;margin:0 0 4px">${LX('Nur für alle, die schon ein E-Mail-Konto haben. Für die App brauchst du keins.','Only for people who already have an e-mail account. You don’t need one to use the app.')}</p>
+      <button class="savebtn sec2" onclick="ACCT.open('login')">${LX('Anmelden','Sign in')}</button></div>`;
     if(!a&&!L.accounts) return '';
     if(!a) return `<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard" id="acctCard" translate="no">
       <p style="font-size:14px;margin:0 0 8px">${sale?LX('Melde dich an, damit deine Vollversion auf allen deinen Geräten gilt.','Sign in so your full version works on all your devices.'):'🎁 '+promoTxt()}</p>
@@ -8361,7 +8377,7 @@ const ACCT=(function(){
   }
   /* ---- Hinweis auf der Startseite (nur Gratisaktion, ohne Konto, wegklickbar) ---- */
   function renderHome(){ const b=$('acctHome'); if(!b) return; const a=get(), L=lic(); let hide=''; try{ hide=localStorage.getItem('mc_acct_home')||''; }catch(e){}
-    if(L.mode==='sale'||a||hide||!L.accounts){ b.innerHTML=''; return; }
+    if(!ACCT_NEW||L.mode==='sale'||a||hide||!L.accounts){ b.innerHTML=''; return; }
     b.innerHTML=`<div class="achome" translate="no"><button class="x" type="button" aria-label="${LX('Schließen','Close')}" id="acHomeX">×</button><b>🎁 ${LX('Vollversion 7 Tage gratis testen','Try the full version free for 7 days')}</b>
       <p>${LX('Erstelle ein kostenloses Konto und bestätige deine E-Mail – dann testest du alle Funktionen 7 Tage lang, ohne Kosten und ohne Abo.','Create a free account and confirm your e-mail – then try every feature for 7 days, free and without a subscription.')}</p>
       <button class="savebtn" type="button" id="acHomeGo">${LX('Kostenloses Konto erstellen','Create free account')}</button></div>`;
@@ -8372,6 +8388,7 @@ const ACCT=(function(){
    * Ausnahmen: Entwickler-Sitzung (5× aufs Logo tippen) und Entwickler-Gerät. Ist die Registrierung geschlossen
    * oder der Serverstand noch unbekannt, bleibt die App offen – sonst käme niemand mehr hinein. */
   function wallNeeded(){
+    if(!ACCT_NEW) return false;
     if(get()) return false;
     try{ if(sessionStorage.getItem('mc_dev')==='1'||localStorage.getItem('mc_isdev')==='1') return false; }catch(e){}
     return lic().accounts===true;
