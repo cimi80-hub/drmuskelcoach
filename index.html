@@ -4500,12 +4500,16 @@ const CO_UNK=()=>coPick(LX(['Hm, da muss ich passen 🤔 Aber frag mich alles zu
 const CO_AI_URL='';
 const CO_ASK_URL=API_URL+'/ask';   // Coach-KI (Gemini) über den eigenen Server – Schlüssel liegt geheim bei Cloudflare
 function coCtx(){ try{ const p=prof||{}; const a=[]; if(p.sex) a.push(p.sex==='w'?LX('weiblich','female'):LX('männlich','male')); if(+p.age) a.push(p.age+LX(' Jahre',' years')); if(+p.h) a.push(p.h+' cm'); if(+p.w) a.push(p.w+' kg'); if(+p.zw) a.push(LX('Zielgewicht ','target weight ')+p.zw+' kg'); if(p.goal) a.push(LX('Ziel: ','goal: ')+p.goal); return a.join(', '); }catch(e){ return ''; } }
-async function coAI(q,voice){ if(!CO_ASK_URL||(navigator.onLine===false)) return null;
-  if(!window.AIConsent||!await AIConsent.ask(LANG)) return null; /* ohne Zustimmung geht nichts an die KI */
-  try{ const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),15000);
-    const hist=CO.hist.slice(-7,-1).filter(x=>x.txt).map(x=>({r:x.who,t:x.txt}));
+/* Warum die KI nicht geantwortet hat (CO.aiWhy) – der Chat zeigt es unter der Standardantwort an */
+const coWhy=w=>({off:LX('Die KI ist ausgeschaltet. Einschalten unter Profil › Einstellungen.','AI is turned off. Turn it on under Profile › Settings.'),age:LX('KI-Antworten gibt es ab 18 Jahren.','AI answers are for ages 18 and over.'),net:LX('Keine Internetverbindung – die KI ist gerade nicht erreichbar.','No internet connection – the AI can\'t be reached right now.'),
+  limit:LX('Dein KI-Limit ist erreicht. Versuch es später noch einmal.','You\'ve reached your AI limit. Please try again later.'),busy:LX('Die KI hat gerade nicht geantwortet. Versuch es gleich noch einmal.','The AI didn\'t answer just now. Please try again in a moment.')})[w]||'';
+async function coAI(q,voice){ CO.aiWhy=''; if(!CO_ASK_URL) return null; if(navigator.onLine===false){ CO.aiWhy='net'; return null; }
+  if(!window.AIConsent||!await AIConsent.ask(LANG)){ CO.aiWhy=window.AIConsent&&AIConsent.minor()?'age':'off'; return null; } /* ohne Zustimmung geht nichts an die KI */
+  const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),30000); /* der Server antwortet spätestens nach rund 27 s */
+  try{ const hist=CO.hist.slice(-7,-1).filter(x=>x.txt).map(x=>({r:x.who,t:x.txt}));
     const r=await fetch(CO_ASK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:String(q).slice(0,500),lang:coL(),hist,voice:!!voice,ctx:coCtx(),ai18:true}),signal:ctl.signal});
-    clearTimeout(to); if(!r.ok) return null; const d=await r.json(); return d&&d.a?String(d.a).slice(0,1500):null; }catch(e){ return null; } }
+    const d=await r.json().catch(()=>null); if(r.ok&&d&&d.a) return String(d.a).slice(0,1500);
+    CO.aiWhy=r.status===429?'limit':'busy'; return null; }catch(e){ CO.aiWhy='busy'; return null; }finally{ clearTimeout(to); } }
 /* Muskel-Lexikon: Frage nach einem Muskel → Anleitung + Muskelbild + passende Übungen */
 const CO_Q={up:/^(ober|oben|upper|top|hoch|schluesselbein)/,down:/^(unter|unten|lower|bottom|tief)/,in:/^(inner|innen|mid|mitte|mittler|inside|zentr)/,out:/^(aeuss|aussen|outer|outside|seitl|seite|side|lateral)/,front:/^(vord|vorn|front|anterior)/,rear:/^(hint|rear|posterior)/};
 const CO_QX=/^(oberarm|oberschenkel|oberkoerper|unterarm|unterschenkel|unterstuetz|untergriff|obergriff|hintern$)/;
@@ -4571,12 +4575,12 @@ function coLocalToggle(){
 }
 async function coSend(q){ q=String(q||'').trim(); if(!q||CO.typing) return;
   if(CO.vm&&/^(stopp?|stop|beenden?|ende|aus|tschüss|tschuess|ciao|bye|danke,? (das )?war'?s|voice aus|gespräch beenden|end|quit)[.!]?$/i.test(q)){ coPush('u',q,true); coRender(); coVMSet(false,LX('Alles klar, bis gleich! 💪','Alright, talk soon! 💪')); return; }
-  coPush('u',q); CO.typing=true; coVMState('think'); coRender(); CO.pendMu=null; CO.pendHtml=''; let a=null; let ai=false;
+  coPush('u',q); CO.typing=true; coVMState('think'); coRender(); CO.pendMu=null; CO.pendHtml=''; CO.aiWhy=''; let a=null; let ai=false;
   if(CO.vm){ a=await coAI(q,true); ai=!!a; }
   if(!a){ try{ a=await coFoodAns(q); }catch(e){} }
   if(!a){ CO.pendHtml=''; try{ a=await coAnswer(q); }catch(e){} }
   if(!a&&!CO.vm){ a=await coAI(q); ai=!!a; }
-  CO.typing=false; let h=ai?'<div class="coai">🌐 '+LX('KI-Antwort – ohne Gewähr, keine ärztliche Beratung','AI answer – no guarantee, not medical advice')+'</div>':''; if(a&&CO.pendMu){ try{ h=coMuCard(CO.pendMu); }catch(e){} } else if(a&&CO.pendHtml) h=CO.pendHtml; CO.pendMu=null; CO.pendHtml='';
+  CO.typing=false; let h=ai?'<div class="coai">🌐 '+LX('KI-Antwort – ohne Gewähr, keine ärztliche Beratung','AI answer – no guarantee, not medical advice')+'</div>':''; if(a&&CO.pendMu){ try{ h=coMuCard(CO.pendMu); }catch(e){} } else if(a&&CO.pendHtml) h=CO.pendHtml; if(!ai&&CO.aiWhy) h+='<div class="coai">'+esc(coWhy(CO.aiWhy))+'</div>'; CO.pendMu=null; CO.pendHtml='';
   const ans=a||CO_UNK();
   if(CO.vm){ coPush('a',ans,true,h); coRender(); coVMState('speak'); await coSayWait(ans); if(CO.vm){ coVMState('listen'); setTimeout(()=>{ if(CO.vm&&!CO.typing) coListen(); },350); } }
   else { coPush('a',ans,false,h); coRender(); } }

@@ -804,35 +804,52 @@ async function adminAiKey(req, env) {
 }
 /* Schnell antworten: Nachdenk-Budget minimal halten (Coach soll zügig reagieren) */
 const thinkCfg = (m) => /^gemini-2\.5-flash$/.test(m) ? { thinkingBudget: 0 } : /^gemini-[3-9]/.test(m) && !/lite/.test(m) ? { thinkingLevel: 'minimal' } : null;
-async function geminiAsk(env, sys, contents, key, fast) {
-  const first = fast ? 'gemini-3.1-flash-lite' : (env.GEMINI_MODEL || AI_MODELS[0]);
-  const models = [first, ...AI_MODELS.filter((m) => m !== first)];
-  let last = 'none';
-  for (const model of models) {
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
-    try {
-      const call = (tc) => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-        method: 'POST', signal: ctl.signal,
-        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: Object.assign({ maxOutputTokens: 1024, temperature: 0.5 }, tc ? { thinkingConfig: tc } : {}) })
+/* Modelle gestaffelt fragen: Antwortet eines nicht binnen `gap` ms oder scheitert es, startet das nächste dazu.
+   Die erste brauchbare Antwort gewinnt, der Rest wird abgebrochen. Nach `total` ms ist Schluss, damit die App nicht vorher aufgibt.
+   run(model, signal) liefert das Ergebnis oder wirft; err.stop = Schlüssel falsch, weitere Modelle sind zwecklos. */
+function firstModel(models, run, gap, total) {
+  return new Promise((resolve, reject) => {
+    const ctls = [], errs = []; let next = 0, live = 0, done = false, timer = null;
+    const finish = (fn, v) => { if (done) return; done = true; clearTimeout(timer); clearTimeout(end); ctls.forEach((c) => c.abort()); fn(v); };
+    const fail = (msg) => { const e = new Error(msg); e.code = 'provider'; finish(reject, e); };
+    const end = setTimeout(() => fail((errs.length ? errs.join(', ') + ', ' : '') + 'timeout'), Math.max(0, total));
+    const start = () => {
+      clearTimeout(timer);
+      if (done || next >= models.length) return;
+      const model = models[next++], ctl = new AbortController(); ctls.push(ctl); live++;
+      if (next < models.length) timer = setTimeout(start, gap);
+      run(model, ctl.signal).then((v) => finish(resolve, v), (e) => {
+        if (done) return;
+        live--; errs.push(e.model ? e.message : model + ' netz');
+        if (e.stop) fail(e.message); else if (next < models.length) start(); else if (!live) fail(errs.join(', '));
       });
-      const tc = thinkCfg(model);
-      let r = await call(tc);
-      if (tc && r.status === 400) { const e = await r.clone().json().catch(() => ({})); if (!/api key not valid/i.test(String(e.error && e.error.message))) r = await call(null); }
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        last = model + ' ' + r.status + ' ' + String((d.error && (d.error.status || d.error.message)) || '').slice(0, 80);
-        if (r.status === 400 && /api key not valid/i.test(String(d.error && d.error.message))) break;   // Schlüssel falsch → nächster Schlüssel
-        continue;
-      }
-      const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
-      const t = parts.filter((p) => !p.thought).map((p) => p.text || '').join('').replace(/\*\*?/g, '').trim();
-      if (t) return { a: t, model };
-      last = model + ' leer';
-    } catch (e) { last = model + ' ' + (e.name === 'AbortError' ? 'timeout' : 'netz'); }
-    finally { clearTimeout(to); }
-  }
-  const err = new Error(last); err.code = 'provider'; throw err;
+    };
+    start();
+  });
+}
+const modelErr = (model, msg, stop) => Object.assign(new Error(model + ' ' + msg), { model, stop: !!stop });
+const badKey = (r, d) => r.status === 400 && /api key not valid/i.test(String(d.error && d.error.message));
+const apiErr = (model, r, d) => modelErr(model, r.status + ' ' + String((d.error && (d.error.status || d.error.message)) || '').slice(0, 80), badKey(r, d));
+const modelOrder = (first) => [first, ...AI_MODELS.filter((m) => m !== first)];
+const AI_FAST = 'gemini-3.1-flash-lite';
+/* Coach-Fragen: schnelles Modell zuerst, denn die App wartet höchstens 30 Sekunden */
+async function geminiAsk(env, sys, contents, key, total = 14000) {
+  return firstModel(modelOrder(env.GEMINI_MODEL || AI_FAST), async (model, signal) => {
+    const call = (tc) => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST', signal,
+      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: Object.assign({ maxOutputTokens: 1024, temperature: 0.5 }, tc ? { thinkingConfig: tc } : {}) })
+    });
+    const tc = thinkCfg(model);
+    let r = await call(tc);
+    if (tc && r.status === 400 && !badKey(r, await r.clone().json().catch(() => ({})))) r = await call(null);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw apiErr(model, r, d);
+    const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+    const t = parts.filter((p) => !p.thought).map((p) => p.text || '').join('').replace(/\*\*?/g, '').trim();
+    if (!t) throw modelErr(model, 'leer');
+    return { a: t, model };
+  }, 4000, total);
 }
 /* ===== Zusätzliche KI (OpenAI-kompatibel, z. B. OpenRouter, Groq, Mistral …) – im Entwicklermodus eintragbar ===== */
 let altCache = { v: undefined, at: 0 };
@@ -914,8 +931,9 @@ async function askHandler(req, env) {
   let last = '';
   if (altOn) { try { const r = await altAsk(alt, sys, contents); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: 'alt' }); } catch (e) { last = 'Zusatz-KI: ' + e.message; } }
   for (const x of usable) {
+    const left = now + 27000 - Date.now(); if (left < 3000) break;   // die App wartet 30 s
     await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
-    try { const r = await geminiAsk(env, sys, contents, x.key, !!b.voice); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: x.slot }); }
+    try { const r = await geminiAsk(env, sys, contents, x.key, Math.min(14000, left)); return json(req, env, { ok: true, a: r.a.slice(0, 1500), model: r.model, slot: x.slot }); }
     catch (e) { last = 'Schlüssel ' + x.slot + ': ' + e.message; }   // → nächster Schlüssel
   }
   return json(req, env, { ok: false, error: 'provider', detail: String(last).slice(0, 160) }, 502);
@@ -943,35 +961,23 @@ Reply ONLY with JSON in exactly this format:
 {"dish":"dish name (original name for national dishes)","desc":["line 1","line 2","line 3"],"items":[{"name":"German ingredient name incl. preparation","en":"english name","grams":120,"kcal100":116,"p100":9,"c100":20,"f100":0.4,"conf":0.8}],"note":"short hint or empty"}
 If no food is visible: {"dish":"","desc":[],"items":[],"note":"No food detected"}`
 };
-async function geminiVision(env, sys, userParts, key) {
-  const first = env.GEMINI_MODEL || AI_MODELS[0];
-  const models = [first, ...AI_MODELS.filter((m) => m !== first)];
-  let last = 'none';
-  for (const model of models) {
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-        method: 'POST', signal: ctl.signal,
-        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] },
-          contents: [{ role: 'user', parts: userParts }],
-          generationConfig: { maxOutputTokens: 4096, temperature: 0.2, responseMimeType: 'application/json' } })
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        last = model + ' ' + r.status + ' ' + String((d.error && (d.error.status || d.error.message)) || '').slice(0, 80);
-        if (r.status === 400 && /api key not valid/i.test(String(d.error && d.error.message))) break;
-        continue;
-      }
-      const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
-      const t = parts.filter((p) => !p.thought).map((p) => p.text || '').join('').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-      let o = null; try { o = JSON.parse(t); } catch (e) { const m = t.match(/\{[\s\S]*\}/); if (m) { try { o = JSON.parse(m[0]); } catch (x) {} } }
-      if (o && Array.isArray(o.items)) return { o, model };
-      last = model + ' unlesbar';
-    } catch (e) { last = model + ' ' + (e.name === 'AbortError' ? 'timeout' : 'netz'); }
-    finally { clearTimeout(to); }
-  }
-  const err = new Error(last); err.code = 'provider'; throw err;
+async function geminiVision(env, sys, userParts, key, total = 28000) {
+  return firstModel(modelOrder(env.GEMINI_MODEL || AI_MODELS[0]), async (model, signal) => {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST', signal,
+      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] },
+        contents: [{ role: 'user', parts: userParts }],
+        generationConfig: { maxOutputTokens: 4096, temperature: 0.2, responseMimeType: 'application/json' } })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw apiErr(model, r, d);
+    const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+    const t = parts.filter((p) => !p.thought).map((p) => p.text || '').join('').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    let o = null; try { o = JSON.parse(t); } catch (e) { const m = t.match(/\{[\s\S]*\}/); if (m) { try { o = JSON.parse(m[0]); } catch (x) {} } }
+    if (!o || !Array.isArray(o.items)) throw modelErr(model, 'unlesbar');
+    return { o, model };
+  }, 8000, total);
 }
 const mnum = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null; };
 async function mealPhotoHandler(req, env) {
@@ -1005,9 +1011,10 @@ async function mealPhotoHandler(req, env) {
   await db.prepare('INSERT INTO rate (k, kind, ts) VALUES (?, ?, ?)').bind(k, kind, now).run();
   let last = '';
   for (const x of usable) {
+    const left = now + 55000 - Date.now(); if (left < 5000) break;   // die App wartet 60 s
     await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
     try {
-      const { o, model } = await geminiVision(env, sys, userParts, x.key);
+      const { o, model } = await geminiVision(env, sys, userParts, x.key, Math.min(28000, left));
       const items = o.items.slice(0, 16).map((it) => ({
         name: clean(it.name, 80), en: clean(it.en, 80), grams: Math.round(mnum(it.grams, 1, 2000) || 100),
         kcal100: mnum(it.kcal100, 0, 900), p100: mnum(it.p100, 0, 100), c100: mnum(it.c100, 0, 100), f100: mnum(it.f100, 0, 100), conf: mnum(it.conf, 0, 1)
