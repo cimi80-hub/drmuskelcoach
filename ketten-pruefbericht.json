@@ -1,12 +1,12 @@
 {
- "datum": "2026-11-25",
- "uebernommen": 365,
+ "datum": "2026-12-23",
+ "uebernommen": 448,
  "doppelt_entfernt": 0,
- "abgelehnt": 3,
+ "abgelehnt": 2,
  "pro_kette": {
   "KFC": 108,
   "Subway": 155,
-  "McDonald's": 102
+  "McDonald's": 185
  },
  "pro_kategorie": {
   "KFC · Hähnchen": 10,
@@ -34,17 +34,17 @@
   "Subway · Saucen": 11,
   "Subway · Zutaten": 8,
   "Subway · Brot": 7,
-  "McDonald's · Burger": 17,
-  "McDonald's · Nuggets": 6,
-  "McDonald's · Wraps": 1,
-  "McDonald's · Pommes": 3,
-  "McDonald's · Salate": 2,
-  "McDonald's · Saucen": 10,
-  "McDonald's · Frühstück": 14,
-  "McDonald's · Desserts": 20,
-  "McDonald's · Milchshakes": 3,
-  "McDonald's · Getränke": 13,
-  "McDonald's · Kaffee": 13
+  "McDonald's · Burger": 23,
+  "McDonald's · Nuggets": 14,
+  "McDonald's · Wraps": 3,
+  "McDonald's · Pommes": 5,
+  "McDonald's · Salate": 3,
+  "McDonald's · Saucen": 12,
+  "McDonald's · Frühstück": 15,
+  "McDonald's · Desserts": 28,
+  "McDonald's · Milchshakes": 6,
+  "McDonald's · Getränke": 43,
+  "McDonald's · Kaffee": 33
  },
  "abgelehnt_details": [
   [
@@ -56,11 +56,6 @@
    "Subway",
    "Guacamole",
    "kcal 24 ≠ Makros 62"
-  ],
-  [
-   "McDonald's",
-   "Lipton Ice Tea Peach 0,5 l",
-   "kcal 95 ≠ Makros 120"
   ]
  ]
 }

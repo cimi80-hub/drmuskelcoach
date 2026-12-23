@@ -351,119 +351,204 @@ for line in SUB_OTHER.strip().splitlines():
     add('Subway', cat, name, g, 'ml' if LIQ.search(name) else 'g', pp, None, SUB_SRC, SUB_STAND, SUB_ALIAS)
 
 # ------------------------------------------------------------------ McDonald's
-MCD_SRC = "McDonald's Deutschland (Nährwert- und Allergeninformationen auf mcdonalds.com/de), übernommen über nutriscan.app – abgerufen 21.10.2026"
-MCD_STAND = '10/2026'
+MCD_SRC = "McDonald's Deutschland – Nährwertangaben der Produktseiten (mcdonalds.com/de), Stand 23.12.2026"
+MCD_STAND = '12/2026'
 MCD_ALIAS = 'mcdonalds mcdonald mc donalds mecces macces mcd'
+# Bleibt „je Portion“ (unit portion): Tagebuch und Uhr rechnen bei diesen Kennungen mit 100 = 1 Portion.
+# Berichtigt: Mezzo Mix (Kohlenhydrate standen auf 0, hier = Zucker), Lipton Ice Tea Peach (Fett/Eiweiß „<0,5“ = 0).
+# Weggelassen, weil unstimmig: McPops Milky Red Velvet, Laktosefreie Milch, Big Rösti Alpenwinter, Big Rösti No Bacon.
+# Kategorie;Name;kcal;kJ;Eiweiß;KH;Fett;ges;Zucker;Ballast;Salz (je Portion)
 MCD = """
-Burger;Hamburger;259;13;29;9,5
-Burger;Cheeseburger;307;16;30;13
-Burger;Double Cheeseburger;460;27;31;25
-Burger;Hamburger Royal Cheese;549;33;38;29
-Burger;Big Mac;545;27;42;29
-Burger;McDouble Chili Cheese;435;26;28;24
-Burger;Hamburger Royal TS;536;30;36;29
-Burger;Chickenburger;293;11;34;8,7
-Burger;Double Chickenburger;410;17;34;16
-Burger;Big Tasty Bacon;912;49;51;57
-Burger;McCrispy;525;24;58;21
-Burger;Double Hamburger Royal TS;835;54;37;52
-Burger;Double Hamburger Royal Cheese;800;54;38;48
-Burger;Double Beef Classic;497;23;37;28
-Burger;McVeggie TS;449;20;50;17
-Burger;McChicken;451;18;49;20
-Burger;Fish Filet Classic;393;17;40;18
-Nuggets;6 Chicken McNuggets;267;16;18;14
-Nuggets;9 Chicken McNuggets;401;24;27;21
-Nuggets;20 Chicken McNuggets;892;54;60;47
-Nuggets;6 McPlant Nuggets;284;13;21;16
-Nuggets;9 McPlant Nuggets;426;20;31;23
-Nuggets;20 McPlant Nuggets;947;44;69;52
-Wraps;McWrap Veggie Honig-Senf;487;20;52;20
-Pommes;Pommes Frites klein;231;2,8;29;11
-Pommes;Pommes Frites mittel;329;3,9;41;16
-Pommes;Pommes Frites groß;463;5,5;58;22
-Salate;Big Chicken Salad;280;14;19;15
-Salate;Big Veggie Salad;191;13;16;6,9
-Saucen;Barbecue Sauce 25 ml;48;0,2;11;0,3
-Saucen;Senf Sauce 25 ml;59;0,6;6,4;3,3
-Saucen;Süßsauer Sauce 25 ml;49;0,1;11;0,3
-Saucen;Curry Sauce 25 ml;47;0,3;10;0,4
-Saucen;Ketchup 20 ml;28;0,4;6,4;0,1
-Saucen;Mayonnaise 20 ml;141;0,2;0,4;15
-Saucen;Balsamico Dressing 30 ml;22;0;3,2;0,8
-Saucen;Sour Cream-Schnittlauch Dip 25 ml;112;0,3;0,5;12
-Saucen;Sweet Chili Sauce;67;0,2;16;0
-Saucen;Honig-Senf Dressing 50 ml;118;0,6;9,3;8,4
-Frühstück;Buttercroissant;335;6,1;39;17
-Frühstück;McMuffin Bacon & Egg;297;17;26;13
-Frühstück;McToast Bacon & Cheese;279;13;27;13
-Frühstück;McMuffin Egg;273;16;26;12
-Frühstück;McMuffin Sausage & Egg;417;25;26;23
-Frühstück;Big Morning Farmer;534;26;38;30
-Frühstück;Big Morning Chicken;469;19;37;22
-Frühstück;McWrap Rührei Cheese;487;22;38;27
-Frühstück;McWrap Rührei Bacon;565;27;39;33
-Frühstück;6 Mini Pancakes;183;3,4;19;10
-Frühstück;12 Mini Pancakes;365;6,7;37;21
-Frühstück;Big Morning Egg;453;21;37;24
-Frühstück;2 McGriddles Pancakes;335;4,7;45;15
-Frühstück;McMuffin Fresh Chicken;355;15;37;16
-Desserts;McSundae Original mit Schoko-Sauce;285;5,5;46;8,4
-Desserts;McSundae Original mit Karamell-Sauce;286;4,7;53;6,1
-Desserts;Heiße Apfeltasche;228;2,3;28;12
-Milchshakes;Milchshake Vanillegeschmack 0,4 l;313;8,1;57;5,9
-Milchshakes;Milchshake Erdbeergeschmack 0,4 l;316;8,1;58;5,9
-Milchshakes;Milchshake Bananengeschmack 0,4 l;272;7,2;49;5,3
-Desserts;Triple Choc Cookie;383;4,2;46;19
-Desserts;McSundae Original;155;4;25;4,1
-Desserts;N.Y. Style Cheesecake;469;8;42;30
-Desserts;N.Y. Style Cheesecake mit OREO-Topping und Schoko-Sauce;708;11;78;39
-Desserts;Himbeer-White Choc Cookie;385;3,9;49;19
-Desserts;McPops Berry Bomb;104;1,4;11;6
-Desserts;Pistachio Cream Donut;356;5;36;21
-Desserts;Choc-Nut Brownie;275;3,5;27;17
-Desserts;McPops Pistachio Dream;119;2;9,4;7,9
-Desserts;Kirsch-Streusel Kuchen;358;4,5;55;13
-Desserts;McPops Coco Kiss;107;1,4;9;7,1
-Desserts;McPops mit nutella;122;1,8;13;7
-Desserts;Pecannuss Caramel Muffin;491;6,4;45;31
-Desserts;Schoko-Banane Donut;247;3,4;30;12
-Desserts;Apfel-Zimt Kuchen;401;4,2;51;20
-Desserts;McPops Milky Red Velvet;105;1,1;14;2,8
-Desserts;McFlurry Original;197;4,8;33;5,2
-Getränke;Coca-Cola Classic 0,5 l;200;0;50;0
-Getränke;Fanta 0,5 l;185;0;45;0
-Getränke;Sprite 0,5 l;159;0;38;0
-Kaffee;Café Small;1;0,1;0,2;0
-Kaffee;Café Grande;2;0,2;0,2;0
-Kaffee;Heißes Kakaogetränk Grande;378;14;45;14
-Kaffee;Cappuccino Small;41;2,2;3,1;2,2
-Kaffee;Cappuccino Grande;82;4,3;6,1;4,4
-Kaffee;Latte Macchiato Grande;110;5,7;8,1;6
-Getränke;Coca-Cola Zero Sugar 0,5 l;1;0;0,1;0
-Getränke;Lipton Ice Tea Peach 0,5 l;95;2,5;22;2,5
-Kaffee;Espresso Grande;1;0,1;0,2;0
-Getränke;Red Bull 250 ml;121;0;29;0
-Getränke;Lipton Ice Tea Peach Zero;5;0;0;0
-Getränke;Iced Coffee Shake Choc 0,4 l;485;9,5;76;15
-Kaffee;Earl Grey Tee Regular;0;0;0;0
-Kaffee;Fresh Mint Tee Regular;0;0;0;0
-Kaffee;Aromatisierter Grüntee;0;0;0;0
-Kaffee;Dark Chocolate Grande;356;12;43;13
-Kaffee;Espresso Macchiato Grande;8;0,5;0,7;0,4
-Kaffee;Iced Latte;97;5,1;7,2;5,3
-Getränke;Wasser still 0,5 l;0;0;0;0
-Getränke;Wasser sprudelnd 0,5 l;0;0;0;0
-Getränke;Sprite Zero 0,5 l;5;0;0;0
-Getränke;Red Bull Zero 250 ml;5;0;5;0
-Getränke;Lift Apfelschorle 0,5 l;128;0;31;0
-Getränke;Orangensaft 0,25 l;120;2;25;0
+Burger;Big Mac;545;2280;27;42;29;11;8,6;3,9;2,3
+Burger;Big Rösti Chicken;855;3575;32;73;47;11;5,8;5,8;4,5
+Burger;Big Rösti Original;875;3653;38;60;53;17;5,5;4,6;3,7
+Burger;Big Tasty Bacon;912;3808;49;51;57;22;12;2,4;4
+Burger;Cheeseburger;307;1290;16;30;13;6,3;7,4;2,2;1,6
+Burger;Chicken Cheeseburger;428;1794;22;38;20;7;7,5;2,3;1,9
+Burger;Chickenburger;293;1232;11;34;8,7;1,4;11;2,2;1,3
+Burger;Double Beef Classic;497;2076;23;37;28;7,4;8,9;2,3;2
+Burger;Double Cheeseburger;460;1924;27;31;25;12;8;2,4;2,4
+Burger;Double Chickenburger;425;1787;17;51;17;2,5;11;3,2;1,8
+Burger;Double Hamburger Royal Cheese;800;3342;54;38;48;22;10;2,9;3
+Burger;Double Hamburger Royal TS;835;3487;54;37;52;22;9,3;3;2,8
+Burger;Fish Filet Classic;393;1646;17;40;18;4,3;5,6;2;2
+Burger;Hamburger;259;1086;13;29;9,5;3,7;6,9;2,2;1,1
+Burger;Hamburger Royal Cheese;549;2299;33;38;29;14;10;2,9;2,5
+Burger;Hamburger Royal TS;536;2241;30;36;29;12;8,8;3;1,9
+Burger;McChicken;451;1894;18;49;20;3,1;7,9;3,8;2,1
+Burger;McChicken Bacon Deluxe;644;2694;28;49;36;8,7;8,5;3,5;3,2
+Burger;McCrispy;525;2204;24;58;21;2,2;7,8;3,3;2,3
+Burger;McCrispy Truffle Style;780;3264;36;59;43;9,8;8,7;3,8;3,3
+Burger;McDouble Chili Cheese;435;1818;26;28;24;11;5,7;2,3;2,2
+Burger;McVeggie Honig-Senf;458;1921;21;48;19;4,4;9,5;6,7;2,5
+Burger;McVeggie TS;449;1884;20;50;17;4,4;10;6,2;2,6
+Nuggets;4 Chicken McNuggets;178;744;11;12;9,5;1,1;0,5;0,8;0,73
+Nuggets;4 McPlant Nuggets;189;790;8,8;14;10;1;0,6;2,7;0,75
+Nuggets;20 Chicken McNuggets;892;3725;54;60;47;5,6;2,7;4,1;3,7
+Nuggets;20 McPlant Nuggets;947;3950;44;69;52;5;3;14;3,7
+Nuggets;3 Käsespätzle Snackers;230;963;8,5;21;12;3,6;1;1;1,5
+Nuggets;3 McWings;595;2479;29;36;38;5,5;0,9;4,4;3,8
+Nuggets;5 Käsespätzle Snackers;384;1604;14;36;20;6;1,7;1,7;2,5
+Nuggets;5 McWings;992;4132;48;59;64;9,2;1,5;7,4;6,3
+Nuggets;6 Chicken McNuggets;267;1115;16;18;14;1,7;0,8;1,2;1,1
+Nuggets;6 McPlant Nuggets;284;1185;13;21;16;1,5;0,9;4,1;1,1
+Nuggets;9 Chicken McNuggets;401;1673;24;27;21;2,5;1,2;1,8;1,7
+Nuggets;9 McPlant Nuggets;426;1778;20;31;23;2,2;1,3;6,1;1,7
+Nuggets;Chicken & Cheese Box;911;3809;47;73;47;9,4;3,3;3,9;4,9
+Nuggets;Chicken Box;1126;4698;62;73;66;9;2,5;6,7;6,2
+Wraps;McWrap Chicken & Bacon;695;2903;28;52;41;10;4,7;5;3,1
+Wraps;McWrap Chicken Honig-Senf;501;2183;21;51;25;6,6;5,8;4,7;2,4
+Wraps;McWrap Veggie Honig-Senf;487;2037;20;52;20;5,1;6,5;8,3;2,5
+Pommes;Curly Fries;458;1913;6;55;23;2,3;0,7;6,3;3,5
+Pommes;McShaker Fries Cheeseburger Style;467;1954;6;59;22;2,2;0,8;5,9;0,96
+Pommes;Pommes Frites groß;463;1937;5,5;58;22;2,1;0,5;5,6;0,75
+Pommes;Pommes Frites klein;231;968;2,8;29;11;1;0,3;2,8;0,37
+Pommes;Pommes Frites mittel;329;1379;3,9;41;16;1,5;0,4;4;0,53
+Salate;Big Chicken Salad;280;1169;14;19;15;2,3;3;4,5;1,1
+Salate;Big Veggie Salad;191;803;13;16;6,9;1,2;4;6,1;1,2
+Salate;Snack Salad;21;89;1,1;3,1;0,2;0;2,2;1,2;0,03
+Saucen;Balsamico Dressing 25 ml;19;79;0;2,7;0,7;0,1;2,7;0,1;0,48
+Saucen;Barbecue Sauce 25 ml;48;204;0,2;11;0,3;0;9,5;0;0,44
+Saucen;Curry Sauce 25 ml;47;200;0,3;10;0,4;0,1;9,6;0,4;0,32
+Saucen;Honig-Senf Dressing 50 ml;118;492;0,6;9,3;8,4;0,6;8,9;0,6;1,1
+Saucen;Hüttengaudi Sauce 25 ml;29;121;0,1;6,4;0,2;0;5,4;0,2;0,23
+Saucen;Ketchup 20 ml;28;120;0,4;6,4;0,1;0;4,3;0,5;0,45
+Saucen;Mayonnaise 20 ml;141;581;0,2;0,4;15;1,7;0,4;0;0,19
+Saucen;Senf Sauce 25 ml;59;244;0,6;6,4;3,3;0,3;5,7;0,4;0,52
+Saucen;Sour Cream-Schnittlauch Dip 25 ml;112;461;0,3;0,5;12;1,1;0,2;0,1;0,22
+Saucen;Sweet Chili Sauce;67;285;0,2;16;0;0;15;0,2;0,5
+Saucen;Süßsauer Sauce 25 ml;49;207;0,1;11;0,3;0;9,7;0,4;0,31
+Saucen;Wichtel Mystery Sauce;44;186;0,4;9,8;0,2;0;8,7;0,3;0,27
+Frühstück;12 Mini Pancakes;365;1527;6,7;37;21;3,3;16;0,9;0,87
+Frühstück;6 Mini Pancakes;183;763;3,4;19;10;1,6;8,2;0,5;0,43
+Frühstück;Big Morning Chicken;469;1966;19;37;22;5;4,8;6;2,2
+Frühstück;Big Morning Egg;453;1894;21;37;24;6,3;4,4;5,6;1,9
+Frühstück;Big Morning Farmer;534;2230;26;38;30;9,6;4,3;5,5;2,7
+Frühstück;Buttercroissant;335;1397;6,1;39;17;13;3,6;1,1;0,58
+Frühstück;McMuffin Bacon & Egg;297;1247;17;26;13;5,5;2,3;1,7;1,5
+Frühstück;McMuffin Egg;273;1147;16;26;12;4,8;2,2;1,9;1,1
+Frühstück;McMuffin Fresh Chicken;355;1488;15;37;16;4,4;3,4;2,5;1,9
+Frühstück;McMuffin Sausage & Egg;417;1745;25;26;23;9,4;2,3;1,9;1,8
+Frühstück;McToast Bacon & Cheese;279;1173;13;27;13;6,7;5,4;1,8;1,7
+Frühstück;McToast Cheese;239;1003;10;27;9,6;5,6;5,3;1,8;1,4
+Frühstück;McWrap Rührei Bacon;565;2362;27;39;33;13;4,8;3,7;2,4
+Frühstück;McWrap Rührei Cheese;487;2038;22;38;27;9,8;5,2;3,9;1,8
+Frühstück;Rührei Bacon;464;1943;32;27;25;7,5;2;2,8;1,7
+Desserts;Apfel-Zimt Kuchen;401;1682;4,2;51;20;13;31;2,2;0,2
+Desserts;Bio Apfeltüte 60g;34;145;0,1;7,6;0,1;0,1;6,4;1,1;0,01
+Desserts;Choc-Nut Brownie;275;1146;3,5;27;17;4,2;18;2,1;0,24
+Desserts;Fruchtquatsch 80g;41;172;0,4;7,8;0,5;0,1;7,1;1,4;0,01
+Desserts;Heiße Apfeltasche;228;955;2,3;28;12;2,8;9,2;1,5;0,33
+Desserts;Heiße Pflaume Zimt Tasche;262;1097;2,7;35;12;3,4;16;1;0,25
+Desserts;Himbeer-White Choc Cookie;385;1610;3,9;49;19;10;29;0,8;0,55
+Desserts;Kirsch-Streusel Kuchen;358;1505;4,5;55;13;5,5;32;2,3;0,33
+Desserts;McFlurry Cookie Dough mit Vanille Sauce;453;1905;7,4;72;15;11;51;0,5;0,8
+Desserts;McFlurry Cookie Dough mit Wichtel Knister;505;2128;7,4;82;16;12;60;0,5;0,8
+Desserts;McFlurry Original;197;833;4,8;33;5,2;3,8;30;0;0,03
+Desserts;McPops Berry Bomb;104;436;1,4;11;6;2,8;5,3;0,4;0,17
+Desserts;McPops Germknödel;107;446;1,6;13;5,5;2,3;6,5;0,8;0,15
+Desserts;McPops mit nutella;122;510;1,8;13;7;3;6,8;0,1;0,17
+Desserts;McPops Pistachio Dream;119;494;2;9,4;7,9;3,6;5,8;0,6;0,23
+Desserts;McSundae Original;155;652;4;25;4,1;2,8;23;0;0,16
+Desserts;McSundae Original mit Karamell-Sauce;286;1207;4,7;53;6,1;4,1;38;0;0,28
+Desserts;McSundae Original mit Schoko-Sauce;285;1200;5,5;46;8,4;6,4;43;0,7;0,25
+Desserts;N.Y. Style Cheesecake;469;1956;8;42;30;16;28;0,6;0,7
+Desserts;N.Y. Style Cheesecake mit OREO-Topping und Schoko-Sauce;708;2958;11;78;39;22;56;2,4;1,1
+Desserts;Pecannuss Caramel Muffin;491;2044;6,4;45;31;5,4;28;2,5;0,6
+Desserts;Pistachio Cream Donut;356;1484;5;36;21;5,9;18;1,7;0,46
+Desserts;Schoko-Banane Donut;247;1033;3,4;30;12;5,5;15;1,1;0,39
+Desserts;Triple Choc Cookie;383;1602;4,2;46;19;11;31;1,8;0,46
+Desserts;Wahlzutat Karamell-Sauce;133;561;0,7;28;1,9;1,3;14;0;0,12
+Desserts;Wahlzutat OREO;114;480;1,2;16;4,8;1,3;8,9;0,7;0,18
+Desserts;Wahlzutat Schoko-Sauce;127;533;1,6;20;4,2;3,4;18;0,7;0,23
+Desserts;Wahlzutat Smarties;170;715;1,5;25;7,1;4,6;24;0,9;0,05
+Milchshakes;Milchshake Erdbeergeschmack 0,25 l Small;197;834;5,1;36;3,7;2,5;33;0;0,19
+Milchshakes;Milchshake Erdbeergeschmack 0,4 l;316;1335;8,1;58;5,9;3,9;54;0;0,3
+Milchshakes;Milchshake Schokogeschmack 0,25 l Small;203;857;5,7;36;4,1;2,8;29;0,7;0,39
+Milchshakes;Milchshake Schokogeschmack 0,4 l Grande;325;1371;9,1;57;6,5;4,4;47;1,1;0,63
+Milchshakes;Milchshake Vanillegeschmack 0,25 l Small;196;828;5,1;36;3,7;2,5;33;0;0,18
+Milchshakes;Milchshake Vanillegeschmack 0,4 l;313;1325;8,1;57;5,9;3,9;52;0;0,29
+Getränke;Iced Coffee Shake Choc 0,4 l;485;2044;9,5;76;15;12;68;2,1;0,54
+Getränke;Berry Blue & Sprite Zero;94;400;0,1;22;0,1;0;15;1;0,02
+Getränke;Coca-Cola Christmas Magic;164;677;0,8;32;3;1,9;30;0,2;0,05
+Getränke;Coca-Cola Classic 0,25 l;100;433;0;25;0;0;25;0;0
+Getränke;Coca-Cola Classic 0,4 l;160;693;0;40;0;0;40;0;0
+Getränke;Coca-Cola Classic 0,5 l;200;867;0;50;0;0;50;0;0
+Getränke;Coca-Cola Zero Sugar 0,25 l;0;0;0;0;0;0;0;0;0,01
+Getränke;Coca-Cola Zero Sugar 0,4 l;0;0;0;0;0;0;0;0;0,01
+Getränke;Coca-Cola Zero Sugar 0,5 l;1;5;0;0,1;0;0;0;0;0,02
+Getränke;Coca-Cola Zero Sugar Christmas Magic;144;609;0,8;28;3;1,9;26;0,2;0,06
+Getränke;Fanta 0,25 l;93;388;0;22;0;0;22;0;0
+Getränke;Fanta 0,4 l;148;620;0;36;0;0;35;0;0
+Getränke;Fanta 0,5 l;185;775;0;45;0;0;44;0;0
+Getränke;Ginger Lemon Refresher;85;362;0;22;0;0;19;0;0,03
+Getränke;Lift Apfelschorle 0,5 l;128;536;0;31;0;0;30;0;0,05
+Getränke;Lipton Ice Tea Peach 0,25 l;48;195;0;11;0;0;11;0;0,07
+Getränke;Lipton Ice Tea Peach 0,4 l;76;312;0;18;0;0;17;0;0,12
+Getränke;Lipton Ice Tea Peach 0,5 l;95;390;0;22;0;0;22;0;0,15
+Getränke;Lipton Ice Tea Peach Zero;5;25;0;0;0;0;0;0;0,2
+Getränke;Mezzo Mix 0,25 l;80;340;0;19;0;0;19;0;0,03
+Getränke;Mezzo Mix 0,4 l;128;544;0;30;0;0;30;0;0,04
+Getränke;Mezzo Mix 0,5 l;160;680;0;38;0;0;38;0;0,05
+Getränke;Orangensaft 0,25 l;107;451;2,1;24;0;0;22;1,6;0
+Getränke;Pink Dragonfruit & Sprite Zero;45;194;0,3;9,6;0,2;0,1;9,6;0,5;0,1
+Getränke;Red Bull 250 ml;121;512;0;29;0;0;29;0;0,26
+Getränke;Red Bull Blueberry Energizer;193;819;0,1;46;0,1;0;45;1;0,3
+Getränke;Red Bull Dragonberry Energizer;221;935;0,3;52;0,2;0,1;45;0,5;0,26
+Getränke;Red Bull Zero 250 ml;5;25;0;5;0;0;0;0;0,05
+Getränke;Red Bull Zero Blueberry Energizer;77;332;0,1;22;0,1;0;16;1;0,09
+Getränke;Red Bull Zero Dragonberry Energizer;105;448;0,3;29;0,2;0,1;16;0,5;0,05
+Getränke;Sprite Zero 0,25 l;3;13;0;0;0;0;0;0;0,1
+Getränke;Sprite Zero 0,4 l;4;20;0;0;0;0;0;0;0,16
+Getränke;Sprite Zero 0,5 l;5;25;0;0;0;0;0;0;0,2
+Getränke;Strawberry Melon Refresher;64;269;0,2;15;0,1;0;13;0,4;0
+Getränke;Wasser sprudelnd 0,5 l;0;0;0;0;0;0;0;0;0
+Getränke;Wasser still 0,5 l;0;0;0;0;0;0;0;0;0
+Getränke;Bio Schorle Apfel-Birne 0,2 l;47;202;1;11;1;0,2;11;0;0,02
+Getränke;Capri-Sun Tropical 0,2 l;43;183;0;10;0;0;10;0;0,01
+Getränke;Wasser sprudelnd 0,25 l;0;0;0;0;0;0;0;0;0
+Getränke;Wasser still 0,25 l;0;0;0;0;0;0;0;0;0
+Getränke;Sprite 0,25 l;80;339;0;19;0;0;19;0;0
+Getränke;Sprite 0,4 l;128;542;0;31;0;0;31;0;0
+Getränke;Sprite 0,5 l;159;678;0;38;0;0;38;0;0
+Kaffee;Aromatisierter Grüntee;0;0;0;0;0;0;0;0;0,01
+Kaffee;Café Grande;2;7;0,2;0,2;0;0;0,2;0;0,02
+Kaffee;Café Regular;1;6;0,1;0,2;0;0;0,2;0;0,01
+Kaffee;Cappuccino Grande;82;340;4,3;6,1;4,4;2,9;6,1;0;0,17
+Kaffee;Cappuccino Regular;65;272;3,4;4,9;3,5;2,3;4,9;0;0,13
+Kaffee;Dark Chocolate Grande;356;1490;12;43;13;8,4;41;5,8;0,49
+Kaffee;Dark Chocolate Regular;267;1119;9,3;33;9,9;6,3;31;4,4;0,37
+Kaffee;Dark Chocolate Small;179;747;6,2;22;6,6;4,2;21;2,9;0,25
+Kaffee;Earl Grey Tee Regular;0;0;0;0;0;0;0;0;0,01
+Kaffee;Fresh Mint Tee Regular;0;0;0;0;0;0;0;0;0,01
+Kaffee;Heißes Kakaogetränk Grande;378;1582;14;45;14;9,7;43;4,4;0,62
+Kaffee;Heißes Kakaogetränk Small;159;667;5,6;20;5,5;3,8;20;2,2;0,25
+Kaffee;Latte Macchiato Grande;110;457;5,7;8,1;6;3,9;8,1;0;0,22
+Kaffee;Latte Macchiato Regular;80;332;4,2;5,9;4,3;2,8;5,9;0;0,16
+Kaffee;Cozy Pink;180;754;6,7;22;7;4,6;21;0;0,32
+Kaffee;Espresso Grande;1;6;0,1;0,2;0;0;0,2;0;0
+Kaffee;Espresso Macchiato Grande;8;33;0,5;0,7;0,4;0,2;0,7;0;0,02
+Kaffee;Espresso Macchiato Small;7;31;0,4;0,6;0,4;0,2;0,6;0;0,01
+Kaffee;Espresso Small;1;5;0,1;0,2;0;0;0,2;0;0
+Kaffee;Iced Cozy Pink;212;887;8,3;24;8,8;5,8;23;0;0,39
+Kaffee;Iced Matcha Blueberry;341;1426;9,1;47;9;5,8;47;2,1;0,38
+Kaffee;Iced Matcha Latte;142;591;5,6;17;5,4;3,5;17;1;0,2
+Kaffee;Iced Popcorn Latte;302;1261;8,7;45;9,2;5,8;42;0,4;0,38
+Kaffee;Iced Winter Spiced Latte;323;1348;9,1;39;15;10;38;0;0,36
+Kaffee;Matcha Latte;181;756;7,3;21;7,1;4,6;21;1,2;0,26
+Kaffee;Matcha Latte Blueberry;309;1293;7,4;44;7,3;4,6;44;2,1;0,32
+Kaffee;Popcorn Latte;270;1128;7;43;7,5;4,7;40;0,4;0,31
+Kaffee;Winter Spiced Latte;291;1215;7,5;36;13;8,8;36;0;0,29
+Kaffee;Haferdrink;50;207;2,4;6,4;2,5;0,3;3,1;0;0,08
+Kaffee;Iced Latte;97;405;5,1;7,2;5,3;3,5;7,2;0;0,2
+Kaffee;Sahne Portion;50;209;0,6;2,5;4,3;3,2;2,1;0;0,02
+Kaffee;Café Small;1;5;0,1;0,2;0;0;0,2;0;0,01
+Kaffee;Cappuccino Small;41;172;2,2;3,1;2,2;1,4;3,1;0;0,08
 """
 for line in MCD.strip().splitlines():
-    cat, name, kcal, p, c, f = line.split(';')
-    pp = dict(kcal=n(kcal), p=n(p), c=n(c), f=n(f))
-    pp['kj'] = None if pp['kcal'] is None else pp['kcal'] * 4.184
-    alias = MCD_ALIAS + (' mccafe mc cafe' if cat == 'Kaffee' or 'Cookie' in name or 'Donut' in name or 'Kuchen' in name or 'Muffin' in name or 'Cheesecake' in name or 'Brownie' in name or 'Croissant' in name else '')
+    cat, name, *vals = line.split(';')
+    pp = dict(zip(('kcal', 'kj', 'p', 'c', 'f', 'sat', 'sug', 'fib', 'salt'), map(n, vals)))
+    alias = MCD_ALIAS + (' mccafe mc cafe' if cat == 'Kaffee' or re.search('Cookie|Donut|Kuchen|Muffin|Cheesecake|Brownie|croissant', name) else '')
     add("McDonald's", cat, name, None, 'portion', pp, None, MCD_SRC, MCD_STAND, alias)
 
 # ------------------------------------------------------------------ Ausgabe
