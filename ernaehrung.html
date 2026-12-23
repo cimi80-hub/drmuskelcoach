@@ -428,7 +428,7 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 <script>/* Lite-Version: Ernährung gehört zur Vollversion → zurück zur App mit Hinweis */
 try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_upsell','nutrition'); location.replace('index.html'); } }catch(e){}</script>
 <script src="ki-zustimmung.js"></script>
-<script src="food-engine.js"></script>
+<script src="food-engine.js?v=2"></script>
 <script src="foodscan/foodscan-core.js" defer></script>
 <script src="foodscan/foodscan.js" defer></script>
 <script src="foodscan/drink-vision.js?v=1" defer></script>
@@ -932,12 +932,14 @@ function shotSheet(){ const L=F.lang==='en';
   openSheet(`<div class="mp-hero"><div class="mp-ic">🖼️</div><h2>${L?'Import from screenshot':'Aus Screenshot übernehmen'}</h2><p>${L?'Take screenshots of the diary in your other nutrition app and choose all of them at once. The AI reads the entries, you check them and add them here.':'Mach in deiner anderen Ernährungs-App Screenshots vom Tagebuch und wähle sie alle auf einmal aus. Die KI liest die Einträge, du prüfst sie und übernimmst sie hier.'}</p></div>
     <button class="pri mp-big" id="shotGo">${L?'Choose from your photos':'Aus deinen Fotos auswählen'}</button>
     <p class="small mut" style="text-align:center">${L?'The images go to an external AI provider. Please make sure they show no names or messages.':'Die Bilder gehen an einen externen KI-Anbieter. Achte darauf, dass keine Namen oder Nachrichten zu sehen sind.'} <a href="datenschutz.html#ki" target="_blank" rel="noopener" style="color:#c6ff3d">${L?'Privacy (German)':'Datenschutz'}</a></p>`);
-  $('#shotGo').onclick=()=>$('#shotFile').click(); }
+  $('#shotGo').onclick=()=>{ $('#shotFile').value=''; $('#shotFile').click(); }; }
 $('#impShot').onclick=async()=>{ if(await aiAllowed(true)) shotSheet(); else if(!aiMinor()) toast(F.lang==='en'?'Without your permission the screenshot import stays off.':'Ohne deine Zustimmung bleibt der Screenshot-Import aus.'); };
 const SHOT_MAX=10; // der Server erlaubt 15 Bilder je Stunde
-$('#shotFile').onchange=async e=>{ const fs=[...e.target.files], L=F.lang==='en', diary=[]; e.target.value=''; if(!fs.length) return;
+$('#shotFile').onchange=async e=>{ const fs=[...e.target.files], L=F.lang==='en', diary=[]; if(!fs.length) return;
   if(fs.length>SHOT_MAX){ toast(L?`Please choose up to ${SHOT_MAX} images`:`Bitte höchstens ${SHOT_MAX} Bilder auswählen`); return; }
-  try{ for(const f of fs) diary.push(await mpImage(f,2048)); }catch(err){ toast(L?'Could not open the image':'Bild konnte nicht geöffnet werden'); return; } mealAnalyze({img:diary[0],diary}); };
+  $('#shotGo').disabled=true; $('#shotGo').textContent=L?'Preparing images …':'Bilder werden vorbereitet …';
+  try{ for(const f of fs) diary.push(await mpImage(f,2048)); }catch(err){ shotSheet(); toast(L?'Could not open the image':'Bild konnte nicht geöffnet werden'); return; }
+  mealAnalyze({img:diary[0],diary}).catch(err=>{ aivClose(); toast((L?'That did not work: ':'Das hat nicht geklappt: ')+err.message); }); };
 /* Zahlen aus der anderen App gelten; ohne Menge wird es 1 Portion (intern 100) */
 function shotFood(it){ const g=it.grams||100, per=v=>v==null?null:Math.round(v/g*1e4)/100;
   const m=it.kcal==null?mpMatch({name:it.name}):null; if(m&&m.db&&it.grams) return {food:m.food,grams:g};
@@ -2101,16 +2103,28 @@ async function renderGoals(){
 }
 $('#setBtn').onclick=()=>show('ziele');
 $('#lang').onchange=async(e)=>{await F.setLang(e.target.value);applyLang();$('#addMeal').innerHTML=F.MEALS.map(m=>`<option value="${m}">${mealName(m)}</option>`).join('');renderFilters();renderGoals();};
-/* wie deliverFile in index.html: in der iPhone-App geht Speichern nur über das Teilen-Menü */
-$('#exp').onclick=async()=>{ const name=`dr-muskel-coach-ernaehrung-${F.today()}.json`, file=new File([JSON.stringify(await F.exportData())],name,{type:'application/json'});
-  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); };
-$('#imp').onclick=()=>$('#impFile').click();
-$('#impFile').onchange=async(e)=>{ const f=e.target.files[0], L=F.lang==='en'; e.target.value=''; if(!f) return;
+/* In der iPhone-App gibt es keine Downloads, Speichern geht dort nur über das Teilen-Menü. Es braucht einen frischen Tipp, daher erst die Datei bauen, dann der Knopf. */
+$('#exp').onclick=async()=>{ const L=F.lang==='en', name=`dr-muskel-coach-ernaehrung-${F.today()}.json`; let file, n;
+  try{ const d=await F.exportData(); n=d.entries.length; file=new File([JSON.stringify(d)],name,{type:'application/json'}); }catch(e){ toast((L?'Export failed: ':'Export hat nicht geklappt: ')+e.message); return; }
+  openSheet(`<div class="mp-hero"><div class="mp-ic">💾</div><h2>${L?'Your file is ready':'Deine Datei ist fertig'}</h2><p>${L?`${fmt(n)} diary entries, plus water, weight and own foods.`:`${fmt(n)} ${n===1?'Eintrag':'Einträge'} aus dem Tagebuch, dazu Wasser, Gewicht und eigene Lebensmittel.`}</p></div>
+    <button class="pri mp-big" id="expGo">${L?'Save or send file':'Datei sichern oder senden'}</button><p class="small" id="expMsg" role="alert" style="text-align:center;color:var(--warn)"></p>`);
+  $('#expGo').onclick=async()=>{ let why='';
+    try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); closeSheet(); toast(L?'✓ File handed over':'✓ Datei übergeben'); return; } }catch(e){ if(e&&e.name==='AbortError') return; why=e.name; }
+    if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){ $('#expMsg').textContent=(L?'The share menu did not open. Please try again.':'Das Teilen-Menü ging nicht auf. Bitte versuch es noch einmal.')+` (${why||'canShare'})`; return; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); closeSheet(); toast(L?'✓ File saved':'✓ Datei gespeichert'); }; };
+$('#imp').onclick=()=>{ $('#impFile').value=''; $('#impFile').click(); };
+$('#impFile').onchange=async(e)=>{ const f=e.target.files[0], L=F.lang==='en'; if(!f) return;
   try{ const n=await F.importData(await f.text()); toast(n?`✓ ${n} ${L?'entries imported':n===1?'Eintrag importiert':'Einträge importiert'}`:(L?'Everything was already here':'Alles war schon vorhanden')); renderGoals(); }
   catch(err){ toast(L?'This is not a nutrition export file':'Das ist keine Export-Datei der Ernährung'); } };
 
 // ---------- Start ----------
+/* Neue Fassung auf dem Server? Handy und Browser zeigen sonst bis zu 10 Minuten oder bis zum Neustart der App die alte. Nur neu laden, wenn gerade nichts offen oder getippt ist. */
+async function freshPage(){ try{
+  const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'}), lm=r.ok&&r.headers.get('last-modified'); if(!lm||Date.parse(lm)<=Date.parse(document.lastModified)||sessionStorage.getItem('dmc_fresh')===lm) return;
+  await Promise.all([location.pathname,...$$('script[src]').map(x=>x.src)].map(u=>fetch(u,{cache:'reload'})));
+  if(document.hidden||$('#aiv')||$('#aiConsent')||$('#sheet').classList.contains('on')||$$('input:not([type=file]):not([type=date]),textarea').some(x=>x.value&&x.offsetParent)) return;
+  sessionStorage.setItem('dmc_fresh',lm); const v=$('.view.on'); if(v&&v.id!=='v-heute') history.replaceState(null,'','#'+v.id.slice(2)); location.reload(); }catch(e){} }
+freshPage(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) freshPage(); });
 F.init({base:'./'}).then(()=>{
   $('#loader').remove(); applyLang(); renderFilters(); $('#addMeal').value=F.parseMeal('').meal;
   const h=location.hash.replace('#',''); show(['heute','suche','coach','verlauf','ziele','rezepte'].includes(h)?h:'heute');
