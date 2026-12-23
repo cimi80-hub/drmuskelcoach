@@ -24,9 +24,9 @@ Testen: `https://drmuskelcoach.com/ernaehrung.html` (1–2 Min. nach dem Hochlad
 2. Genauso `.github/workflows/lebensmittel-import.yml` anlegen („Create new file“, Namen genau so eintippen, Inhalt einfügen).
 3. Reiter **Actions** → „Lebensmittel-Import (Open Food Facts)“ → **Run workflow**. Dauert ca. 15–40 Minuten.
 4. Danach liegen `off-de.json` und `off-pruefbericht.json` im Repo. Die App lädt sie automatisch.
-5. Wichtig: Ein Push durch die Action startet deinen Pages-Workflow nicht automatisch. Starte ihn danach einmal per „Run workflow“ (oder ändere irgendeine Datei).
+5. Die Seite wird danach automatisch neu veröffentlicht, du musst nichts weiter tun.
 
-Der Import läuft danach am 1. jedes Monats von selbst.
+Der Import läuft danach jeden Montag von selbst. Stark geänderte Nährwerte werden erst übernommen, wenn der nächste Lauf sie bestätigt.
 
 ## 3. Später: Coach in der Haupt-App
 

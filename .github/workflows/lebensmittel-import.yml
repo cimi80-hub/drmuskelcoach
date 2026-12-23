@@ -1,7 +1,8 @@
 name: Lebensmittel-Import (Open Food Facts)
 
 # Startet man am Handy: GitHub → Repo → Actions → „Lebensmittel-Import“ → „Run workflow“.
-# Läuft außerdem automatisch am 1. jedes Monats und aktualisiert off-de.json.
+# Läuft außerdem automatisch jeden Montag und aktualisiert off-de.json.
+# Bei zu wenigen Produkten bricht der Lauf ab und der alte Stand bleibt; GitHub meldet den Fehler per E-Mail.
 on:
   workflow_dispatch:
     inputs:
@@ -9,7 +10,7 @@ on:
         description: 'Wie viele Markenprodukte (meistgescannte zuerst)?'
         default: '25000'
   schedule:
-    - cron: '17 3 1 * *'
+    - cron: '17 3 * * 1'
 
 permissions:
   contents: write
@@ -33,4 +34,5 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add off-de.json off-pruefbericht.json
           git diff --cached --quiet || git commit -m "Open-Food-Facts-Daten aktualisiert (ODbL)"
+          git pull --rebase
           git push
