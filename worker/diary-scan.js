@@ -16,6 +16,11 @@ export function diaryItems(o, today, clean, mnum) {
     grams: Math.round(num(it.grams, 5000)) || null, unit: it.unit === 'ml' ? 'ml' : 'g',
     kcal: num(it.kcal, 5000), p: num(it.p, 500), c: num(it.c, 1000), f: num(it.f, 500), fib: num(it.fib, 200)
   })).filter((it) => it && it.name);
+  // Spalten ohne Überschrift verwechselt die KI leicht. Fett hat 9 kcal/g, daran fällt eine vertauschte Fett-Spalte im ganzen Bild auf.
+  const full = items.filter((x) => x.kcal && x.p != null && x.c != null && x.f != null);
+  const off = (p, c, f) => full.reduce((a, x) => a + Math.abs(4 * x[p] + 4 * x[c] + 9 * x[f] - x.kcal), 0);
+  const [err, k] = [[off('p', 'f', 'c'), 'c'], [off('f', 'c', 'p'), 'p']].sort((a, b) => a[0] - b[0])[0];
+  if (err < off('p', 'c', 'f') / 2) items.forEach((x) => { [x.f, x[k]] = [x[k], x.f]; });
   let date = /^\d{4}-\d\d-\d\d$/.test(o.date) && o.date <= today ? o.date : '';
   // nur „23“ sichtbar: der letzte 23. bis heute
   if (!date && o.day >= 1 && o.day <= 31) { const d = new Date(today + 'T12:00:00Z'); for (let i = 0; i < 62 && !date; i++) { if (d.getUTCDate() === Number(o.day)) date = d.toISOString().slice(0, 10); d.setUTCDate(d.getUTCDate() - 1); } }
