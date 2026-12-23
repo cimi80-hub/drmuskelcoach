@@ -45,3 +45,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - At the start of every session, read `.claude/napkin.md` and follow `.claude/skills/napkin/SKILL.md`.
 - Commit changes to `.claude/napkin.md` together with your work, otherwise they are lost.
 - This repo is public: no names, addresses, e-mails, keys or customer data in the napkin.
+
+## Ponytail
+
+- For every coding task, follow `.claude/skills/ponytail/SKILL.md` (smallest complete change).
