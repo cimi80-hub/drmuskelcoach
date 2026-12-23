@@ -49,3 +49,9 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Ponytail
 
 - For every coding task, follow `.claude/skills/ponytail/SKILL.md` (smallest complete change).
+
+## Design reference
+
+- For UI work you may consult https://github.com/VoltAgent/awesome-design-md (DESIGN.md files) as inspiration only.
+- The existing look of this app comes first. Do not restyle anything unless the user asks.
+- Never copy brand names, logos or brand fonts.
