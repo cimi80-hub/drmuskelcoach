@@ -14,6 +14,7 @@
  */
 import { handleAuth, handleAdminAccounts, stripeWebhook, appleNotify, anonIap, getMode, setMode, reminders, processOutbox } from './accounts.js';
 import { handleMove, moveCleanup } from './umove.js';
+import { profileName, cleanupProfileNames } from './profile-names.js';
 import { websiteLikes, cleanupWebsiteLikes } from './website-likes.js';
 const LIMIT_HOUR = 3;        // Einsendungen je Gerät/Netz pro Stunde
 const LIMIT_DAY = 10;        // … pro Tag
@@ -161,8 +162,8 @@ function keyOk(k) {
   let m;
   if ((m = k.match(/^(d|di|dios|iosn|n|um|uc|bad|reuse)-(\d{8})$/))) return dateOk(m[2]);
   if (/^cc-[A-Z]{2}$/.test(k)) return true;
-  if (/^f(wl|rs|rg)-all$/.test(k)) return true;                       // Registrierungs-Trichter
-  if ((m = k.match(/^f(wl|rs|rg)-(\d{8})$/))) return dateOk(m[2]);
+  if (/^f(wl|rs|rg|pf)-all$/.test(k)) return true;                    // Registrierungs-Trichter, Profil ausgefüllt (pf)
+  if ((m = k.match(/^f(wl|rs|rg|pf)-(\d{8})$/))) return dateOk(m[2]);
   if (/^c-\d{6}$/.test(k)) return true;
   if ((m = k.match(/^on-(\d{6,10})$/))) return Math.abs(Number(m[1]) - Math.floor(Date.now() / ON_W)) <= 1;
   return false;
@@ -1124,7 +1125,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (!env.DB) return;
     await ensureSchema(env.DB);
-    if (event && event.cron === '23 6 * * *') ctx.waitUntil(cleanupWebsiteLikes(env.DB).catch(() => {}));
+    if (event && event.cron === '23 6 * * *') ctx.waitUntil(Promise.allSettled([cleanupWebsiteLikes(env.DB), cleanupProfileNames(env.DB)]));
     // jede Minute: Mail-Warteschlange; täglich 06:23 UTC: Hinweise zum Lizenzablauf
     if (event && event.cron === '23 6 * * *') ctx.waitUntil(reminders(env).then(() => processOutbox(env)).then(() => moveCleanup(env.DB)).catch(() => {}));
     else ctx.waitUntil(processOutbox(env).catch(() => {}));
@@ -1170,6 +1171,11 @@ export default {
         const o = req.headers.get('Origin');
         if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
         return await postEvents(req, env);
+      }
+      if (url.pathname === '/profile-name' && req.method === 'POST') {
+        const o = req.headers.get('Origin');
+        if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
+        return await profileName(req, env, H);
       }
       if (url.pathname === '/code' && req.method === 'POST') {
         const o = req.headers.get('Origin');
