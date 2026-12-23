@@ -986,12 +986,25 @@
     const kv = {}; for (const k of ['goals', 'water', 'weights', 'favs', 'recent', 'usage', 'lang']) kv[k] = await kvGet(k, null);
     return { app: 'Dr. Muskel Coach Ernährung', version: VERSION, exported: new Date().toISOString(), entries, custom, kv };
   }
-  async function importData(d) {
+  // Ergänzt nur, was fehlt: Vorhandenes auf dem Gerät bleibt. Die Datei ist fremde Eingabe und landet später in HTML, daher ohne < > ".
+  async function importData(text) {
+    let d = null; try { d = JSON.parse(text, (k, v) => (typeof v === 'string' ? v.replace(/[<>"]/g, '') : v)); } catch (e) { /* unten */ }
     if (!d || !Array.isArray(d.entries)) throw new Error('Ungültige Datei');
-    for (const e of d.entries) await tx(perDB, 'entries', 'readwrite', (s) => s.put(e));
-    for (const c of d.custom || []) { await tx(perDB, 'custom', 'readwrite', (s) => s.put(c)); indexFood(c); }
-    for (const [k, v] of Object.entries(d.kv || {})) if (v != null) await kvSet(k, v);
-    usage = await kvGet('usage', {}); favs = new Set(await kvGet('favs', []));
+    const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o), day = /^\d{4}-\d\d-\d\d$/, okNum = (o) => NUTR.every((k) => o[k] == null || Number.isFinite(o[k]));
+    const add = async (store, list) => { const have = new Set(await tx(perDB, store, 'readonly', (s) => s.getAllKeys())); const neu = list.filter((x) => !have.has(x.id) && have.add(x.id)); await tx(perDB, store, 'readwrite', (s) => { neu.forEach((x) => s.put(x)); }); return neu; };
+    const entries = await add('entries', d.entries.filter((e) => isObj(e) && e.id && typeof e.id === 'string' && typeof e.name === 'string' && day.test(e.date) && MEALS.includes(e.meal) && Number.isFinite(e.grams) && isObj(e.n100) && okNum(e.n100)));
+    const custom = await add('custom', (Array.isArray(d.custom) ? d.custom : []).filter((c) => isObj(c) && c.id && typeof c.id === 'string' && typeof c.n === 'string' && okNum(c)));
+    custom.forEach(indexFood);
+    const kv = isObj(d.kv) ? d.kv : {}, nums = (o) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([, v]) => Number.isFinite(v)));
+    const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []);
+    await kvSet('water', { ...Object.fromEntries(Object.entries(nums(kv.water)).filter(([k]) => day.test(k))), ...await kvGet('water', {}) });
+    const ws = await getWeights(), wd = new Set(ws.map((w) => w.date));
+    await kvSet('weights', ws.concat((Array.isArray(kv.weights) ? kv.weights : []).filter((w) => isObj(w) && day.test(w.date) && Number.isFinite(w.kg) && !wd.has(w.date))).sort((a, b) => (a.date < b.date ? -1 : 1)));
+    usage = { ...nums(kv.usage), ...usage }; await kvSet('usage', usage);
+    favs = new Set([...favs, ...ids(kv.favs)]); await kvSet('favs', [...favs]);
+    await kvSet('recent', [...new Set([...await kvGet('recent', []), ...ids(kv.recent)])].slice(0, 40));
+    if (!await kvGet('goals', null) && isObj(kv.goals)) await kvSet('goals', nums(kv.goals));
+    return entries.length;
   }
 
   const api = {

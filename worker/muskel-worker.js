@@ -15,6 +15,7 @@
 import { handleAuth, handleAdminAccounts, stripeWebhook, appleNotify, anonIap, getMode, setMode, reminders, processOutbox } from './accounts.js';
 import { handleMove, moveCleanup } from './umove.js';
 import { profileName, cleanupProfileNames } from './profile-names.js';
+import { DIARY_SYS, diaryItems } from './diary-scan.js';
 import { websiteLikes, cleanupWebsiteLikes } from './website-likes.js';
 const LIMIT_HOUR = 3;        // Einsendungen je Gerät/Netz pro Stunde
 const LIMIT_DAY = 10;        // … pro Tag
@@ -1003,7 +1004,7 @@ async function mealPhotoHandler(req, env) {
   const lang = b.lang === 'en' ? 'en' : 'de';
   if (b.rate) { const n = Math.round(Number(b.rate)); if (n >= 1 && n <= 5) { await env.DB.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('meal-rate-' + n).run(); return json(req, env, { ok: true }); } return json(req, env, { ok: false, error: 'rate' }, 400); }
   if (b.ai18 !== true) return json(req, env, { ok: false, error: 'age' }, 403);   // wie /ask
-  const txt = clean(b.text, 600);
+  const txt = clean(b.text, 600), today = /^\d{4}-\d\d-\d\d$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10);
   let userParts, sys;
   if (txt) {
     sys = MEAL_SYS[lang].replace(lang === 'en' ? 'analysing a photo of a meal' : 'analysierst ein Foto einer Mahlzeit', lang === 'en' ? 'analysing a written or spoken description of a meal' : 'analysierst eine geschriebene oder gesprochene Beschreibung einer Mahlzeit')
@@ -1013,7 +1014,8 @@ async function mealPhotoHandler(req, env) {
     const img = String(b.img || '').replace(/^data:image\/\w+;base64,/, '');
     const mime = /^image\/(jpeg|png|webp)$/.test(b.mime) ? b.mime : 'image/jpeg';
     if (img.length < 2000 || img.length > 1600000 || !/^[A-Za-z0-9+/=]+$/.test(img)) return json(req, env, { ok: false, error: 'img' }, 400);
-    sys = MEAL_SYS[lang]; userParts = [{ inline_data: { mime_type: mime, data: img } }, { text: 'Analysiere diese Mahlzeit. / Analyse this meal.' }];
+    if (b.diary) { sys = DIARY_SYS(today); userParts = [{ inline_data: { mime_type: mime, data: img } }, { text: 'Read the diary entries.' }]; }
+    else { sys = MEAL_SYS[lang]; userParts = [{ inline_data: { mime_type: mime, data: img } }, { text: 'Analysiere diese Mahlzeit. / Analyse this meal.' }]; }
     const hint = clean(b.hint, 300);
     if (hint) userParts.push({ text: (lang === 'en' ? 'IMPORTANT – correction from the user (treat as true and recalculate dish, ingredients and amounts accordingly): ' : 'WICHTIG – Korrektur des Nutzers (gilt als richtig, berechne Gericht, Zutaten und Mengen danach neu): ') + hint });
   }
@@ -1029,11 +1031,13 @@ async function mealPhotoHandler(req, env) {
     await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('ai-' + aiDay() + '-k' + x.slot).run();
     try {
       const { o, model } = await geminiVision(env, sys, userParts, x.key, Math.min(28000, left));
+      const diary = b.diary && !txt ? diaryItems(o, today, clean, mnum) : null;
       const items = o.items.slice(0, 16).map((it) => ({
         name: clean(it.name, 80), en: clean(it.en, 80), grams: Math.round(mnum(it.grams, 1, 2000) || 100),
         kcal100: mnum(it.kcal100, 0, 900), p100: mnum(it.p100, 0, 100), c100: mnum(it.c100, 0, 100), f100: mnum(it.f100, 0, 100), conf: mnum(it.conf, 0, 1)
       })).filter((it) => it.name);
       await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('meal-' + aiDay()).run();
+      if (diary) return json(req, env, { ok: true, diary: true, ...diary, model });
       const desc = (Array.isArray(o.desc) ? o.desc : []).slice(0, 5).map((x) => clean(x, 160)).filter(Boolean);
       return json(req, env, { ok: true, dish: clean(o.dish, 80), desc, note: clean(o.note, 160), items, model });
     } catch (e) { last = 'Schlüssel ' + x.slot + ': ' + e.message; }
