@@ -130,8 +130,6 @@ table.nt tr.sub td:first-child{padding-left:14px;color:var(--mut)}
 .toast.on{opacity:1}
 .onl-h{margin:12px 2px 6px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.15)}
 svg text{fill:var(--mut);font-size:10px}
-#scanVideo{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
-.scanframe{position:relative}.scanframe:after{content:"";position:absolute;left:12%;right:12%;top:40%;height:20%;border:2px solid var(--red2);border-radius:10px}
 .loader{text-align:center;padding:40px 0;color:var(--mut)}
 .seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;margin-bottom:10px}
 .seg button{flex:1;border:0;background:none;padding:7px}
@@ -236,6 +234,16 @@ body.v-heute .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 .mmi:disabled{opacity:.35}.mmi:active{background:var(--card2)}
 
 /* KI-Vollbild */
+.aiv [hidden]{display:none!important}
+.scang{position:absolute;left:6%;right:6%;top:50%;height:min(44%,260px);transform:translateY(-50%);border-radius:22px;box-shadow:0 0 0 2000px rgba(0,0,0,.38);border:3px solid #c6ff3d;transition:border-color .15s,background .15s}
+.scang.ok{background:rgba(198,255,61,.28)}
+.aiv.scan .camhint{top:16px;padding:0 14px;font-size:17px;font-weight:700}
+.scanx2{position:absolute;right:12px;bottom:12px;min-width:52px;min-height:44px;border-radius:99px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.5);color:#fff;font-size:16px;font-weight:700}
+.aiv.scan .camb{grid-template-columns:repeat(3,1fr);padding:14px 10px 6px}
+.scann{display:flex;gap:8px;padding:6px 14px 14px}.scann input{flex:1;min-width:0;font-size:18px}
+.capg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.capb{min-height:150px;border-radius:18px;border:2px dashed rgba(198,255,61,.5);background:var(--card2) center/cover;color:#fff;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px}
+.capb span{font-size:34px}.capb.on{border-style:solid;border-color:#c6ff3d;text-shadow:0 1px 6px #000,0 0 3px #000;justify-content:flex-end}.capb.on span{display:none}
 .aiv{position:fixed;inset:0;z-index:70;background:#111316;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);animation:aivIn .2s ease}
 @keyframes aivIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .aivh{display:flex;align-items:center;padding:8px 10px}.aivb{background:none;border:0;color:#fff;font-size:34px;width:48px;padding:0}.aivr{width:48px}
@@ -428,7 +436,7 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 <script>/* Lite-Version: Ernährung gehört zur Vollversion → zurück zur App mit Hinweis */
 try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_upsell','nutrition'); location.replace('index.html'); } }catch(e){}</script>
 <script src="ki-zustimmung.js"></script>
-<script src="food-engine.js?v=2"></script>
+<script src="food-engine.js?v=3"></script>
 <script src="foodscan/foodscan-core.js" defer></script>
 <script src="foodscan/foodscan.js" defer></script>
 <script src="foodscan/drink-vision.js?v=1" defer></script>
@@ -468,7 +476,7 @@ $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 // ---------- Sheet ----------
 function openSheet(html){ $('#sheetBody').innerHTML=html; $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on'); }
-function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); stopScan(); }
+function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); }
 $('#sheetBg').onclick=closeSheet;
 
 // ---------- HEUTE ----------
@@ -689,6 +697,7 @@ function sourceText(f){
   if(f.src==='bls') return `Quelle: Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, 2025) · BLS-Code ${esc(f.id.slice(4))} · Referenzwert, kein Markenprodukt.`;
   if(f.src==='est') return `<b>Schätzwert</b> – rechnerisch aus BLS-4.0-Zutaten:<br>${(f.ings||[]).map(i=>`${fmt(i[1])} g ${esc(i[2])}`).join('<br>')}<br>Echte Portionen variieren je nach Imbiss/Restaurant.`;
   if(f.src==='off') return `Quelle: Open Food Facts${f.ean?' · Barcode '+esc(f.ean):''}${f.updated?' · Stand '+esc(f.updated):''} · Herstellerangabe laut Community-Daten · Lizenz ODbL (© Open Food Facts contributors).${f.allergens?'<br>Allergene: '+esc(f.allergens):''}${f.ingredients?'<br>Zutaten: '+esc(f.ingredients.slice(0,400)):''}`;
+  if(f.src==='com') return `Von Nutzern erfasst und geprüft${f.ean?' · Barcode '+esc(f.ean):''} · Angaben von der Verpackung.`;
   if(f.src==='usda') return `Quelle: USDA FoodData Central${f.dataType?' ('+esc(f.dataType)+')':''} · FDC-ID ${esc(String(f.id).slice(4))}${f.updated?' · Stand '+esc(f.updated):''} · US-Referenzwert, gemeinfrei (CC0). Name auf Englisch; Salz aus Natrium berechnet (× 2,5).`;
   if(f.src==='chain') return `<b>Herstellerangabe</b> ${esc(f.brand)} · Stand ${esc(f.updated||'')}<br>Quelle: ${esc(f.source||'')}${isP(f)?'<br>Der Hersteller nennt kein Portionsgewicht – Werte gelten je Portion.':''}`;
   if(f.src==='tr') return `<b>Schätzwert (rezeptbasiert)</b>${f.region?' · Region: '+esc(f.region):''}${f.prep?' · '+(f.prep==='restoran'?'Restaurant-Variante':'hausgemacht'):''}<br>${esc(f.source||'')}${f.recipe?'<br>Standardrezept: '+esc(f.recipe):''}`;
@@ -719,23 +728,32 @@ function foodSheet(f, presetG){
 
 // ---------- Eigenes Lebensmittel ----------
 $('#aOwn').onclick=()=>ownFood({});
-function ownFood(pre){
+function ownFood(pre){ const L=F.lang==='en';
   const fld=(id,l,v='',type='number')=>`<div><label>${l}</label><input id="${id}" type="${type}" ${type==='number'?'inputmode="decimal" step="any"':''} value="${esc(v)}"></div>`;
-  openSheet(`<h2>Eigenes Lebensmittel</h2><div class="small mut">Werte pro 100 g bzw. 100 ml von der Verpackung. Leere Felder werden als „unbekannt“ gespeichert – nicht als 0.</div>
+  openSheet(`<h2>Eigenes Lebensmittel</h2>${pre.note?`<p class="small" role="status" style="color:var(--warn);margin:0 0 6px">${esc(pre.note)}</p>`:''}<div class="small mut">Werte pro 100 g bzw. 100 ml von der Verpackung. Leere Felder werden als „unbekannt“ gespeichert – nicht als 0.</div>
    ${fld('oN','Name *',pre.n||'','text')}<div class="grid2">${fld('oB','Marke',pre.brand||'','text')}${fld('oE','Barcode (EAN)',pre.ean||'','text')}</div>
    <div class="grid2"><div><label>Einheit</label><select id="oU"><option value="g">g</option><option value="ml">ml</option></select></div>${fld('oK','Kalorien kcal *')}</div>
-   <div class="grid3">${fld('oP','Eiweiß g')}${fld('oC','Kohlenh. g')}${fld('oF','Fett g')}${fld('oS','davon ges. g')}${fld('oZ','Zucker g')}${fld('oBa','Ballastst. g')}${fld('oSa','Salz g')}${fld('oPg','Portion g')}${fld('oPl','Portion Name','1 Portion','text')}</div>
-   <button class="pri" style="width:100%;margin-top:12px" id="oSave">Speichern</button>`);
+   <div class="grid3">${fld('oP','Eiweiß g')}${fld('oC','Kohlenh. g')}${fld('oF','Fett g')}${fld('oS','davon ges. g')}${fld('oZ','Zucker g')}${fld('oBa','Ballastst. g')}${fld('oSa','Salz g')}${fld('oPg','Portion g',pre.portion??'')}${fld('oPl','Portion Name','1 Portion','text')}</div>
+   <button class="pri" style="width:100%;margin-top:12px" id="oSave">${pre.share?(L?'Save and suggest for everyone':'Speichern und für alle vorschlagen'):'Speichern'}</button>${pre.share?`<button class="mp-sec" id="oMine">${L?'Save for me only':'Nur für mich speichern'}</button><p class="small mut" style="text-align:center;margin:8px 0 0">${L?'Suggested products are checked first. Only the product details are sent, no photos and nothing about you.':'Vorschläge werden erst geprüft. Gesendet werden nur die Produktangaben, keine Fotos und nichts über dich.'}</p>`:''}`);
   if(pre.unit==='ml') $('#oU').value='ml';
   if(pre.vals){ const m={kcal:'oK',p:'oP',c:'oC',f:'oF',sat:'oS',sug:'oZ',fib:'oBa',salt:'oSa'}; Object.entries(m).forEach(([k,id])=>{ if(pre.vals[k]!=null) $('#'+id).value=pre.vals[k]; }); if(pre.unit) $('#oU').value=pre.unit; }
-  $('#oSave').onclick=async()=>{const v=(id)=>{const x=$('#'+id).value.trim();return x===''?null:parseFloat(x.replace(',','.'));};
+  if(pre.share) $('#oMine').onclick=()=>save(false);
+  $('#oSave').onclick=()=>save(!!pre.share);
+  const save=async(share)=>{const v=(id)=>{const x=$('#'+id).value.trim();return x===''?null:parseFloat(x.replace(',','.'));};
     const n=$('#oN').value.trim(), k=v('oK'); if(!n||!Number.isFinite(k)||k<0){toast('Gib einen Namen und gültige Kalorien pro 100 g/ml ein');return;}
     if(k>950){toast('Mehr als 950 kcal/100 g ist nicht plausibel');return;}
     const f={n,brand:$('#oB').value.trim()||null,ean:$('#oE').value.replace(/\D/g,'')||null,unit:$('#oU').value,kcal:k,kj:Math.round(k*4.184),p:v('oP'),c:v('oC'),f:v('oF'),sat:v('oS'),sug:v('oZ'),fib:v('oBa'),salt:v('oSa'),src:'user',updated:F.today()};
     const pg=v('oPg'); if(pg) f.portion={g:pg,label:$('#oPl').value||'1 Portion'};
     const macro=(f.p||0)+(f.c||0)+(f.f||0); if(macro>100){toast('Eiweiß+KH+Fett > 100 g – bitte prüfen');return;}
-    try{const saved=await F.saveCustom(f); toast('Gespeichert'); foodSheet(saved);}catch(e){toast('Das Gerät konnte das Produkt nicht speichern.');} };
+    if(share){ if(!PackageScan.validCode(f.ean||'')){toast(L?'Please check the barcode number':'Bitte die Barcode-Nummer prüfen');return;} if([f.p,f.c,f.f].some(x=>x==null)){toast(L?'To suggest it, please fill in protein, carbs and fat':'Zum Vorschlagen bitte Eiweiß, Kohlenhydrate und Fett ausfüllen');return;} }
+    try{const saved=await F.saveCustom(f); toast(L?'Saved':'Gespeichert'); foodSheet(saved); if(share) shareFood(saved);}catch(e){toast('Das Gerät konnte das Produkt nicht speichern.');} };
 }
+
+async function shareFood(f){ const L=F.lang==='en';
+  try{ const {ean,n,brand,unit,kcal,p,c,f:fat,sat,sug,fib,salt,portion}=f;
+    const r=await fetch(MP_API.replace('/meal-photo','/food/share'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ean,n,brand,unit,kcal,p,c,f:fat,sat,sug,fib,salt,portion}),signal:AbortSignal.timeout(10000)});
+    if(!r.ok) throw new Error(r.status); toast(L?'✓ Saved and suggested. Thank you!':'✓ Gespeichert und vorgeschlagen. Danke!');
+  }catch(e){ toast(L?'Saved on your device. The suggestion could not be sent.':'Auf deinem Gerät gespeichert. Der Vorschlag ging nicht raus.'); } }
 
 // ---------- Rezept ----------
 $('#aRecipe').onclick=()=>recipeSheet();
@@ -1136,12 +1154,7 @@ function fsWithin(promise,ms,fallback){
     .finally(()=>clearTimeout(timer));
 }
 async function packageBarcode(photo){
-  const reader=await barcodeReader();
-  const canvas=await photo.canvas(1500);
-  try{
-    const pixels=new ZXing.HTMLCanvasElementLuminanceSource(canvas);
-    return reader.decodeBitmap(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(pixels))).getText();
-  }catch(e){ return null; }
+  return readCode(await photo.canvas(2000)).catch(()=>null);
 }
 async function fsBarcodeProduct(photo){
   const code=await packageBarcode(photo);
@@ -1654,7 +1667,7 @@ function ocrParse(text){
   // Werte mit verlorenem Komma / „9“ statt „g“: Kandidaten bilden und per Kalorienprobe + Logik (ges. ≤ Fett, Zucker ≤ KH) wählen
   const raw={}; for(const L of lines){ const l=L.toLowerCase(); const k=/ges[äa]tt|saturat/.test(l)?'sat':/zucker|sugar/.test(l)?'sug':/kohlenhydr|carbohydr/.test(l)?'c':/eiwei|protein/.test(l)?'p':/ballast|fib/.test(l)?'fib':/salz|salt/.test(l)?'salt':/fett|fat/.test(l)?'f':null; if(!k) continue;
     const m=L.match(/(\d+)\|9/)||L.match(/(?:^|\s)(\d{2,3})\s*g?\s*$/); if(m&&!/[.,]\d/.test(L.slice(m.index,m.index+m[0].length+2))) raw[k]=m[1]; }
-  const cands=d=>{ if(/^0\d/.test(d)) return [+('0.'+d.slice(1))]; const out=[+d]; if(d.length>1) out.push(+(d.slice(0,-1)+'.'+d.slice(-1))); if(d.length>2) out.push(+(d.slice(0,-2)+'.'+d.slice(-2))); return out.filter(x=>x<=100); };
+  const cands=d=>{ if(/^0\d/.test(d)) return [+('0.'+d.slice(1))]; const out=[+d]; if(d.length>1) out.push(+(d.slice(0,-1)+'.'+d.slice(-1))); if(d.length>1&&d.endsWith('9')) out.push(+d.slice(0,-1)); /* „319g“ = 31 g */ if(d.length>2) out.push(+(d.slice(0,-2)+'.'+d.slice(-2))); return out.filter(x=>x<=100); };
   const keys=Object.keys(raw); if(keys.length&&keys.length<=6){ const opts=keys.map(k=>cands(raw[k])); let best=null;
     const rec=(i,cur,chg)=>{ if(i===keys.length){ const w={...v,...cur}; let sc=chg*5; if(w.kcal!=null&&w.p!=null&&w.c!=null&&w.f!=null) sc+=Math.abs(4*w.p+4*w.c+9*w.f+2*(w.fib||0)-w.kcal); if(w.sat!=null&&w.f!=null&&w.sat>w.f) sc+=1e3; if(w.sug!=null&&w.c!=null&&w.sug>w.c) sc+=1e3; if(w.salt!=null&&w.salt>30) sc+=1e3; if(!best||sc<best.sc) best={sc,cur:{...cur}}; return; }
       opts[i].forEach((o,j)=>{ cur[keys[i]]=o; rec(i+1,cur,chg+(j>0?1:0)); }); };
@@ -1711,7 +1724,7 @@ async function ocrPrep(file){ const bmp=await createImageBitmap(file); const sc=
   const g=cv.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(bmp,0,0,cv.width,cv.height); bmp.close(); const im=g.getImageData(0,0,cv.width,cv.height), d=im.data; let lo=255,hi=0; const gr=new Uint8ClampedArray(d.length/4);
   for(let i=0,j=0;i<d.length;i+=4,j++){ const y=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; gr[j]=y; } const hist=new Array(256).fill(0); gr.forEach(y=>hist[y|0]++); let acc=0; const N=gr.length; for(let k=0;k<256;k++){ acc+=hist[k]; if(acc>N*0.02&&lo===255) lo=k; if(acc>N*0.98){ hi=k; break; } }
   const span=Math.max(1,hi-lo); for(let i=0,j=0;i<d.length;i+=4,j++){ const y=Math.max(0,Math.min(255,(gr[j]-lo)*255/span)); d[i]=d[i+1]=d[i+2]=y; } g.putImageData(im,0,0); return await new Promise(r=>cv.toBlob(r,'image/png')); }
-async function ocrRun(file){
+async function ocrRun(file,pre={}){
   if (!await allowNutritionPhoto()) return;
   openSheet(`<h2>📄 Nährwerttabelle</h2><div class="fsbar"><i id="ocrBar"></i></div><p class="small mut" id="ocrSt">Lade Texterkennung …</p>`);
   const st=t=>{ const e=$('#ocrSt'); if(e) e.textContent=t; }, bar=p=>{ const e=$('#ocrBar'); if(e) e.style.width=p+'%'; };
@@ -1726,7 +1739,7 @@ async function ocrRun(file){
       <p class="small ${r.check===false?'':'mut'}">${r.check===true?'✓ Kalorien passen zu Eiweiß/KH/Fett.':r.check===false?'⚠️ Kalorien passen nicht zu Eiweiß/KH/Fett – bitte prüfen.':'Bitte Werte mit der Verpackung vergleichen.'} · ${(ms/1000).toFixed(1)} s</p>`:'<p class="mut">Keine Nährwerte erkannt. Tipp: Tabelle gerade, nah und gut beleuchtet fotografieren.</p>'}
       <button class="pri" id="ocrUse" style="width:100%">✏️ Prüfen & als eigenes Lebensmittel speichern</button><button id="ocrAgain" style="width:100%;margin-top:6px">📄 Neues Foto</button>
       <details class="small mut"><summary>Erkannter Text</summary><pre style="white-space:pre-wrap">${esc((data.text||'').slice(0,1500))}</pre></details>`);
-    $('#ocrUse').onclick=()=>ownFood({n:'',vals:v,unit:r.unit}); $('#ocrAgain').onclick=()=>{ fsStart(); };
+    $('#ocrUse').onclick=()=>ownFood({n:'',...pre,vals:v,unit:r.unit}); $('#ocrAgain').onclick=()=>pre.ean?captureSheet(pre):fsStart();
   }catch(e){ openSheet(`<h2>📄 Nährwerttabelle</h2><p class="mut">Texterkennung fehlgeschlagen (${esc(String(e&&e.message||e).slice(0,120))}).${navigator.onLine?'':' Beim ersten Mal wird Internet zum Laden der Texterkennung (ca. 6 MB) benötigt.'}</p>`); }
 }
 
@@ -1828,108 +1841,117 @@ async function refStats(){
 }
 
 // ---------- Barcode-Scanner ----------
-let scanStream=null, scanLoop=null;
-$('#aScan').onclick=scanSheet;
+$('#aScan').onclick=()=>scanSheet();
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s);});}
 let barcodeLibrary;
-async function barcodeReader(){
-  if(!window.ZXing){
-    if(!barcodeLibrary) barcodeLibrary=loadScript('foodscan/vendor/barcode/zxing.min.js').catch(error=>{ barcodeLibrary=null; throw error; });
-    await barcodeLibrary;
-  }
-  const hints=new Map();
-  hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E]);
-  hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-  return new ZXing.BrowserMultiFormatReader(hints);
+function loadBarcode(){
+  return barcodeLibrary||(barcodeLibrary=(async()=>{
+    await loadScript('foodscan/vendor/barcode/zxing-reader.js');
+    await ZXingWASM.prepareZXingModule({overrides:{locateFile:f=>'foodscan/vendor/barcode/'+f},fireImmediately:true});
+  })().catch(e=>{ barcodeLibrary=null; throw e; }));
+}
+/* Leinwand → EAN/UPC oder null. Wirft nur, wenn der Leser nicht geladen werden kann. */
+async function readCode(canvas){
+  await loadBarcode();
+  const px=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,canvas.width,canvas.height);
+  const hits=await ZXingWASM.readBarcodes(px,{formats:['EAN-13','EAN-8','UPC-A','UPC-E'],tryHarder:true,maxNumberOfSymbols:1});
+  return hits[0]?.text||null;
 }
 async function readBarcodePhoto(input,status){
-  const file=input.files[0];
-  input.value='';
-  if(!file) return null;
-  status.textContent='Lese Barcode …';
-  const url=URL.createObjectURL(file);
-  let reader;
+  const file=input.files[0]; input.value=''; if(!file) return null;
+  const L=F.lang==='en', photo=fsProductPhoto(file);
+  status.textContent=L?'Reading barcode …':'Lese Barcode …';
   try{
-    reader=await barcodeReader();
-  }catch(e){
-    status.textContent='Barcode-Scanner konnte nicht geladen werden. Gib die Nummer ein.';
-    URL.revokeObjectURL(url);
-    return null;
-  }
-  try{
-    const result=await reader.decodeFromImageUrl(url);
-    return result.getText();
-  }catch(e){
-    status.textContent='Barcode nicht lesbar. Fotografiere ihn gerade und vollständig oder gib die Nummer ein.';
-    return null;
-  }finally{
-    reader.reset();
-    URL.revokeObjectURL(url);
-  }
+    await loadBarcode();
+    for(const size of [2000,1000]){ const code=await readCode(await photo.canvas(size)); if(code) return code; }
+    status.textContent=L?'Barcode not readable. Photograph it straight and completely, or type the number.':'Barcode nicht lesbar. Fotografiere ihn gerade und vollständig oder gib die Nummer ein.';
+  }catch(e){ status.textContent=L?'The barcode could not be read. Please type the number.':'Barcode konnte nicht gelesen werden. Gib die Nummer ein.'; }
+  finally{ photo.close(); }
+  return null;
 }
 async function scanSheet(){
-  const camera = true;
-  openSheet(`<h2>Barcode</h2>${camera?`<div class="scanframe"><video id="scanVideo" playsinline muted autoplay></video></div><div class="small mut" id="scanSt" style="margin:8px 0">Kamera wird gestartet …</div>
-    <label for="scanPhoto">Barcode fotografieren</label><input id="scanPhoto" type="file" accept="image/*" capture="environment">`:'<p class="mut">Kamera ist vorübergehend offline.</p>'}
-    <label for="eanIn">oder Barcode eintippen</label><div class="row"><input id="eanIn" inputmode="numeric" placeholder="z. B. 4001686301265"><button class="pri" id="eanGo">OK</button></div>`);
-  $('#eanGo').onclick=()=>handleCode($('#eanIn').value);
-  if (!camera) return;
-  const st=$('#scanSt'), photo=$('#scanPhoto'), video=$('#scanVideo');
-  let readingPhoto=false;
-  photo.onchange=async()=>{
-    readingPhoto=true;
-    const code=await readBarcodePhoto(photo,st);
-    readingPhoto=false;
-    if(code&&photo.isConnected&&$('#sheet').classList.contains('on')) handleCode(code);
-  };
+  const L=F.lang==='en';
+  const d=aivOpen('cam scan',`<div class="camf"><video id="scanVideo" autoplay playsinline muted></video><div class="scang" id="scanBox"></div><p class="camhint" id="scanSt" role="status">${L?'Starting camera …':'Kamera wird gestartet …'}</p><button class="scanx2" id="scanZoom" hidden>2×</button></div>
+    <div class="camb"><button class="camgal" id="scanPic"><span>🖼️</span>${L?'Photo':'Foto wählen'}</button><button class="camgal" id="scanType"><span>⌨️</span>${L?'Type number':'Nummer tippen'}</button><button class="camgal" id="scanTorch" hidden><span>🔦</span>${L?'Light':'Licht'}</button></div>
+    <form class="scann" id="scanForm" hidden><input id="eanIn" inputmode="numeric" autocomplete="off" aria-label="${L?'Barcode number':'Barcode-Nummer'}" placeholder="${L?'Number below the bars':'Nummer unter den Strichen'}"><button class="pri">OK</button></form>
+    <input type="file" id="scanPhoto" accept="image/*" hidden>`);
+  d.querySelector('.aipill').textContent='Barcode';
+  const st=$('#scanSt'), video=$('#scanVideo'), photo=$('#scanPhoto'); let paused=false;
+  const found=code=>{ paused=true; $('#scanBox').classList.add('ok'); st.textContent='✓ '+code; setTimeout(()=>{ if(d.isConnected){ aivClose(); handleCode(code); } },180); };
+  $('#scanPic').onclick=()=>photo.click();
+  photo.onchange=async()=>{ paused=true; const code=await readBarcodePhoto(photo,st); if(!d.isConnected) return; if(code) found(code); else paused=false; };
+  $('#scanType').onclick=()=>{ $('#scanForm').hidden=false; $('#eanIn').focus(); };
+  $('#scanForm').onsubmit=e=>{ e.preventDefault(); const code=$('#eanIn').value.replace(/\D/g,'');
+    if(!PackageScan.validCode(code)){ st.textContent=L?'Please check the number, a digit is wrong or missing.':'Bitte Nummer prüfen, eine Ziffer fehlt oder ist falsch.'; return; } found(code); };
   try{
-    const active=()=>video.isConnected&&$('#sheet').classList.contains('on');
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
-    if(!active()){ stream.getTracks().forEach(t=>t.stop()); return; }
-    scanStream=stream;
-    video.srcObject=stream;
-    const reader=await barcodeReader();
-    if(!active()||scanStream!==stream) return;
-    await video.play();
-    if(!active()||scanStream!==stream) return;
-    st.textContent='Barcode in den roten Rahmen halten';
-    const frame=document.createElement('canvas');
-    const ctx=frame.getContext('2d',{willReadFrequently:true});
-    const tick=()=>{
-      if(!active()||scanStream!==stream) return;
-      if(video.readyState>=2&&!readingPhoto){
-        const scale=Math.min(1,960/video.videoWidth);
-        const w=Math.round(video.videoWidth*scale), h=Math.round(video.videoHeight*scale);
+    // Hohe Auflösung: auch kleine oder weiter entfernte Codes bleiben lesbar
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    if(!d.isConnected){ stream.getTracks().forEach(t=>t.stop()); return; }
+    aivStream=stream; video.srcObject=stream;
+    await Promise.all([video.play(),loadBarcode()]);
+    if(!d.isConnected) return;
+    const track=stream.getVideoTracks()[0], cap=track.getCapabilities?.()||{};
+    if(cap.torch){ const b=$('#scanTorch'); let on=false; b.hidden=false; b.onclick=async()=>{ on=!on; try{ await track.applyConstraints({advanced:[{torch:on}]}); b.classList.toggle('on',on); }catch(e){} }; }
+    if(cap.zoom&&cap.zoom.max>=2){ const b=$('#scanZoom'); let z=1; b.hidden=false; b.onclick=async()=>{ const to=z===1?2:1; try{ await track.applyConstraints({advanced:[{zoom:Math.max(cap.zoom.min||1,to)}]}); z=to; b.textContent=z===1?'2×':'1×'; }catch(e){} }; }
+    const ready=L?'Hold the barcode in the frame':'Barcode in den Rahmen halten', frame=document.createElement('canvas'), ctx=frame.getContext('2d',{willReadFrequently:true}), t0=Date.now();
+    st.textContent=ready;
+    while(d.isConnected&&aivStream===stream){
+      if(video.readyState>=2&&!paused){
+        const k=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight)), w=Math.round(video.videoWidth*k), h=Math.round(video.videoHeight*k);
         if(frame.width!==w||frame.height!==h){ frame.width=w; frame.height=h; }
         ctx.drawImage(video,0,0,w,h);
-        try{
-          const pixels=new ZXing.HTMLCanvasElementLuminanceSource(frame);
-          const result=reader.decodeBitmap(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(pixels)));
-          handleCode(result.getText());
-          return;
-        }catch(e){ /* Weiter scannen, bis ein vollständiger Barcode im Bild ist. */ }
+        const code=await readCode(frame);
+        if(code&&!paused&&d.isConnected){ found(code); return; }
+        if(!paused&&Date.now()-t0>8000&&st.textContent===ready) st.textContent=L?'Not found yet? Move back a little, use the light or type the number.':'Klappt nicht? Etwas weiter weg halten, Licht an oder Nummer tippen.';
       }
-      scanLoop=setTimeout(tick,250);
-    };
-    tick();
-  }catch(e){
-    if(video.isConnected&&$('#sheet').classList.contains('on')){
-      stopScan();
-      if(!readingPhoto) st.textContent='Live-Scanner nicht verfügbar. Fotografiere den Barcode oder gib die Nummer ein.';
+      await new Promise(r=>setTimeout(r,90));
     }
+  }catch(e){
+    if(d.isConnected&&!paused) st.textContent=L?'Live scanner not available. Choose a photo or type the number.':'Live-Scanner nicht verfügbar. Wähle ein Foto oder tippe die Nummer.';
   }
 }
-function stopScan(){ clearTimeout(scanLoop); if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;} }
 let handling=false;
 async function handleCode(code){
-  code=String(code||'').replace(/\D/g,''); if(code.length<8||handling) return; handling=true; stopScan();
+  const L=F.lang==='en';
+  code=String(code||'').replace(/\D/g,''); if(code.length<8||handling) return; handling=true;
   if(navigator.vibrate) navigator.vibrate(60);
-  $('#sheetBody').innerHTML=`<div class="loader">Suche Barcode ${esc(code)} …</div>`;
+  openSheet(`<div class="loader">${L?'Looking up barcode':'Suche Barcode'} ${esc(code)} …</div>`);
   try{ const f=await F.lookupBarcode(code);
-    if(f){ foodSheet(f); if(f.kcal==null) toast('Für dieses Produkt fehlen Nährwerte – bitte ergänzen'); }
-    else $('#sheetBody').innerHTML=`<h2>Nicht gefunden</h2><p class="mut">Barcode ${esc(code)} ist weder offline noch bei Open Food Facts bekannt.</p><button class="pri" id="nfOwn" style="width:100%">＋ Als eigenes Lebensmittel anlegen</button>`, $('#nfOwn').onclick=()=>ownFood({ean:code});
-  }catch(e){ $('#sheetBody').innerHTML=`<h2>Barcode ${esc(code)}</h2><p class="mut">${e.message==='offline'?'Du bist offline – Online-Abfrage nicht möglich.':'Abfrage fehlgeschlagen ('+esc(e.message)+').'}</p><button class="pri" id="nfOwn" style="width:100%">＋ Selbst anlegen</button>`; $('#nfOwn').onclick=()=>ownFood({ean:code}); }
+    if(f&&f.kcal!=null) foodSheet(f);
+    else captureSheet({ean:code,n:f?.n,brand:f?.brand,unit:f?.unit},f?(L?'We know this product, but its nutrition values are missing.':'Das Produkt kennen wir, aber die Nährwerte fehlen.'):'');
+  }catch(e){ captureSheet({ean:code},e.message==='offline'?(L?'You are offline, so we could not look it up.':'Du bist offline, deshalb konnten wir nicht nachsehen.'):(L?'The lookup did not work just now.':'Die Abfrage hat gerade nicht geklappt.')); }
   handling=false;
+}
+/* Unbekannter Barcode: Packung fotografieren → Werte prüfen → unter dem Barcode auf dem Gerät speichern */
+function captureSheet(pre,why){
+  const L=F.lang==='en', pics={}; pre={...pre,share:true};
+  openSheet(`<h2>${why?(L?'Values missing':'Werte fehlen noch'):(L?'New product':'Neues Produkt')}</h2>
+    <p style="margin:0">${esc(why||(L?'We do not know this barcode yet.':'Diesen Barcode kennen wir noch nicht.'))} ${L?'Take two photos of the package. Next time the scanner finds it right away.':'Mach zwei Fotos von der Packung, dann findet der Scanner sie beim nächsten Mal sofort.'}</p>
+    <p class="small mut" style="margin:4px 0 0">Barcode ${esc(pre.ean)}</p>
+    <div class="capg"><button class="capb" data-p="front"><span>📦</span>${L?'1. Front':'1. Vorderseite'}</button><button class="capb" data-p="table"><span>📋</span>${L?'2. Nutrition table':'2. Nährwerttabelle'}</button></div>
+    <input type="file" id="capFile" accept="image/*" capture="environment" hidden>
+    <p class="small" id="capSt" role="status" style="min-height:20px;margin:0 0 6px"></p>
+    <button class="pri mp-big" id="capGo" disabled>✦ ${L?'Read values':'Werte auslesen'}</button>
+    <button class="mp-sec" id="capOwn">✏️ ${L?'Type it in myself':'Selbst eintippen'}</button>
+    <p class="small mut" style="text-align:center">${L?'The photos are read by an external AI provider if you allow it, otherwise on your device.':'Die Fotos liest ein externer KI-Anbieter, wenn du zustimmst, sonst dein Gerät selbst.'} <a href="datenschutz.html#ki" target="_blank" rel="noopener" style="color:#c6ff3d">${L?'Privacy (German)':'Datenschutz'}</a></p>`);
+  $('#sheet').scrollTop=0;
+  const file=$('#capFile'), go=$('#capGo'), st=$('#capSt'); let which='front';
+  $$('#sheetBody [data-p]').forEach(b=>b.onclick=()=>{ which=b.dataset.p; file.value=''; file.click(); });
+  file.onchange=async()=>{ const f=file.files[0], p=which; if(!f) return;
+    try{ const img=await mpImage(f,1600); pics[p]={file:f,img}; const b=$(`#sheetBody [data-p="${p}"]`); if(!b) return; b.classList.add('on'); b.style.backgroundImage=`url('${img}')`; go.disabled=!pics.table; st.textContent=pics.table?'':(L?'Now the nutrition table.':'Jetzt noch die Nährwerttabelle.'); }
+    catch(e){ st.textContent=L?'Could not open the photo.':'Foto konnte nicht geöffnet werden.'; } };
+  $('#capOwn').onclick=()=>ownFood(pre);
+  go.onclick=async()=>{
+    go.disabled=true;
+    if(!await aiAllowed(true)){ ocrRun(pics.table.file,pre); return; }   // ohne Zustimmung oder unter 18: Texterkennung auf dem Gerät
+    st.textContent=L?'Reading the package …':'Lese die Packung …';
+    let j=null; try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:[pics.table,pics.front].filter(Boolean).map(x=>x.img.split(',')[1]),mime:'image/jpeg',lang:L?'en':'de',ai18:true}),signal:AbortSignal.timeout(60000)}); j=await r.json(); }catch(e){}
+    if(!go.isConnected||!$('#sheet').classList.contains('on')) return;
+    if(!j?.ok){ ocrRun(pics.table.file,pre); return; }
+    const x=j.label; if(!x||x.kcal==null){ go.disabled=false; st.textContent=L?'The table was not readable. Photograph it closer and straight.':'Die Tabelle war nicht lesbar. Fotografiere sie näher und gerade.'; return; }
+    const off=x.p!=null&&x.c!=null&&x.f!=null&&Math.abs(4*x.p+4*x.c+9*x.f+2*(x.fib||0)-x.kcal)>Math.max(40,x.kcal*.25);
+    ownFood({...pre,n:x.name||pre.n,brand:x.brand||pre.brand,unit:x.unit,portion:x.portion,vals:x,note:off?(L?'⚠️ Calories do not match protein, carbs and fat. Please compare with the package.':'⚠️ Die Kalorien passen nicht zu Eiweiß, Kohlenhydraten und Fett. Bitte mit der Packung vergleichen.'):(L?'Read from your photos. Please compare briefly with the package.':'Aus deinen Fotos gelesen. Bitte kurz mit der Packung vergleichen.')});
+  };
 }
 
 // ---------- COACH ----------
