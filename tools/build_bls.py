@@ -106,6 +106,9 @@ RECIPES = [
 ]
 names = {r[0]: r[1] for r in foods}
 est_rows = []
+# Im BLS fehlende Werte, sonst fehlt der ganze Nährwert des Gerichts: (Lebensmittel, Spalte) → g je 100 g
+LUECKEN = {('F501902', 4): 0.1,  # Fett Ananas-Konserve, wie Ananas roh und in Saft (F501100, F5A1902)
+           ('T121902', 7): 0.0}  # Ballaststoffe Thunfisch: Fisch enthält keine
 for i, (name, alias, portion, ings) in enumerate(RECIPES):
     tot = sum(g for _, g in ings)
     acc = [0.0] * 9
@@ -113,7 +116,7 @@ for i, (name, alias, portion, ings) in enumerate(RECIPES):
     for code, g in ings:
         row = by_code[code]
         for k in range(9):
-            val = row[4 + k]
+            val = row[4 + k] if row[4 + k] is not None else LUECKEN.get((code, k))
             if val is None:
                 unknown[k] = True
             else:
