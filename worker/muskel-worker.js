@@ -164,6 +164,7 @@ function keyOk(k) {
   if (/^cc-[A-Z]{2}$/.test(k)) return true;
   if (/^f(wl|rs|rg|pf)-all$/.test(k)) return true;                    // Registrierungs-Trichter, Profil ausgefüllt (pf)
   if ((m = k.match(/^f(wl|rs|rg|pf)-(\d{8})$/))) return dateOk(m[2]);
+  if (/^ag-(14|18|25|35|45|55)$/.test(k)) return true;                 // Altersgruppe neuer Profile (nur Summe)
   if (/^c-\d{6}$/.test(k)) return true;
   if ((m = k.match(/^on-(\d{6,10})$/))) return Math.abs(Number(m[1]) - Math.floor(Date.now() / ON_W)) <= 1;
   return false;
