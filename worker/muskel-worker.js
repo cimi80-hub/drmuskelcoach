@@ -16,6 +16,8 @@ import { handleAuth, handleAdminAccounts, stripeWebhook, appleNotify, anonIap, g
 import { handleMove, moveCleanup } from './umove.js';
 import { profileName, cleanupProfileNames } from './profile-names.js';
 import { DIARY_SYS, diaryItems } from './diary-scan.js';
+import { LABEL_SYS, labelItem } from './label-scan.js';
+import { shareFood, sharedFood, searchShared, adminFoods } from './food-share.js';
 import { websiteLikes, cleanupWebsiteLikes } from './website-likes.js';
 const LIMIT_HOUR = 3;        // Einsendungen je Gerät/Netz pro Stunde
 const LIMIT_DAY = 10;        // … pro Tag
@@ -656,8 +658,8 @@ async function foodSearch(req, env, url, ctx) {
   if (!upOk(40)) return json(req, env, { ok: false, error: 'busy' }, 429);
   const t0 = Date.now();
   const useFdc = ENGLISHISH.test(q) || !!env.FDC_API_KEY;
-  const [off, fdc] = await Promise.allSettled([offSearch(q), useFdc ? fdcSearch(q, env) : Promise.resolve([])]);
-  const list = rankFood([...(off.status === 'fulfilled' ? off.value.list : []), ...(fdc.status === 'fulfilled' ? fdc.value : [])], q).slice(0, 40);
+  const [off, fdc, own] = await Promise.allSettled([offSearch(q), useFdc ? fdcSearch(q, env) : Promise.resolve([]), searchShared(env.DB, q)]);
+  const list = rankFood([...(own.status === 'fulfilled' ? own.value : []), ...(off.status === 'fulfilled' ? off.value.list : []), ...(fdc.status === 'fulfilled' ? fdc.value : [])], q).slice(0, 40);
   const src = { off: off.status === 'fulfilled' ? off.value.via : 'error', dbg: off.status === 'fulfilled' ? off.value.dbg : String(off.reason && off.reason.message), usda: !useFdc ? 'skip' : fdc.status === 'fulfilled' ? 'ok' : 'error' };
   const d = { ok: true, q, n: list.length, ms: Date.now() - t0, src, items: list };
   if (off.status === 'fulfilled' || list.length) ctx && ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${list.length && !/50\d|err/.test(JSON.stringify(src.dbg || '')) ? 259200 : 3600}` } })));
@@ -669,13 +671,13 @@ async function foodEan(req, env, code) {
   if (code.length < 6 || code.length > 14) return json(req, env, { ok: false, error: 'code' }, 400);
   const row = await env.DB.prepare('SELECT ts, data FROM food_ean WHERE ean = ?').bind(code).first();
   const now = Date.now();
-  if (row && now - row.ts < (row.data ? 30 : 3) * 864e5) return foodJson(req, env, { ok: true, cached: true, item: row.data ? JSON.parse(row.data) : null });
+  if (row && now - row.ts < (row.data ? 30 : 3) * 864e5) return foodJson(req, env, { ok: true, cached: true, item: row.data ? JSON.parse(row.data) : await sharedFood(env.DB, code) });
   if (!upOk(60)) return json(req, env, { ok: false, error: 'busy' }, 429);
   const r = await fetchT(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${OFF_FIELDS}&lc=de`);
   if (!r.ok && r.status !== 404) return json(req, env, { ok: false, error: 'upstream' }, 502);
   const j = await r.json(); const item = j.status === 1 ? mapOFF(j.product) : null;
   await env.DB.prepare('INSERT OR REPLACE INTO food_ean (ean, ts, data) VALUES (?, ?, ?)').bind(code, now, item ? JSON.stringify(item) : null).run();
-  return foodJson(req, env, { ok: true, item });
+  return foodJson(req, env, { ok: true, item: item || await sharedFood(env.DB, code) });
 }
 const foodJson = (req, env, d) => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600', ...cors(req, env) } });
 
@@ -1011,10 +1013,12 @@ async function mealPhotoHandler(req, env) {
       + (lang === 'en' ? '\nIf no amount is given, assume a typical single portion. Split composite foods (e.g. a sandwich) into their parts only if that improves accuracy.' : '\nWenn keine Menge genannt ist, nimm eine typische Einzelportion an. Zusammengesetzte Speisen (z. B. Sandwich) nur aufteilen, wenn es genauer wird. Marken und Produkte so genau wie möglich benennen.');
     userParts = [{ text: (lang === 'en' ? 'Meal description: ' : 'Beschreibung der Mahlzeit: ') + txt }];
   } else {
-    const img = String(b.img || '').replace(/^data:image\/\w+;base64,/, '');
+    const label = Array.isArray(b.label) ? b.label.slice(0, 2).map(String) : null;   // Verpackung: Vorderseite und/oder Nährwerttabelle
+    const img = label ? label[0] || '' : String(b.img || '').replace(/^data:image\/\w+;base64,/, '');
     const mime = /^image\/(jpeg|png|webp)$/.test(b.mime) ? b.mime : 'image/jpeg';
-    if (img.length < 2000 || img.length > 1600000 || !/^[A-Za-z0-9+/=]+$/.test(img)) return json(req, env, { ok: false, error: 'img' }, 400);
-    if (b.diary) { sys = DIARY_SYS(today); userParts = [{ inline_data: { mime_type: mime, data: img } }, { text: 'Read the diary entries.' }]; }
+    if ((label || [img]).some((x) => x.length < 2000 || x.length > 1600000 || !/^[A-Za-z0-9+/=]+$/.test(x)) || !img) return json(req, env, { ok: false, error: 'img' }, 400);
+    if (label) { sys = LABEL_SYS; userParts = [...label.map((data) => ({ inline_data: { mime_type: mime, data } })), { text: 'Read the packaging.' }]; }
+    else if (b.diary) { sys = DIARY_SYS(today); userParts = [{ inline_data: { mime_type: mime, data: img } }, { text: 'Read the diary entries.' }]; }
     else { sys = MEAL_SYS[lang]; userParts = [{ inline_data: { mime_type: mime, data: img } }, { text: 'Analysiere diese Mahlzeit. / Analyse this meal.' }]; }
     const hint = clean(b.hint, 300);
     if (hint) userParts.push({ text: (lang === 'en' ? 'IMPORTANT – correction from the user (treat as true and recalculate dish, ingredients and amounts accordingly): ' : 'WICHTIG – Korrektur des Nutzers (gilt als richtig, berechne Gericht, Zutaten und Mengen danach neu): ') + hint });
@@ -1038,6 +1042,7 @@ async function mealPhotoHandler(req, env) {
       })).filter((it) => it.name);
       await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('meal-' + aiDay()).run();
       if (diary) return json(req, env, { ok: true, diary: true, ...diary, model });
+      if (b.label && !txt) return json(req, env, { ok: true, label: labelItem(o, clean, mnum), model });
       const desc = (Array.isArray(o.desc) ? o.desc : []).slice(0, 5).map((x) => clean(x, 160)).filter(Boolean);
       return json(req, env, { ok: true, dish: clean(o.dish, 80), desc, note: clean(o.note, 160), items, model });
     } catch (e) { last = 'Schlüssel ' + x.slot + ': ' + e.message; }
@@ -1207,6 +1212,7 @@ export default {
         return await ttsHandler(req, env, ctx);
       }
       if (url.pathname === '/food/search' && req.method === 'GET') return await foodSearch(req, env, url, ctx);
+      if (url.pathname === '/food/share' && req.method === 'POST') return await shareFood(req, env, { ...HB, plausible });
       const fe = url.pathname.match(/^\/food\/ean\/(\d{6,14})$/);
       if (fe && req.method === 'GET') return await foodEan(req, env, fe[1]);
       if (url.pathname === '/plan' || url.pathname.startsWith('/plan/')) {
@@ -1247,6 +1253,7 @@ export default {
           return json(req, env, { ok: true, items: results });
         }
         if (url.pathname === '/admin/feedback' && req.method === 'GET') return await adminList(req, env, url);
+        if (url.pathname === '/admin/foods') return await adminFoods(req, env, (d, s) => json(req, env, d, s));
         if (url.pathname === '/admin/stats' && req.method === 'POST') return await adminStats(req, env);
         if (url.pathname === '/admin/import' && req.method === 'POST') return await adminImport(req, env);
         if (url.pathname === '/admin/code' && req.method === 'POST') return await adminCode(req, env);

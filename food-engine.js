@@ -115,7 +115,7 @@
     tsCache.clear();
     if (byId.has(f.id)) { const i = foods.indexOf(byId.get(f.id)); if (i >= 0) foods.splice(i, 1); }
     foods.push(f); byId.set(f.id, f);
-    if (f.ean) byEan.set(String(f.ean), f);
+    if (f.ean && !(byEan.get(String(f.ean))?.src === 'user' && f.src !== 'user')) byEan.set(String(f.ean), f);   // selbst Erfasstes geht vor
   }
   const STATE_WORDS = ['roh', 'gekocht', 'gebraten', 'gegrillt', 'frittiert', 'gebacken', 'getrocknet', 'tiefgefroren', 'konserve', 'geraeuchert', 'geduenstet', 'geschmort', 'pochiert', 'gargezogen'];
   const STATE_RE = new RegExp(' (' + STATE_WORDS.join('|') + ') ');
@@ -667,7 +667,7 @@
     await tx(perDB, 'entries', 'readwrite', (s) => s.put(e));
     usage[food.id] = (usage[food.id] || 0) + 1; await kvSet('usage', usage);
     const rec = (await kvGet('recent', [])).filter((id) => id !== food.id); rec.unshift(food.id); await kvSet('recent', rec.slice(0, 40));
-    if (!byId.has(food.id) && (food.src === 'off' || food.src === 'usda')) await cacheOFF(food);
+    if (!byId.has(food.id) && ['off', 'com', 'usda'].includes(food.src)) await cacheOFF(food);
     return e;
   }
   // Einträge von der Apple Watch übernehmen (Texte = JSON aus dem Posteingang der iPhone-App).
@@ -775,7 +775,7 @@
     const clean = JSON.parse(JSON.stringify(f, (k, v) => (k.startsWith('_') ? undefined : v)));
     await tx(perDB, 'custom', 'readwrite', (s) => s.put(clean)); indexFood(f); return f;
   }
-  async function deleteCustom(id) { await tx(perDB, 'custom', 'readwrite', (s) => s.delete(id)); const f = byId.get(id); if (f) { foods.splice(foods.indexOf(f), 1); byId.delete(id); } }
+  async function deleteCustom(id) { await tx(perDB, 'custom', 'readwrite', (s) => s.delete(id)); const f = byId.get(id); if (f) { foods.splice(foods.indexOf(f), 1); byId.delete(id); if (f.ean && byEan.get(String(f.ean)) === f) byEan.delete(String(f.ean)); } }
   function buildRecipe(name, ings, servings) { // ings: [{food, grams}]
     const total = ings.reduce((a, i) => a + i.grams, 0); const r = { n: name, src: 'recipe', unit: 'g', ings: ings.map((i) => [i.food.id, i.grams, i.food.n]) };
     NUTR.forEach((k) => { let s = 0; let unk = false; ings.forEach((i) => { if (i.food[k] == null) unk = true; else s += i.food[k] * i.grams / 100; }); r[k] = unk ? null : round(s * 100 / total, 1); });
@@ -817,7 +817,8 @@
   const cleanItem = (f) => (f && f.n && f.id && (f.kcal == null || isFinite(f.kcal)) ? f : null);
   async function lookupBarcode(code) {
     code = String(code).replace(/\D/g, '');
-    if (byEan.has(code)) return byEan.get(code);
+    const twin = code.length === 12 ? '0' + code : code.length === 13 && code[0] === '0' ? code.slice(1) : '';   // UPC-A und EAN-13 mit führender 0 sind derselbe Code
+    const own = byEan.get(code) || byEan.get(twin); if (own) return own;
     if (!navigator.onLine) throw new Error('offline');
     try { const j = await srvGet('/food/ean/' + code, 6000); const f = cleanItem(j.item); if (f) { await cacheOFF(f); return byId.get(f.id) || f; } if (j.item === null) return null; } catch (e) { /* Ersatzweg */ }
     if (!rateOk('prod', 60)) throw new Error('rate');
@@ -860,7 +861,7 @@
   ];
   const nutrOf = (n) => { for (const w of NUT_WORDS) if (w[0].test(n)) return w; return null; };
   const disp = (f) => (f.src === 'tr' ? f.tr : f.n.split(/,\s/)[0]) + (f.src === 'chain' && f.brand ? ' von ' + f.brand : '');
-  const qualNote = (f) => f.q === 'est' ? ' (Schätzwert)' : (f.src === 'off' || f.src === 'chain') ? ' (Herstellerangabe)' : '';
+  const qualNote = (f) => f.q === 'est' ? ' (Schätzwert)' : (f.src === 'off' || f.src === 'com' || f.src === 'chain') ? ' (Herstellerangabe)' : '';
 
   async function daySummaryText() {
     const list = await getDay(today()); const t = sumEntries(list); const g = await getGoals(); const w = await getWater();

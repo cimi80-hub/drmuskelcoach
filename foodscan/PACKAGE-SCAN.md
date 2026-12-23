@@ -4,7 +4,7 @@
 
 Die bestehende PWA bedient iOS und Android über denselben Code. In der Ernährung führt **Foto-Scan → Verpackung scannen** zur Rückkamera oder zur Galerie.
 
-1. ZXing liest EAN und UPC aus dem Bild. Die App sucht die Nummer zuerst im lokalen Bestand und dann über den bestehenden Open-Food-Facts-Zugang.
+1. ZXing (zxing-wasm) liest EAN und UPC aus dem Bild. Die App sucht die Nummer zuerst im lokalen Bestand und dann über den bestehenden Open-Food-Facts-Zugang.
 2. Fehlt der Barcode oder fehlen Produktdaten, liest Tesseract.js das Etikett auf dem Gerät. Der Scanner versucht zusätzlich Ausschnitte und gedrehte Ansichten.
 3. Die Produktsuche filtert Nährwertzeilen und Zutatenüberschriften heraus und verwendet einen kurzen, bearbeitbaren Suchbegriff. Erkannte Varianten und Geschmacksrichtungen schränken die Treffer ein.
 4. Ein gültiger Barcode mit Produktwerten öffnet die Produktansicht zur Mengenbestätigung. Texttreffer werden zur Auswahl angeboten. Fehlt ein Treffer, lässt sich das Produkt mit den Verpackungswerten lokal anlegen.

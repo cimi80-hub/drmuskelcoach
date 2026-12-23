@@ -6327,6 +6327,9 @@ function devRender(){ const ov=$('devSheet');
     <h3 class="vh" data-k>👤 Kundennummern</h3>
     <div class="pc" id="nameBox" data-k></div>
 
+    <h3 class="vh" data-k>🛒 Neue Produkte freigeben</h3>
+    <div class="pc" id="foodBox" data-k></div>
+
     <h3 class="vh" data-k>📷 Foto- &amp; Barcode-Scan</h3>
     <div class="pc" id="scanBox" data-k></div>
 
@@ -7385,7 +7388,7 @@ async function custAdmin(){ const box=$('custBox'); if(!box) return;
   let t=0; $('cmQ').oninput=e=>{ clearTimeout(t); t=setTimeout(()=>{ CUST.q=e.target.value.trim(); CUST.off=0; custLoad(); },350); };
   $('cmF').onchange=e=>{ CUST.f=e.target.value; CUST.off=0; custLoad(); };
   $('cmCsv').onclick=async()=>{ const b=$('cmCsv'); b.disabled=true; try{ const r=await custApi('/admin/accounts.csv?q='+encodeURIComponent(CUST.q)+'&f='+CUST.f); const blob=await r.blob(); const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download='kunden-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }catch(e){ toast2(e.message||'Export fehlgeschlagen'); } b.disabled=false; };
-  custLoad(); anonLoad(); namesLoad(); }
+  custLoad(); anonLoad(); namesLoad(); foodsLoad(); }
 /* Namen aus neu ausgefüllten Profilen (Hinweis am Namensfeld, nur ab 18) */
 async function namesLoad(){ const B=$('nameBox'); if(!B) return;
   let j; try{ j=await (await custApi('/admin/accounts-names')).json(); if(!j.ok) throw Error('Server kennt die Liste noch nicht.'); }catch(e){ B.innerHTML='<p class="muted">'+esc(e.message||'Server nicht erreichbar')+'</p>'; return; }
@@ -7393,6 +7396,15 @@ async function namesLoad(){ const B=$('nameBox'); if(!B) return;
     <div class="cmlist">${j.items.map(r=>`<div class="coit"><div><b>${esc(r.name||'(ohne Namen)')}</b><small>${pnNo(r.nr)} · ${cdt(r.created)}</small></div><button class="iconbtn" style="flex:none;width:auto" data-nd="${esc(r.id)}" aria-label="${esc(r.name)} löschen">🗑️</button></div>`).join('')||'<p class="muted">Noch keine Kundennummern.</p>'}</div>`;
   B.onclick=async e=>{ const b=e.target.closest('[data-nd]'); if(!b||!confirm('Diesen Namen endgültig löschen?')) return;
     try{ const x=await (await custApi('/admin/accounts-names',{method:'POST',body:JSON.stringify({action:'delete',id:b.dataset.nd})})).json(); if(!x.ok) throw Error('Nicht möglich'); namesLoad(); }catch(er){ toast2(er.message); } }; }
+/* Von Nutzern erfasste Produkte: erst nach Freigabe für alle sichtbar */
+async function foodsLoad(){ const B=$('foodBox'); if(!B) return;
+  let j; try{ j=await (await custApi('/admin/foods')).json(); if(!j.ok) throw Error('Server kennt die Liste noch nicht.'); }catch(e){ B.innerHTML='<p class="muted">'+esc(e.message||'Server nicht erreichbar')+'</p>'; return; }
+  const v=(x,u)=>x==null?'?':String(x).replace('.',',')+u;
+  B.innerHTML=`<p class="muted" style="font-size:12px;margin:4px 0">Warten auf dich: <b>${j.open}</b> · Für alle sichtbar: ${j.live}. Werte je 100 g oder ml.</p>
+    <div class="cmlist">${j.items.map(({ok,ts,food:f})=>`<div class="coit" style="flex-wrap:wrap"><div style="flex:1 1 100%"><b>${esc(f.n)}</b><small>${f.brand?esc(f.brand)+' · ':''}${cdt(ts)} · <a style="color:var(--acc,#c6ff3d)" href="https://www.google.com/search?q=${f.ean}" target="_blank" rel="noopener">${f.ean} prüfen ↗</a></small><small>${v(f.kcal,' kcal')} · Eiweiß ${v(f.p,' g')} · Kohlenh. ${v(f.c,' g')} · Fett ${v(f.f,' g')}</small><small>Zucker ${v(f.sug,' g')} · ges. Fett ${v(f.sat,' g')} · Salz ${v(f.salt,' g')}</small></div>
+      ${ok?'<span class="acbadge g">für alle sichtbar</span>':`<button class="iconbtn" style="flex:1;width:auto" data-fa="ok" data-fe="${f.ean}">✅ Freigeben</button>`}<button class="iconbtn" style="flex:${ok?'none':1};width:auto" data-fa="delete" data-fe="${f.ean}">🗑️ ${ok?'Entfernen':'Ablehnen'}</button></div>`).join('')||'<p class="muted">Noch keine Vorschläge.</p>'}</div>`;
+  B.onclick=async e=>{ const b=e.target.closest('[data-fa]'); if(!b||(b.dataset.fa==='delete'&&!confirm('Dieses Produkt löschen?'))) return; b.disabled=true;
+    try{ const x=await (await custApi('/admin/foods',{method:'POST',body:JSON.stringify({action:b.dataset.fa,ean:b.dataset.fe})})).json(); if(!x.ok) throw Error('Nicht möglich'); toast2(b.dataset.fa==='ok'?'✅ Für alle freigegeben':'Gelöscht'); foodsLoad(); }catch(er){ b.disabled=false; toast2(er.message); } }; }
 /* iPhone-Kunden ohne Konto (Abo über Apple-ID) – nach Profilname, mit Bonus-Monaten für Entschädigungen */
 const ANON={q:'',f:'',items:[],sel:null};
 async function anonLoad(){ const B=$('anonBox'); if(!B) return;
