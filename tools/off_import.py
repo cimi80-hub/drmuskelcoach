@@ -121,7 +121,9 @@ if len(rows) < 0.9 * min(len(alt), a.max):
 def stark_anders(x, y):
     return (x['unit'] != y['unit'] or abs(x['kcal'] - y['kcal']) > max(20, 0.2 * y['kcal'])
             or any(abs(x[k] - y[k]) > 8 for k in 'pcf'))
-# Stark geänderte Werte gelten erst, wenn ein Lauf mindestens 5 Tage später sie bestätigt; bis dahin bleibt der alte Wert.
+def stimmig(x):  # Kalorien passen eng zu Eiweiß, Kohlenhydraten und Fett
+    return abs(4 * x['p'] + 4 * x['c'] + 9 * x['f'] + 2 * (x['fib'] or 0) - x['kcal']) <= max(15, 0.15 * x['kcal'])
+# Stark geänderte Werte gelten nur, wenn sie stimmig sind und ein Lauf mindestens 5 Tage später sie bestätigt; bis dahin bleibt der alte Wert.
 wartend, heute = {}, datetime.date.today()
 for r in rows:
     v = alt.get(r['ean'])
@@ -129,7 +131,7 @@ for r in rows:
         continue
     w = wartend_alt.get(r['ean'])
     gleich = w and not stark_anders(r, w)
-    if gleich and (heute - datetime.date.fromisoformat(w['seit'])).days >= 5:
+    if gleich and stimmig(r) and (heute - datetime.date.fromisoformat(w['seit'])).days >= 5:
         continue
     wartend[r['ean']] = {**{k: r[k] for k in ('n', 'unit', 'kcal', 'p', 'c', 'f')}, 'seit': w['seit'] if gleich else heute.isoformat()}
     r.update({k: v[k] for k in NAEHR})
