@@ -11,8 +11,387 @@
  "stufe_rest": 0,
  "spalten_lc": false,
  "neu": 5000,
- "zurueckgehalten": 0,
+ "zurueckgehalten": 42,
  "exportiert": 30000,
  "datum": "2026-12-23",
- "wartet_auf_bestaetigung": {}
+ "wartet_auf_bestaetigung": {
+  "4056489687641": {
+   "n": "Bio Mandel Ohne Zucker",
+   "unit": "g",
+   "kcal": 38,
+   "p": 1.3,
+   "c": 0.5,
+   "f": 3.3,
+   "seit": "2026-12-23"
+  },
+  "4008452027602": {
+   "n": "Haltbare Milch",
+   "unit": "g",
+   "kcal": 64,
+   "p": 3.5,
+   "c": 4.7,
+   "f": 3.5,
+   "seit": "2026-12-23"
+  },
+  "4009249019923": {
+   "n": "Toastbrot",
+   "unit": "g",
+   "kcal": 265,
+   "p": 0.0,
+   "c": 45.0,
+   "f": 0.0,
+   "seit": "2026-12-23"
+  },
+  "4003490323600": {
+   "n": "Elinas Natur",
+   "unit": "g",
+   "kcal": 116,
+   "p": 3.3,
+   "c": 3.9,
+   "f": 9.4,
+   "seit": "2026-12-23"
+  },
+  "4047247241731": {
+   "n": "AHORN SYRUP ALDI TRADER JOES",
+   "unit": "ml",
+   "kcal": 270,
+   "p": 0.5,
+   "c": 67.2,
+   "f": 0.1,
+   "seit": "2026-12-23"
+  },
+  "4000412010907": {
+   "n": "Goldsaft (Rübenkraut)",
+   "unit": "ml",
+   "kcal": 306,
+   "p": 2.3,
+   "c": 70.0,
+   "f": 0.5,
+   "seit": "2026-12-23"
+  },
+  "4335619091610": {
+   "n": "Peanut Butter Smooth",
+   "unit": "g",
+   "kcal": 648,
+   "p": 27.3,
+   "c": 21.4,
+   "f": 48.0,
+   "seit": "2026-12-23"
+  },
+  "4069365421307": {
+   "n": "Mayonnaise",
+   "unit": "ml",
+   "kcal": 632,
+   "p": 0.8,
+   "c": 3.3,
+   "f": 68.2,
+   "seit": "2026-12-23"
+  },
+  "4061458018531": {
+   "n": "Mozzarella",
+   "unit": "g",
+   "kcal": 250,
+   "p": 18.0,
+   "c": 1.5,
+   "f": 18.5,
+   "seit": "2026-12-23"
+  },
+  "4002720002261": {
+   "n": "Melitta Auslese Klassisch",
+   "unit": "g",
+   "kcal": 341,
+   "p": 13.9,
+   "c": 20.3,
+   "f": 13.9,
+   "seit": "2026-12-23"
+  },
+  "4002103019107": {
+   "n": "Erdinger Alkoholfrei",
+   "unit": "g",
+   "kcal": 25,
+   "p": 0.0,
+   "c": 5.3,
+   "f": 0.0,
+   "seit": "2026-12-23"
+  },
+  "4061458061117": {
+   "n": "ALDI RIO D'ORO Apfelsaft naturtrüb 100 % Premium Direktsaft 1.49€ 2023 1l 1.19€  2024 1l 1.29€  GTIN 4061458061117",
+   "unit": "g",
+   "kcal": 46,
+   "p": 0.5,
+   "c": 11.0,
+   "f": 0.5,
+   "seit": "2026-12-23"
+  },
+  "4337256906487": {
+   "n": "Tortilla Chips",
+   "unit": "g",
+   "kcal": 499,
+   "p": 6.5,
+   "c": 59.0,
+   "f": 25.0,
+   "seit": "2026-12-23"
+  },
+  "4335619036840": {
+   "n": "HIGH PROTEIN Kaffeegetränk",
+   "unit": "ml",
+   "kcal": 50,
+   "p": 8.0,
+   "c": 4.2,
+   "f": 0.1,
+   "seit": "2026-12-23"
+  },
+  "4008366011940": {
+   "n": "BACKOFEN FISCH KNUSPRIG KROSS",
+   "unit": "g",
+   "kcal": 176,
+   "p": 12.8,
+   "c": 15.2,
+   "f": 6.7,
+   "seit": "2026-12-23"
+  },
+  "4000417271006": {
+   "n": "Salted Caramel Milk Chocolate",
+   "unit": "g",
+   "kcal": 519,
+   "p": 5.7,
+   "c": 60.0,
+   "f": 28.0,
+   "seit": "2026-12-23"
+  },
+  "4400191050017": {
+   "n": "BORN Tomaten-Ketchup",
+   "unit": "g",
+   "kcal": 94,
+   "p": 1.7,
+   "c": 20.1,
+   "f": 0.2,
+   "seit": "2026-12-23"
+  },
+  "4337256397193": {
+   "n": "Käse - Mozzarella",
+   "unit": "g",
+   "kcal": 245,
+   "p": 18.0,
+   "c": 1.5,
+   "f": 19.0,
+   "seit": "2026-12-23"
+  },
+  "4056489920502": {
+   "n": "High Protein Bowl nach Asiatischer Art",
+   "unit": "g",
+   "kcal": 125,
+   "p": 9.0,
+   "c": 11.1,
+   "f": 3.6,
+   "seit": "2026-12-23"
+  },
+  "4048517701832": {
+   "n": "Multivitamin",
+   "unit": "g",
+   "kcal": 48,
+   "p": 0.0,
+   "c": 11.2,
+   "f": 0.0,
+   "seit": "2026-12-23"
+  },
+  "4250529300006": {
+   "n": "Almased",
+   "unit": "g",
+   "kcal": 347,
+   "p": 52.2,
+   "c": 29.1,
+   "f": 1.8,
+   "seit": "2026-12-23"
+  },
+  "4337256479950": {
+   "n": "Müsli-Riegel Schokolade-Banane",
+   "unit": "g",
+   "kcal": 396,
+   "p": 6.4,
+   "c": 64.9,
+   "f": 13.6,
+   "seit": "2026-12-23"
+  },
+  "4003240991004": {
+   "n": "milde ORANGE",
+   "unit": "g",
+   "kcal": 43,
+   "p": 0.7,
+   "c": 9.0,
+   "f": 0.2,
+   "seit": "2026-12-23"
+  },
+  "4066600208402": {
+   "n": "Limo Zitrone",
+   "unit": "g",
+   "kcal": 34,
+   "p": 0.0,
+   "c": 8.3,
+   "f": 0.0,
+   "seit": "2026-12-23"
+  },
+  "4088600557328": {
+   "n": "Tomato and mascarpone pasta sauce",
+   "unit": "g",
+   "kcal": 67,
+   "p": 1.3,
+   "c": 5.7,
+   "f": 4.3,
+   "seit": "2026-12-23"
+  },
+  "4000417611314": {
+   "n": "Crunchy Mandel",
+   "unit": "g",
+   "kcal": 561,
+   "p": 10.0,
+   "c": 49.5,
+   "f": 38.0,
+   "seit": "2026-12-23"
+  },
+  "4056489578130": {
+   "n": "Orange Premium ohne Fruchtfleisch",
+   "unit": "ml",
+   "kcal": 41,
+   "p": 0.7,
+   "c": 9.0,
+   "f": 0.0,
+   "seit": "2026-12-23"
+  },
+  "4002575311143": {
+   "n": "Aprikosen Konfitüre",
+   "unit": "ml",
+   "kcal": 227,
+   "p": 0.5,
+   "c": 54.0,
+   "f": 0.1,
+   "seit": "2026-12-23"
+  },
+  "4311501032817": {
+   "n": "Butterkäse",
+   "unit": "g",
+   "kcal": 353,
+   "p": 22.5,
+   "c": 0.5,
+   "f": 29.0,
+   "seit": "2026-12-23"
+  },
+  "4335619031265": {
+   "n": "Frische fettarme Milch 1,5%",
+   "unit": "ml",
+   "kcal": 46,
+   "p": 3.4,
+   "c": 4.8,
+   "f": 1.5,
+   "seit": "2026-12-23"
+  },
+  "4061461805791": {
+   "n": "Sonnenblumenkerne geschält",
+   "unit": "g",
+   "kcal": 593,
+   "p": 22.5,
+   "c": 12.3,
+   "f": 49.0,
+   "seit": "2026-12-23"
+  },
+  "4337256884204": {
+   "n": "Comet Cola - Vanilla",
+   "unit": "ml",
+   "kcal": 44,
+   "p": 0.0,
+   "c": 11.0,
+   "f": 0.0,
+   "seit": "2026-12-23"
+  },
+  "4260075592428": {
+   "n": "Gefriergetrocknete Erdbeeren, Blaubeeren & Himbeeren",
+   "unit": "g",
+   "kcal": 347,
+   "p": 5.8,
+   "c": 67.0,
+   "f": 1.4,
+   "seit": "2026-12-23"
+  },
+  "4062139028139": {
+   "n": "MOJITO FLAVOUR MOCKTAIL",
+   "unit": "g",
+   "kcal": 1,
+   "p": 0.0,
+   "c": 0.0,
+   "f": 0.0,
+   "seit": "2026-12-23"
+  },
+  "4000521005009": {
+   "n": "Pudding feinherb Schokolade",
+   "unit": "g",
+   "kcal": 95,
+   "p": 3.3,
+   "c": 16.3,
+   "f": 1.6,
+   "seit": "2026-12-23"
+  },
+  "4002720002117": {
+   "n": "Melitta Auslese Klassisch Mild",
+   "unit": "g",
+   "kcal": 341,
+   "p": 13.9,
+   "c": 20.3,
+   "f": 13.9,
+   "seit": "2026-12-23"
+  },
+  "4006581001753": {
+   "n": "Der Himmlische cafea",
+   "unit": "g",
+   "kcal": 341,
+   "p": 13.9,
+   "c": 20.3,
+   "f": 13.9,
+   "seit": "2026-12-23"
+  },
+  "4002239401005": {
+   "n": "Spanische Oliven grün ohne Stein",
+   "unit": "g",
+   "kcal": 112,
+   "p": 0.9,
+   "c": 1.0,
+   "f": 10.9,
+   "seit": "2026-12-23"
+  },
+  "4388860171259": {
+   "n": "Vitello Tonnato",
+   "unit": "g",
+   "kcal": 364,
+   "p": 11.6,
+   "c": 1.5,
+   "f": 34.6,
+   "seit": "2026-12-23"
+  },
+  "4260335836132": {
+   "n": "Zimt",
+   "unit": "g",
+   "kcal": 0,
+   "p": 0.0,
+   "c": 0.0,
+   "f": 0.0,
+   "seit": "2026-12-23"
+  },
+  "4260175671290": {
+   "n": "Schwarzkümmel Öl",
+   "unit": "ml",
+   "kcal": 828,
+   "p": 0.0,
+   "c": 0.0,
+   "f": 92.0,
+   "seit": "2026-12-23"
+  },
+  "4056489939832": {
+   "n": "Wok Gemüse",
+   "unit": "g",
+   "kcal": 56,
+   "p": 3.5,
+   "c": 8.5,
+   "f": 0.0,
+   "seit": "2026-12-23"
+  }
+ }
 }

@@ -121,16 +121,17 @@ if len(rows) < 0.9 * min(len(alt), a.max):
 def stark_anders(x, y):
     return (x['unit'] != y['unit'] or abs(x['kcal'] - y['kcal']) > max(20, 0.2 * y['kcal'])
             or any(abs(x[k] - y[k]) > 8 for k in 'pcf'))
-# Stark geänderte Werte gelten erst, wenn der nächste Lauf sie bestätigt; bis dahin bleibt der alte Wert.
-wartend = {}
+# Stark geänderte Werte gelten erst, wenn ein Lauf mindestens 5 Tage später sie bestätigt; bis dahin bleibt der alte Wert.
+wartend, heute = {}, datetime.date.today()
 for r in rows:
     v = alt.get(r['ean'])
     if not v or not stark_anders(r, v):
         continue
     w = wartend_alt.get(r['ean'])
-    if w and not stark_anders(r, w):
+    gleich = w and not stark_anders(r, w)
+    if gleich and (heute - datetime.date.fromisoformat(w['seit'])).days >= 5:
         continue
-    wartend[r['ean']] = {k: r[k] for k in ('n', 'unit', 'kcal', 'p', 'c', 'f')}
+    wartend[r['ean']] = {**{k: r[k] for k in ('n', 'unit', 'kcal', 'p', 'c', 'f')}, 'seit': w['seit'] if gleich else heute.isoformat()}
     r.update({k: v[k] for k in NAEHR})
 stats['neu'] = sum(1 for r in rows if r['ean'] not in alt)
 stats['zurueckgehalten'] = len(wartend)
