@@ -20,18 +20,20 @@ test('Profilnamen: speichern, ändern, löschen, begrenzen, nach 12 Monaten entf
 
   assert.equal((await send({ id: 'kurz', name: 'A' })).status, 400);
   assert.equal((await send({ id: id(1), name: '  ' })).status, 400);
-  assert.equal((await send({ id: id(1), name: '<b>Test' })).ok, true);
+  assert.equal((await send({ id: id(1), name: '<b>Test' })).nr, 5000);
   assert.equal((await list()).items[0].name, 'bTest');
-  await send({ id: id(1), name: 'Neu' });
+  assert.equal((await send({ id: id(1), name: 'Neu' })).nr, 5000); // gleiche Person, gleiche Nummer
   assert.deepEqual((await list()).items.map((x) => x.name), ['Neu']);
   await send({ id: id(1), action: 'delete' });
   assert.equal((await list()).count, 0);
 
-  await send({ id: id(2), name: 'Zwei' });
+  assert.equal((await send({ id: id(2), name: 'Zwei' })).nr, 5001); // gelöschte Nummern werden nicht neu vergeben
+  assert.equal((await list()).items[0].nr, 5001);
   await adminProfileNames(post({ action: 'delete', id: id(2) }), env, J);
   assert.equal((await list()).count, 0);
 
-  await send({ id: id(3), name: 'Alt' });
+  assert.equal((await send({ id: id(3), action: 'number', name: 'Ignoriert' })).nr, 5002);
+  assert.equal((await list()).items[0].name, '');
   sql.exec('UPDATE profile_names SET created = 0');
   await cleanupProfileNames(db);
   assert.equal((await list()).count, 0);

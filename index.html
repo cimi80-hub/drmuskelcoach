@@ -7464,10 +7464,10 @@ async function custAdmin(){ const box=$('custBox'); if(!box) return;
   $('cmCsv').onclick=async()=>{ const b=$('cmCsv'); b.disabled=true; try{ const r=await custApi('/admin/accounts.csv?q='+encodeURIComponent(CUST.q)+'&f='+CUST.f); const blob=await r.blob(); const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download='kunden-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }catch(e){ toast2(e.message||'Export fehlgeschlagen'); } b.disabled=false; };
   custLoad(); anonLoad(); namesLoad(); }
 /* Namen aus neu ausgefüllten Profilen (Hinweis am Namensfeld, nur ab 18) */
-async function namesLoad(){ const B=$('nameBox'); if(!B) return; const H='<b>👤 Ausgefüllte Profile mit Namen</b>';
+async function namesLoad(){ const B=$('nameBox'); if(!B) return; const H='<b>👤 Kundennummern</b>';
   let j; try{ j=await (await custApi('/admin/accounts-names')).json(); if(!j.ok) throw Error('Server kennt die Liste noch nicht.'); }catch(e){ B.innerHTML=H+'<p class="muted">'+esc(e.message||'Server nicht erreichbar')+'</p>'; return; }
-  B.innerHTML=H+`<p class="muted" style="font-size:12px;margin:4px 0">${j.count} gesamt${j.count>j.items.length?`, die neuesten ${j.items.length} werden angezeigt`:''}. Ohne übersprungene Namen und ohne Profile unter 18. Alle Profile zählt oben „Profile ausgefüllt“.</p>
-    <div class="cmlist">${j.items.map(r=>`<div class="coit"><div><b>${esc(r.name)}</b><small>Kundennummer ${pnNo(r.id)} · ${cdt(r.created)}</small></div><button class="iconbtn" style="flex:none;width:auto" data-nd="${esc(r.id)}" aria-label="${esc(r.name)} löschen">🗑️</button></div>`).join('')||'<p class="muted">Noch keine Namen.</p>'}</div>`;
+  B.innerHTML=H+`<p class="muted" style="font-size:12px;margin:4px 0">${j.count} gesamt${j.count>j.items.length?`, die neuesten ${j.items.length} werden angezeigt`:''}. Neue Profile ab 18 mit Namen; ohne Namen, wer die Nummer selbst angefordert hat. Alle Profile zählt oben „Profile ausgefüllt“.</p>
+    <div class="cmlist">${j.items.map(r=>`<div class="coit"><div><b>${esc(r.name||'(ohne Namen)')}</b><small>${pnNo(r.nr)} · ${cdt(r.created)}</small></div><button class="iconbtn" style="flex:none;width:auto" data-nd="${esc(r.id)}" aria-label="${esc(r.name)} löschen">🗑️</button></div>`).join('')||'<p class="muted">Noch keine Kundennummern.</p>'}</div>`;
   B.onclick=async e=>{ const b=e.target.closest('[data-nd]'); if(!b||!confirm('Diesen Namen endgültig löschen?')) return;
     try{ const x=await (await custApi('/admin/accounts-names',{method:'POST',body:JSON.stringify({action:'delete',id:b.dataset.nd})})).json(); if(!x.ok) throw Error('Nicht möglich'); namesLoad(); }catch(er){ toast2(er.message); } }; }
 /* iPhone-Kunden ohne Konto (Abo über Apple-ID) – nach Profilname, mit Bonus-Monaten für Entschädigungen */
@@ -7847,21 +7847,26 @@ function statProfBtn(){ const sb=$('setBox'); if(!sb) return; let b=$('statProf'
   b.textContent='📊 '+LX('Anonyme Statistik','Anonymous statistics')+': '+(statOk()?LX('An','On'):LX('Aus','Off')); }
 statProfBtn();
 /* ===== Name aus einem neu ausgefüllten Profil an den Entwickler =====
-   mc_pn: Schlüssel = gesendet, 'w'+Schlüssel = noch zu senden, '0' = vom Nutzer gelöscht (nie wieder senden).
+   mc_pn: Schlüssel = gesendet, 'w'+Schlüssel = noch zu senden, 'n'+Schlüssel = nur Nummer angefordert (Name nie senden), '0' = vom Nutzer gelöscht (Name nie wieder senden).
    Bestehende Profile werden bewusst nicht gesendet: Ihnen wurde zugesagt, dass der Name auf dem Gerät bleibt. */
-/* Kundennummer für Rückfragen: Anfang des Zufallsschlüssels, der Rest bleibt geheim (nur er erlaubt das Löschen) */
-const pnNo=id=>(id.slice(0,4)+'-'+id.slice(4,8)).toUpperCase();
+/* Kundennummer vergibt der Server fortlaufend (mc_pn_nr); löschen kann nur, wer den Schlüssel hat */
+const pnNo=n=>'MC '+n;
 const pnGet=()=>{ try{ return localStorage.getItem('mc_pn')||''; }catch(e){ return ''; } };
 const pnSet=v=>{ try{ localStorage.setItem('mc_pn',v); }catch(e){} };
-const pnPost=o=>cntFetch(API_URL.replace(/\/$/,'')+'/profile-name',8000,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(r=>r.json()).then(j=>!!j.ok).catch(()=>false);
-function pnNew(){ if(pnGet()==='0'||!statOk()||isDevDev()||!String(prof.name||'').trim()||!(+prof.age>=18)) return;
-  pnSet('w'+(pnGet().replace('w','')||[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join(''))); pnSend(); }
-async function pnSend(){ const v=pnGet(); if(v[0]==='w'&&statOk()&&prof.name){ const id=v.slice(1); if(await pnPost({id,name:prof.name})&&pnGet()===v) pnSet(id); } pnBtn(); }
-function pnBtn(){ const v=pnGet(), sb=$('setBox'); let b=$('pnBox'); if(!v||v==='0'){ if(b) b.remove(); return; } if(b||!sb) return;
-  b=document.createElement('div'); b.id='pnBox'; b.innerHTML=`<p class="muted" style="margin:12px 2px 0">${LX('Deine Kundennummer für Fragen und Reklamationen','Your customer number for questions and complaints')}: <b style="color:var(--txt);user-select:text;-webkit-user-select:text">${pnNo(v.replace('w',''))}</b></p><button type="button" class="savebtn sec2" id="pnDel">👤 ${LX('Meinen Namen bei Dr. Muskel Coach löschen','Delete my name at Dr. Muskel Coach')}</button>`; sb.parentNode.insertBefore(b,sb); b=$('pnDel');
-  b.onclick=async()=>{ b.disabled=true; const ok=await pnPost({action:'delete',id:pnGet().replace('w','')}); b.disabled=false;
+const pnPost=o=>cntFetch(API_URL.replace(/\/$/,'')+'/profile-name',8000,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(r=>r.json()).then(j=>j.ok?j:null).catch(()=>null);
+const pnKey=v=>v.replace(/^[wn]/,'')||[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+function pnNew(){ if(/^0$|^n/.test(pnGet())||!statOk()||isDevDev()||!String(prof.name||'').trim()||!(+prof.age>=18)) return;
+  pnSet('w'+pnKey(pnGet())); pnSend(); }
+async function pnSend(){ const v=pnGet(); if(v[0]==='w'&&statOk()&&prof.name){ const id=v.slice(1); const j=await pnPost({id,name:prof.name}); if(j&&pnGet()===v){ pnSet(id); try{ localStorage.setItem('mc_pn_nr',j.nr); }catch(e){} } } pnBtn(); }
+function pnBtn(){ const v=pnGet(), sb=$('setBox'); let b=$('pnBox'), nr=''; if(b) b.remove(); if(!sb) return;
+  if(!v||v==='0'){ b=document.createElement('button'); b.type='button'; b.id='pnBox'; b.className='savebtn sec2'; b.textContent='🔢 '+LX('Kundennummer anfordern','Get a customer number'); sb.parentNode.insertBefore(b,sb);
+    b.onclick=async()=>{ b.disabled=true; const id=pnKey(''), j=await pnPost({action:'number',id}); b.disabled=false; if(!j) return toast2(LX('Gerade nicht möglich. Bitte später noch einmal.','Not possible right now. Please try again later.'));
+      pnSet('n'+id); try{ localStorage.setItem('mc_pn_nr',j.nr); }catch(e){} pnBtn(); }; return; }
+  try{ nr=localStorage.getItem('mc_pn_nr')||''; }catch(e){}
+  b=document.createElement('div'); b.id='pnBox'; b.innerHTML=`${nr?`<p class="muted" style="margin:12px 2px 0">${LX('Deine Kundennummer für Fragen und Reklamationen','Your customer number for questions and complaints')}: <b style="color:var(--txt);white-space:nowrap;user-select:text;-webkit-user-select:text">${pnNo(nr)}</b></p>`:''}<button type="button" class="savebtn sec2" id="pnDel">👤 ${LX('Kundennummer und Namen löschen','Delete customer number and name')}</button>`; sb.parentNode.insertBefore(b,sb); b=$('pnDel');
+  b.onclick=async()=>{ b.disabled=true; const ok=await pnPost({action:'delete',id:pnKey(pnGet())}); b.disabled=false;
     if(!ok) return toast2(LX('Gerade nicht möglich. Bitte später noch einmal.','Not possible right now. Please try again later.'));
-    pnSet('0'); pnBtn(); toast2(LX('Name gelöscht ✓','Name deleted ✓')); }; }
+    pnSet('0'); try{ localStorage.removeItem('mc_pn_nr'); }catch(e){} pnBtn(); toast2(LX('Gelöscht ✓','Deleted ✓')); }; }
 pnSend();
 </script>
 <style>
@@ -8823,7 +8828,7 @@ body:has(.sheet.open) #chatFab, body:has(.sheet.open) .demopill{display:none!imp
   const opt=(v,ic,t,s)=>({v,ic,t,s});
   const STEPS=[
     {k:'name',ic:'👋',t:()=>L('Willkommen! Wie heißt du?','Welcome! What’s your name?'),s:()=>L('Wir richten die App in einer Minute für dich ein.','Let’s set up the app for you in a minute.'),type:'text',ph:()=>L('Dein Vorname','Your first name'),req:true,skip:true,
-      note:()=>L('Ab 18 geht dein Name an uns (Dr. Muskel Coach), damit wir sehen, wer die App nutzt, und dir bei Fragen oder Reklamationen helfen können. <b>Du kannst widersprechen:</b> Überspringe das Feld oder lösche den Namen später im Profil.','From age 18, your name is sent to us (Dr. Muskel Coach) so we can see who uses the app and help you with questions or complaints. <b>You can object:</b> skip this field or delete your name later in your profile.')+` <a href="datenschutz.html#profilname" target="_blank" rel="noopener">${L('Mehr','More (German)')}</a>`},
+      note:()=>L('Ab 18 geht dein Name an uns (Dr. Muskel Coach) und du bekommst eine Kundennummer, damit wir sehen, wer die App nutzt, und dir bei Fragen oder Reklamationen helfen können. <b>Du kannst widersprechen:</b> Überspringe das Feld oder lösche den Namen später im Profil.','From age 18, your name is sent to us (Dr. Muskel Coach) and you get a customer number, so we can see who uses the app and help you with questions or complaints. <b>You can object:</b> skip this field or delete your name later in your profile.')+` <a href="datenschutz.html#profilname" target="_blank" rel="noopener">${L('Mehr','More (German)')}</a>`},
     {k:'sex',ic:'🧍',t:()=>L('Dein Geschlecht','Your sex'),s:()=>L('Wichtig für Kalorien und deinen Video-Coach.','Needed for calories and your video coach.'),type:'opts',opts:()=>[opt('m','👨',L('Mann','Man')),opt('w','👩',L('Frau','Woman')),opt('x','🙂',L('Keine Angabe','Prefer not to say'))],req:true},
     {k:'age',ic:'🎂',t:()=>L('Wie alt bist du?','How old are you?'),type:'num',unit:()=>L('Jahre','years'),min:14,max:99,ph:'35'},
     {k:'h',ic:'📏',t:()=>L('Wie groß bist du?','How tall are you?'),type:'num',unit:()=>'cm',min:120,max:230,ph:'180'},
