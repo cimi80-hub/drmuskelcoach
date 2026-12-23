@@ -15,6 +15,7 @@
  */
 import { connect } from 'cloudflare:sockets';
 import { verifyAppleJWS } from './apple.js';
+import { adminProfileNames } from './profile-names.js';
 
 export const PROMO_UNTIL = Date.UTC(2027, 11, 3, 23, 0, 0); // Ende des 03.12.2027 (Europe/Berlin, MEZ)
 export const PROMO_LABEL = '03.12.2027';
@@ -817,6 +818,7 @@ export async function handleAdminAccounts(req, env, url, h) {
     if ('accounts_open' in b) await setAccountsOpen(db, !!b.accounts_open);
     return J({ ok: true, ...(await getMode(db, env)) });
   }
+  if (p === '/admin/accounts-names') return await adminProfileNames(req, env, J);
   if (p.startsWith('/admin/accounts-anon')) { const r = await anonAdmin(req, env, url, J); if (r) return r; }
   if (p === '/admin/accounts-report' && req.method === 'GET') return J(await salesReport(db, env, url, now));
   if (p === '/admin/accounts' && req.method === 'GET') {
