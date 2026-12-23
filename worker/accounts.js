@@ -623,7 +623,8 @@ async function appleSubClaim(db, acc, t, ref, env, ctx) {
   }
   if (env) { const first = String(t.transactionId) === String(t.originalTransactionId || t.transactionId);
     const what = trial ? 'Gratis-Testwoche gestartet' : first ? 'Neues Abo' : acc.license_kind === 'apple_trial' ? 'Testwoche → bezahltes Abo' : 'Abo verlängert';
-    await ownerMail(env, ctx, acc, t, trial ? '🎁' : first || acc.license_kind === 'apple_trial' ? '💰' : '🔁', what, [['Läuft bis', new Date(exp).toLocaleDateString('de-DE')]]); }
+    // Test-Abos (TestFlight/Sandbox) verlängern sich täglich: dafür keine Mail
+    if (!(t.environment === 'Sandbox' && what === 'Abo verlängert')) await ownerMail(env, ctx, acc, t, trial ? '🎁' : first || acc.license_kind === 'apple_trial' ? '💰' : '🔁', what, [['Läuft bis', new Date(exp).toLocaleDateString('de-DE')]]); }
   return { ok: true, product: t.productId, until: after, sub: true, trial, env: t.environment };
 }
 /* ===== iPhone-Kunden OHNE Konto: Abo/Kauf läuft über die Apple-ID.
