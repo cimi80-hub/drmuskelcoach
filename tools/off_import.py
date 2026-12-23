@@ -10,7 +10,7 @@ Die erzeugte off-de.json ist eine abgeleitete Datenbank und steht ebenfalls unte
 
 Aufruf:  python3 off_import.py [--max 25000] [--src URL_ODER_DATEI] [--out off-de.json]
 """
-import argparse, csv, gzip, io, json, sys, datetime, urllib.request
+import argparse, csv, gzip, io, json, os, sys, datetime, urllib.request
 
 URL = 'https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz'
 UA = 'DrMuskelCoach-Import/1.0 (GitHub Actions; https://drmuskelcoach.com/)'
@@ -98,6 +98,31 @@ for r in reader:
 rows = sorted(best.values(), key=lambda x: (x['_t'], -x['_s']))[:a.max]
 stats['stufe_de'] = sum(1 for x in rows if x['_t'] == 0); stats['stufe_dach'] = sum(1 for x in rows if x['_t'] == 1); stats['stufe_rest'] = sum(1 for x in rows if x['_t'] == 2)
 stats['spalten_lc'] = 'lc' in HAS or 'lang' in HAS
+# ---- Schutz: der automatische Lauf darf gute Daten nie durch schlechte ersetzen ----
+NAEHR = ['unit', 'kcal', 'kj', 'p', 'c', 'f', 'sat', 'sug', 'fib', 'salt', 'upd']
+def lade(pfad):
+    return json.load(open(pfad)) if os.path.exists(pfad) else {}
+alt_datei, wartend_alt = lade(a.out), lade(a.report).get('wartet_auf_bestaetigung', {})
+alt = {r[0]: dict(zip(alt_datei['cols'], r)) for r in alt_datei.get('rows', [])}
+if len(rows) < 0.9 * min(len(alt), a.max):
+    sys.exit(f'ABBRUCH: nur {len(rows)} Produkte statt bisher {len(alt)} – alter Stand bleibt unverändert.')
+
+def stark_anders(x, y):
+    return (x['unit'] != y['unit'] or abs(x['kcal'] - y['kcal']) > max(20, 0.2 * y['kcal'])
+            or any(abs(x[k] - y[k]) > 8 for k in 'pcf'))
+# Stark geänderte Werte gelten erst, wenn der nächste Lauf sie bestätigt; bis dahin bleibt der alte Wert.
+wartend = {}
+for r in rows:
+    v = alt.get(r['ean'])
+    if not v or not stark_anders(r, v):
+        continue
+    w = wartend_alt.get(r['ean'])
+    if w and not stark_anders(r, w):
+        continue
+    wartend[r['ean']] = {k: r[k] for k in ('n', 'unit', 'kcal', 'p', 'c', 'f')}
+    r.update({k: v[k] for k in NAEHR})
+stats['neu'] = sum(1 for r in rows if r['ean'] not in alt)
+stats['zurueckgehalten'] = len(wartend)
 COLS = ['ean', 'n', 'brand', 'store', 'unit', 'kcal', 'kj', 'p', 'c', 'f', 'sat', 'sug', 'fib', 'salt', 'pg', 'pl', 'all', 'upd']
 today = datetime.date.today().isoformat()
 out = {'meta': {
@@ -109,5 +134,5 @@ out = {'meta': {
 json.dump(out, open(a.out, 'w'), ensure_ascii=False, separators=(',', ':'))
 stats['exportiert'] = len(rows)
 stats['datum'] = today
-json.dump(stats, open(a.report, 'w'), ensure_ascii=False, indent=1)
+json.dump({**stats, 'wartet_auf_bestaetigung': wartend}, open(a.report, 'w'), ensure_ascii=False, indent=1)
 print(json.dumps(stats, ensure_ascii=False))
