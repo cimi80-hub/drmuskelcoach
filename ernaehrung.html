@@ -395,13 +395,18 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
       <a class="btn" href="index.html#bedarf" style="display:block;text-align:center;text-decoration:none;margin-top:6px" id="goalEdit">Profil / Mein Bedarf öffnen</a>
     </div>
     <div class="card">
+      <h3 data-t="xfer">Daten exportieren & importieren</h3>
+      <div class="small mut" style="margin:6px 0 8px" data-t="xferHint"></div>
+      <div class="row"><button id="exp" class="sp" data-t="exp">⬇︎ Exportieren</button><button id="imp" class="sp" data-t="imp">⬆︎ Importieren</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
+      <button class="mp-sec" id="impShot" data-t="impShot">🖼️ Aus Screenshot übernehmen</button><input type="file" id="shotFile" accept="image/*" multiple hidden>
+    </div>
+    <div class="card">
       <h3>Sprache / Language</h3>
       <select id="lang" style="margin-top:8px"><option value="de">Deutsch</option><option value="en">English</option></select>
     </div>
     <div class="card">
       <h3 data-t="data">Daten & Quellen</h3>
       <div class="small" id="dbInfo" style="margin:8px 0"></div>
-      <div class="row"><button id="exp" class="sp">⬇︎ Backup</button><button id="imp" class="sp">⬆︎ Import</button><input type="file" id="impFile" accept="application/json" hidden></div>
       <div class="small mut" style="margin-top:10px" id="lic"></div>
     </div>
   </section>
@@ -446,8 +451,8 @@ let day = F.today(), filter = 'alle', tts = localStorage.getItem('dmc_food_tts')
 
 // ---------- Texte DE/EN ----------
 const T = {
- de:{back:'‹ Training',title:'Ernährung',eaten:'gegessen',goal:'Ziel',protein:'Eiweiß',carbs:'Kohlenhydrate',fat:'Fett',water:'Wasser',copyDay:'Ganzen Vortag kopieren',addTo:'Hinzufügen zu:',scan:'Barcode',online:'Online',own:'Eigenes',recipe:'Rezept',coachTitle:'Ernährungs-Coach',coachHint:'Sag oder schreib, was du gegessen hast – oder frag nach Nährwerten.',week:'Woche',month:'Monat',kcalChart:'Kalorien pro Tag',weight:'Gewichtsverlauf',save:'Speichern',goals:'Tagesziele',calc:'Ziele berechnen',data:'Daten & Quellen',today:'Heute',search:'Suchen',history:'Verlauf',goalsTab:'Ziele',recipesTab:'Rezepte',left:'kcal übrig',over:'kcal zu viel',add:'+ Hinzufügen',yesterday:'Vom Vortag',all:'Alle',favs:'Favoriten',recent:'Zuletzt',frequent:'Häufig',mine:'Eigene'},
- en:{back:'‹ Training',title:'Nutrition',eaten:'eaten',goal:'goal',protein:'Protein',carbs:'Carbs',fat:'Fat',water:'Water',copyDay:'Copy previous day',addTo:'Add to:',scan:'Barcode',online:'Online',own:'Custom',recipe:'Recipe',coachTitle:'Nutrition coach',coachHint:'Say or type what you ate – or ask about nutrients (German works best).',week:'Week',month:'Month',kcalChart:'Calories per day',weight:'Body weight',save:'Save',goals:'Daily goals',calc:'Calculate goals',data:'Data & sources',today:'Today',search:'Search',history:'History',goalsTab:'Goals',recipesTab:'Recipes',left:'kcal left',over:'kcal over',add:'+ Add',yesterday:'From yesterday',all:'All',favs:'Favourites',recent:'Recent',frequent:'Frequent',mine:'Custom'}};
+ de:{back:'‹ Training',title:'Ernährung',eaten:'gegessen',goal:'Ziel',protein:'Eiweiß',carbs:'Kohlenhydrate',fat:'Fett',water:'Wasser',copyDay:'Ganzen Vortag kopieren',addTo:'Hinzufügen zu:',scan:'Barcode',online:'Online',own:'Eigenes',recipe:'Rezept',coachTitle:'Ernährungs-Coach',coachHint:'Sag oder schreib, was du gegessen hast – oder frag nach Nährwerten.',week:'Woche',month:'Monat',kcalChart:'Kalorien pro Tag',weight:'Gewichtsverlauf',save:'Speichern',goals:'Tagesziele',calc:'Ziele berechnen',data:'Daten & Quellen',xfer:'Daten exportieren & importieren',xferHint:'Der Export sichert dein Tagebuch, Wasser, Gewicht und eigene Lebensmittel in einer Datei. Beim Import kommt nur dazu, was hier noch fehlt.',exp:'⬇︎ Exportieren',imp:'⬆︎ Importieren',impShot:'🖼️ Aus Screenshot übernehmen',today:'Heute',search:'Suchen',history:'Verlauf',goalsTab:'Ziele',recipesTab:'Rezepte',left:'kcal übrig',over:'kcal zu viel',add:'+ Hinzufügen',yesterday:'Vom Vortag',all:'Alle',favs:'Favoriten',recent:'Zuletzt',frequent:'Häufig',mine:'Eigene'},
+ en:{back:'‹ Training',title:'Nutrition',eaten:'eaten',goal:'goal',protein:'Protein',carbs:'Carbs',fat:'Fat',water:'Water',copyDay:'Copy previous day',addTo:'Add to:',scan:'Barcode',online:'Online',own:'Custom',recipe:'Recipe',coachTitle:'Nutrition coach',coachHint:'Say or type what you ate – or ask about nutrients (German works best).',week:'Week',month:'Month',kcalChart:'Calories per day',weight:'Body weight',save:'Save',goals:'Daily goals',calc:'Calculate goals',data:'Data & sources',xfer:'Export & import data',xferHint:'The export saves your diary, water, weight and own foods in one file. An import only adds what is missing here.',exp:'⬇︎ Export',imp:'⬆︎ Import',impShot:'🖼️ Import from screenshot',today:'Today',search:'Search',history:'History',goalsTab:'Goals',recipesTab:'Recipes',left:'kcal left',over:'kcal over',add:'+ Add',yesterday:'From yesterday',all:'All',favs:'Favourites',recent:'Recent',frequent:'Frequent',mine:'Custom'}};
 const t = (k) => (T[F.lang]||T.de)[k] || T.de[k] || k;
 const mealName = (m) => (F.lang==='en'?F.MEAL_EN:F.MEAL_DE)[m];
 const fname = (f) => (F.lang==='en' && f.en) ? f.en : f.n;
@@ -880,9 +885,9 @@ function mealPhotoStart(){
   $('#packageOpen').onclick=packageStart; $('#ocrBtn').onclick=()=>$('#ocrFile').click(); $('#ocrFile').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) ocrRun(f); };
   if($('#mpOld')) $('#mpOld').onclick=fsStartOld;
 }
-async function mpImage(file){
+async function mpImage(file,max=1024){
   let src; try{ src=await createImageBitmap(file,{imageOrientation:'from-image'}); }catch(e){ src=await new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=no; im.src=URL.createObjectURL(file); }); }
-  const w=src.width, h=src.height, k=Math.min(1,1024/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+  const w=src.width, h=src.height, k=Math.min(1,max/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
   c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.82);
 }
 const MP_STOP=new Set(['gekocht','gebraten','gegrillt','gedunstet','gedünstet','gebacken','roh','frisch','mit','und','ohne','von','der','die','das','cooked','fried','grilled','baked','raw','with','and','klein','gross','groß','scheibe','scheiben','stuck','stück','portion']);
@@ -904,22 +909,66 @@ async function mealPhotoRun(file){
   let img; try{ img=await mpImage(file); }catch(e){ toast('Foto konnte nicht geöffnet werden'); return; }
   mealAnalyze({img});
 }
-async function mealAnalyze({img,text,hint}){
+async function mealAnalyze({img,text,hint,diary}){
   const L=F.lang==='en';
   if(!await aiAllowed(!text||!aiMinor())){ if(text){ aivClose(); show('coach'); $('#cIn').value=text; sendCoach(); } else if(!aiMinor()) toast(L?'Without your permission the AI photo scan stays off.':'Ohne deine Zustimmung bleibt der KI-Foto-Scan aus.'); return; }
   const d=aivOpen('anav',`<div class="ana">${img?`<div class="anabg" style="background-image:url('${img}')"></div>`:''}<div class="anar"><svg viewBox="0 0 120 120"><defs><linearGradient id="anaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4ff3a"/><stop offset="1" stop-color="#22d3a5"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="9"/><circle id="anaArc" cx="60" cy="60" r="50" fill="none" stroke="url(#anaG)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 60 60)"/></svg><b id="anaP">0%</b></div><p class="anat">${L?'Analysing':'Analysieren'}</p><p class="anas" id="anaSt">${text?'„'+esc(text)+'“':''}</p></div>`);
   const t0=Date.now(), C=2*Math.PI*50; let done=false;
-  const msgs=img?(L?['Recognising the dish …','Estimating the grams …','Splitting into ingredients …','Checking the database …']:['Erkenne das Gericht …','Schätze die Gramm …','Zerlege in Zutaten …','Prüfe die Datenbank …']):(L?['Understanding your text …','Estimating amounts …','Checking the database …']:['Verstehe deine Beschreibung …','Schätze die Mengen …','Prüfe die Datenbank …']);
+  const msgs=diary?(L?['Reading the screenshot …','Collecting the entries …']:['Lese den Screenshot …','Sammle die Einträge …']):img?(L?['Recognising the dish …','Estimating the grams …','Splitting into ingredients …','Checking the database …']:['Erkenne das Gericht …','Schätze die Gramm …','Zerlege in Zutaten …','Prüfe die Datenbank …']):(L?['Understanding your text …','Estimating amounts …','Checking the database …']:['Verstehe deine Beschreibung …','Schätze die Mengen …','Prüfe die Datenbank …']);
   const tick=()=>{ if(done||!$('#anaP')) return; const p=Math.min(96,Math.round(96*(1-Math.exp(-(Date.now()-t0)/5500)))); $('#anaP').textContent=p+'%'; $('#anaArc').setAttribute('stroke-dasharray',`${p/100*C} ${C}`); if(img) $('#anaSt').textContent=msgs[Math.min(msgs.length-1,Math.floor((Date.now()-t0)/2600))]; requestAnimationFrame(tick); }; tick();
   const body=img?{img:img.split(',')[1],mime:'image/jpeg',hint:hint||''}:{text:hint?text+' – '+hint:text};
-  let j=null; try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,lang:L?'en':'de',ai18:true}),signal:AbortSignal.timeout(60000)}); j=await r.json().catch(()=>null); }catch(e){ j={ok:false,error:'net'}; }
+  const send=async body=>{ try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,lang:L?'en':'de',ai18:true}),signal:AbortSignal.timeout(60000)}); return await r.json().catch(()=>null); }catch(e){ return {ok:false,error:'net'}; } };
+  let j=null, pics=[]; if(diary){ const all=await Promise.all(diary.map(x=>send({img:x.split(',')[1],mime:'image/jpeg',diary:true,today:F.today()}))); pics=all.filter(x=>x&&x.ok&&x.diary); j=pics[0]||all.find(x=>x&&!x.ok)||null; if(j&&j.ok&&!j.diary) j=null; } else j=await send(body);
   done=true; if(!$('#aiv')) return; // abgebrochen
   if(j&&j.ok){ try{ $('#anaP').textContent='100%'; $('#anaArc').setAttribute('stroke-dasharray',`${C} ${C}`); }catch(e){} await new Promise(r=>setTimeout(r,250)); }
   if((!j||!j.ok)&&text){ aivClose(); show('coach'); $('#cIn').value=text; sendCoach(); return; }
   if(!j||!j.ok){ aivClose(); const why={limit:'Du hast gerade viele Fotos gescannt – bitte warte etwas.',daily:'Das Tageskontingent der Foto-KI ist aufgebraucht – morgen geht es wieder.',off:'Die Foto-KI ist gerade nicht eingerichtet.',net:'Keine Verbindung – bitte Internet prüfen.',img:'Das Foto konnte nicht verarbeitet werden.'}[j&&j.error]||'Die Foto-KI antwortet gerade nicht. Versuch es gleich noch einmal.';
-    openSheet(`<div class="mp-hero"><div class="mp-ic">😕</div><h2>Hat nicht geklappt</h2><p>${why}</p></div><button class="pri mp-big" id="mpAgain">📷 Nochmal versuchen</button><button class="mp-sec" id="mpManual">🔍 Lebensmittel suchen</button>`);
-    $('#mpAgain').onclick=()=>aiCamera($('#addMeal').value); $('#mpManual').onclick=()=>{ closeSheet(); show('suche'); setTimeout(()=>$('#q').focus(),60); }; return; }
-  mealPhotoReview(img,j,text);
+    openSheet(`<div class="mp-hero"><div class="mp-ic">😕</div><h2>Hat nicht geklappt</h2><p>${why}</p></div><button class="pri mp-big" id="mpAgain">${diary?'🖼️':'📷'} Nochmal versuchen</button><button class="mp-sec" id="mpManual">🔍 Lebensmittel suchen</button>`);
+    $('#mpAgain').onclick=()=>diary?shotSheet():aiCamera($('#addMeal').value); $('#mpManual').onclick=()=>{ closeSheet(); show('suche'); setTimeout(()=>$('#q').focus(),60); }; return; }
+  if(diary) await shotReview(pics,diary.length-pics.length); else mealPhotoReview(img,j,text);
+}
+/* ===== Screenshot einer anderen Ernährungs-App → Einträge prüfen → ins Tagebuch ===== */
+function shotSheet(){ const L=F.lang==='en';
+  openSheet(`<div class="mp-hero"><div class="mp-ic">🖼️</div><h2>${L?'Import from screenshot':'Aus Screenshot übernehmen'}</h2><p>${L?'Take screenshots of the diary in your other nutrition app and choose all of them at once. The AI reads the entries, you check them and add them here.':'Mach in deiner anderen Ernährungs-App Screenshots vom Tagebuch und wähle sie alle auf einmal aus. Die KI liest die Einträge, du prüfst sie und übernimmst sie hier.'}</p></div>
+    <button class="pri mp-big" id="shotGo">${L?'Choose from your photos':'Aus deinen Fotos auswählen'}</button>
+    <p class="small mut" style="text-align:center">${L?'The images go to an external AI provider. Please make sure they show no names or messages.':'Die Bilder gehen an einen externen KI-Anbieter. Achte darauf, dass keine Namen oder Nachrichten zu sehen sind.'} <a href="datenschutz.html#ki" target="_blank" rel="noopener" style="color:#c6ff3d">${L?'Privacy (German)':'Datenschutz'}</a></p>`);
+  $('#shotGo').onclick=()=>$('#shotFile').click(); }
+$('#impShot').onclick=async()=>{ if(await aiAllowed(true)) shotSheet(); else if(!aiMinor()) toast(F.lang==='en'?'Without your permission the screenshot import stays off.':'Ohne deine Zustimmung bleibt der Screenshot-Import aus.'); };
+const SHOT_MAX=10; // der Server erlaubt 15 Bilder je Stunde
+$('#shotFile').onchange=async e=>{ const fs=[...e.target.files], L=F.lang==='en', diary=[]; e.target.value=''; if(!fs.length) return;
+  if(fs.length>SHOT_MAX){ toast(L?`Please choose up to ${SHOT_MAX} images`:`Bitte höchstens ${SHOT_MAX} Bilder auswählen`); return; }
+  try{ for(const f of fs) diary.push(await mpImage(f,2048)); }catch(err){ toast(L?'Could not open the image':'Bild konnte nicht geöffnet werden'); return; } mealAnalyze({img:diary[0],diary}); };
+/* Zahlen aus der anderen App gelten; ohne Menge wird es 1 Portion (intern 100) */
+function shotFood(it){ const g=it.grams||100, per=v=>v==null?null:Math.round(v/g*1e4)/100;
+  const m=it.kcal==null?mpMatch({name:it.name}):null; if(m&&m.db&&it.grams) return {food:m.food,grams:g};
+  return {food:{id:'shot:'+F.norm(it.name).replace(/[^a-z0-9]+/g,'-').slice(0,40),n:it.name,src:'user',q:'user',unit:it.grams?it.unit:'portion',cat:'O',kcal:per(it.kcal),p:per(it.p),c:per(it.c),f:per(it.f),fib:per(it.fib)},grams:g}; }
+/* Bilder überlappen beim Scrollen: Gleiches aus verschiedenen Bildern zählt einmal, zweimal im selben Bild bleibt zweimal */
+function shotMerge(pics){ const out=[], ORD=['fruehstueck','mittag','snack','abend'];
+  for(const pic of pics){ const seen=new Set(), first=pic.items.find(x=>x.meal);
+    for(const it of pic.items){ const date=pic.date||day; let o=out.find(x=>!seen.has(x)&&x.date===date&&F.norm(x.name)===F.norm(it.name)&&x.grams===it.grams&&x.kcal===it.kcal&&(!x.meal||!it.meal||x.meal===it.meal));
+      if(o) o.meal=o.meal||it.meal; else out.push(o={...it,date,guess:first?ORD[Math.max(0,ORD.indexOf(first.meal)-1)]:$('#addMeal').value}); // Überschrift nicht im Bild: vermutlich die Mahlzeit davor
+      seen.add(o); } }
+  return out.map(x=>({...shotFood(x),date:x.date,meal:x.meal||x.guess,ask:!x.meal,on:true})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:ORD.indexOf(a.meal)-ORD.indexOf(b.meal)); }
+async function shotReview(pics,failed){ const L=F.lang==='en', items=shotMerge(pics);
+  if(!items.length){ aivClose(); openSheet(`<div class="mp-hero"><div class="mp-ic">🤔</div><h2>${L?'No entries found':'Keine Einträge gefunden'}</h2><p>${L?'Choose a screenshot that shows the foods with their calories.':'Nimm einen Screenshot, auf dem die Lebensmittel mit ihren Kalorien zu sehen sind.'}</p></div><button class="pri mp-big" id="shotAgain">${L?'Other screenshot':'Anderer Screenshot'}</button>`); $('#shotAgain').onclick=shotSheet; return; }
+  /* schon im Tagebuch → Haken aus */
+  const known=async d=>{ const have=await F.getDay(d); items.filter(x=>x.date===d).forEach(x=>{ const i=have.findIndex(e=>F.norm(e.name)===F.norm(x.food.n)&&e.grams===x.grams); x.dup=i>=0; if(x.dup) have.splice(i,1); x.on=!x.dup; }); };
+  for(const d of new Set(items.map(x=>x.date))) await known(d);
+  if(!$('#aiv')) return; // abgebrochen
+  aivOpen('rev',`<div class="rvw"><div class="rvb" style="margin-top:0"><h2 style="margin:0 0 4px">${L?'Check entries':'Einträge prüfen'}</h2><p class="small mut" style="margin:0">${L?'Untick what you do not want to add.':'Nimm den Haken weg bei allem, was nicht mit soll.'}</p>
+    ${failed?`<p class="small" role="alert" style="color:var(--warn);margin:6px 0 0">${L?`${failed} image(s) could not be read. Please import them again.`:`${failed} ${failed===1?'Bild konnte':'Bilder konnten'} nicht gelesen werden. Bitte später noch einmal auswählen.`}</p>`:''}<div id="shL"></div></div></div>
+    <div class="rvsave"><button class="pri" id="shSave"></button></div>`);
+  $('#aiv .aipill').textContent='✦ KI · Screenshot';
+  const draw=()=>{ let last=''; $('#shL').innerHTML=items.map((x,i)=>{ const n=F.nutrients(x.food,x.grams), head=x.date===last?'':`<label>${L?'Day':'Tag'}</label><input type="date" data-d="${x.date}" value="${x.date}" max="${F.today()}">`; last=x.date;
+      const note=x.dup?(L?'already in your diary':'schon im Tagebuch'):x.ask?(L?'please check the meal':'Mahlzeit bitte prüfen'):'';
+      return `${head}<div class="rvi${x.on?'':' off'}"><button type="button" class="rvc${x.on?' on':''}" data-c="${i}" role="checkbox" aria-checked="${x.on}" aria-label="${esc(x.food.n)}">✓</button><div class="rvin"><b style="white-space:normal">${esc(x.food.n)}</b><small>${[amt(x.food,x.grams),...[[L?'P':'E','p'],['F','f'],[L?'C':'K','c']].filter(a=>n[a[1]]!=null).map(a=>a[0]+' '+fmt(n[a[1]]))].join(' · ')}</small>${note?`<small style="color:var(--warn)">${note}</small>`:''}<select data-m="${i}" aria-label="${L?'Meal':'Mahlzeit'}" style="margin-top:6px;padding:8px">${F.MEALS.map(m=>`<option value="${m}" ${m===x.meal?'selected':''}>${mealName(m)}</option>`).join('')}</select></div><em>${fmt(n.kcal)} kcal</em></div>`; }).join('');
+    const sel=items.filter(x=>x.on), k=sel.length; $('#shSave').textContent=`✓ ${L?`Add ${k}`:`${k} ${k===1?'Eintrag':'Einträge'} übernehmen`} · ${fmt(sel.reduce((a,x)=>a+(F.nutrients(x.food,x.grams).kcal||0),0))} kcal`; $('#shSave').disabled=!k;
+    $$('#shL [data-c]').forEach(b=>b.onclick=()=>{ const x=items[+b.dataset.c]; x.on=!x.on; draw(); $(`#shL [data-c="${b.dataset.c}"]`).focus(); });
+    $$('#shL [data-m]').forEach(s=>s.onchange=()=>{ items[+s.dataset.m].meal=s.value; });
+    $$('#shL [data-d]').forEach(inp=>inp.onchange=async()=>{ const d=inp.value; if(d&&d<=F.today()){ items.forEach(x=>{ if(x.date===inp.dataset.d) x.date=d; }); await known(d); } draw(); }); }; draw();
+  $('#shSave').onclick=async()=>{ $('#shSave').disabled=true; const sel=items.filter(x=>x.on);
+    for(const x of sel) await F.addEntry({food:x.food,grams:x.grams,meal:x.meal,date:x.date,label:'🖼️ Screenshot'});
+    aivClose(); day=sel[sel.length-1].date; show('heute'); toast(`✓ ${sel.length} ${L?'added':sel.length===1?'Eintrag übernommen':'Einträge übernommen'}`); };
 }
 function mealPhotoReview(img,j,text){
   const L=F.lang==='en';
@@ -2052,9 +2101,14 @@ async function renderGoals(){
 }
 $('#setBtn').onclick=()=>show('ziele');
 $('#lang').onchange=async(e)=>{await F.setLang(e.target.value);applyLang();$('#addMeal').innerHTML=F.MEALS.map(m=>`<option value="${m}">${mealName(m)}</option>`).join('');renderFilters();renderGoals();};
-$('#exp').onclick=async()=>{const d=await F.exportData(); const b=new Blob([JSON.stringify(d)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`dr-muskel-coach-ernaehrung-${F.today()}.json`; a.click();};
+/* wie deliverFile in index.html: in der iPhone-App geht Speichern nur über das Teilen-Menü */
+$('#exp').onclick=async()=>{ const name=`dr-muskel-coach-ernaehrung-${F.today()}.json`, file=new File([JSON.stringify(await F.exportData())],name,{type:'application/json'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); };
 $('#imp').onclick=()=>$('#impFile').click();
-$('#impFile').onchange=async(e)=>{try{const d=JSON.parse(await e.target.files[0].text()); await F.importData(d); toast('Import erfolgreich'); renderGoals();}catch(err){toast('Import fehlgeschlagen: '+err.message);}};
+$('#impFile').onchange=async(e)=>{ const f=e.target.files[0], L=F.lang==='en'; e.target.value=''; if(!f) return;
+  try{ const n=await F.importData(await f.text()); toast(n?`✓ ${n} ${L?'entries imported':n===1?'Eintrag importiert':'Einträge importiert'}`:(L?'Everything was already here':'Alles war schon vorhanden')); renderGoals(); }
+  catch(err){ toast(L?'This is not a nutrition export file':'Das ist keine Export-Datei der Ernährung'); } };
 
 // ---------- Start ----------
 F.init({base:'./'}).then(()=>{
