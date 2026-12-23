@@ -8,15 +8,15 @@ Nährwerten, prüft Plausibilität, entfernt Duplikate und schreibt off-de.json.
 Lizenz der Daten: Open Database License (ODbL) – © Open Food Facts contributors.
 Die erzeugte off-de.json ist eine abgeleitete Datenbank und steht ebenfalls unter ODbL.
 
-Aufruf:  python3 off_import.py [--max 25000] [--src URL_ODER_DATEI] [--out off-de.json]
+Aufruf:  python3 off_import.py [--max 30000] [--src URL_ODER_DATEI] [--out off-de.json]
 """
-import argparse, csv, gzip, io, json, os, sys, datetime, urllib.request
+import argparse, csv, gzip, io, json, os, re, sys, datetime, unicodedata, urllib.request
 
 URL = 'https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz'
 UA = 'DrMuskelCoach-Import/1.0 (GitHub Actions; https://drmuskelcoach.com/)'
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--max', type=int, default=25000)
+ap.add_argument('--max', type=int, default=30000)
 ap.add_argument('--src', default=URL)
 ap.add_argument('--out', default='off-de.json')
 ap.add_argument('--report', default='off-pruefbericht.json')
@@ -37,6 +37,14 @@ def num(v):
         return x if x == x else None
     except (TypeError, ValueError):
         return None
+
+# Türkische Produkte und Eigenmarken deutscher Händler tragen oft keine deutsche EAN (868/869 bzw. 8-stellig).
+TR_MARKE = re.compile(r'\b(gazi|egeturk|egetuerk|baktat|suntat|oncu|ulker|eti|torku|tadim|yayla|marmarabirlik|pinar|efepasa|yorukoglu|uludag|ozlem|peyman|koska|tukas|penguen|doganay|aytac|namli|apikoglu|burcu|sutdiyari|ozyayla|dimes|malatya pazari|sutas|duru bulgur|dardanel|kemal kukrer|tamek|egesun|solen|bizim|sera)\b')
+TR_NAME = re.compile(r'\b(sucuk|sosis|cekirdek|cekirdegi|zeytin|ayran|pastirma|borek|lokum|helva|bulgur|yufka|manti|kaymak|tarhana|salca|pekmez|leblebi|simit)')
+HAENDLER = re.compile(r'\b(aldi|lidl|kaufland|k classic|edeka|gut ?& ?gunstig|rewe|netto|penny|norma|dm|dmbio|rossmann)\b|\bja!')
+def einfach(t):
+    t = unicodedata.normalize('NFD', (t or '').lower().replace('ı', 'i').replace('-', ' '))
+    return ''.join(ch for ch in t if not unicodedata.combining(ch))
 
 stats = {'gelesen': 0, 'nicht_DE': 0, 'ohne_name': 0, 'unvollstaendig': 0, 'unplausibel': 0, 'doppelt': 0}
 best = {}  # Duplikat-Schlüssel -> Datensatz (behält meistgescanntes)
@@ -70,11 +78,14 @@ for r in reader:
     qty = (r.get('quantity') or '').lower()
     unit = 'ml' if any(qty.endswith(u) for u in (' ml', 'ml', ' l', ' cl', 'cl')) else 'g'
     scans = num(r.get('unique_scans_n')) or 0
-    # Deutsche Produkte zuerst: Sprache Deutsch oder deutscher EAN-Präfix (400–440), danach nur in DACH verkaufte, dann Rest
+    # Türkische Produkte immer, dann deutsche (Sprache, EAN-Präfix 400–440 oder deutscher Händler), danach nur in DACH verkaufte, dann Rest
     lc = (r.get('lc') or r.get('lang') or '').strip().lower()
     ctr = [c for c in (r.get('countries_tags') or '').split(',') if c]
     de_ean = len(code) == 13 and 400 <= int(code[:3]) <= 440
-    tier = 0 if (lc == 'de' or de_ean) else 1 if all(c in ('en:germany', 'en:austria', 'en:switzerland') for c in ctr) else 2
+    marke, handel = einfach(r.get('brands')), einfach(r.get('stores'))
+    tuerkisch = (len(code) == 13 and code[:3] in ('868', '869')) or TR_MARKE.search(marke) or TR_NAME.search(einfach(name))
+    haendler = len(code) <= 14 and HAENDLER.search(marke + ' ' + handel)
+    tier = -1 if tuerkisch else 0 if (lc == 'de' or de_ean or haendler) else 1 if all(c in ('en:germany', 'en:austria', 'en:switzerland') for c in ctr) else 2
     sq = num(r.get('serving_quantity'))
     rec = {
         'ean': code, 'n': name[:120], 'brand': brand[:60] or None, 'store': (r.get('stores') or '').strip()[:80] or None,
@@ -96,7 +107,7 @@ for r in reader:
         stats['doppelt'] += 1
 
 rows = sorted(best.values(), key=lambda x: (x['_t'], -x['_s']))[:a.max]
-stats['stufe_de'] = sum(1 for x in rows if x['_t'] == 0); stats['stufe_dach'] = sum(1 for x in rows if x['_t'] == 1); stats['stufe_rest'] = sum(1 for x in rows if x['_t'] == 2)
+stats['tuerkisch'] = sum(1 for x in rows if x['_t'] == -1); stats['stufe_de'] = sum(1 for x in rows if x['_t'] == 0); stats['stufe_dach'] = sum(1 for x in rows if x['_t'] == 1); stats['stufe_rest'] = sum(1 for x in rows if x['_t'] == 2)
 stats['spalten_lc'] = 'lc' in HAS or 'lang' in HAS
 # ---- Schutz: der automatische Lauf darf gute Daten nie durch schlechte ersetzen ----
 NAEHR = ['unit', 'kcal', 'kj', 'p', 'c', 'f', 'sat', 'sug', 'fib', 'salt', 'upd']
@@ -129,7 +140,7 @@ out = {'meta': {
     'source': 'Open Food Facts – CSV-Export', 'url': 'https://world.openfoodfacts.org/data',
     'license': 'Open Database License (ODbL) 1.0 – https://opendatacommons.org/licenses/odbl/1-0/ ; Inhalte: Database Contents License',
     'attribution': '© Open Food Facts contributors', 'quality': 'mfr', 'per': '100 g bzw. 100 ml',
-    'filter': 'Verkaufsland Deutschland, vollständige Nährwerte, plausibel; deutsche Produkte (Sprache/EAN 400–440) zuerst, dann meistgescannt', 'built': today},
+    'filter': 'Verkaufsland Deutschland, vollständige Nährwerte, plausibel; türkische Produkte, dann deutsche (Sprache, EAN 400–440 oder deutscher Händler), jeweils meistgescannte zuerst', 'built': today},
     'cols': COLS, 'rows': [[r[c] for c in COLS] for r in rows]}
 json.dump(out, open(a.out, 'w'), ensure_ascii=False, separators=(',', ':'))
 stats['exportiert'] = len(rows)

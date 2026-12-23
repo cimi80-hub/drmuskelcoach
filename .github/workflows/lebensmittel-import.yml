@@ -8,7 +8,7 @@ on:
     inputs:
       anzahl:
         description: 'Wie viele Markenprodukte (meistgescannte zuerst)?'
-        default: '25000'
+        default: '30000'
   schedule:
     - cron: '17 3 * * 1'
 
@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Open-Food-Facts-Export laden und filtern (dauert ca. 15–40 Min.)
-        run: python3 tools/off_import.py --max "${{ github.event.inputs.anzahl || '25000' }}" --out off-de.json --report off-pruefbericht.json
+        run: python3 tools/off_import.py --max "${{ github.event.inputs.anzahl || '30000' }}" --out off-de.json --report off-pruefbericht.json
       - name: Prüfbericht anzeigen
         run: cat off-pruefbericht.json
       - name: Ergebnis speichern
