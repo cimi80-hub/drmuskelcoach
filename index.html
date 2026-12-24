@@ -3793,7 +3793,7 @@ function beep(){ try{ if(!audioCtx||muted()) return; const t=audioCtx.currentTim
 const mmss=s=>{s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 function openLive(){
   if(!proOrLite()){ upsell('Training'); return; }
-  $('tsheet').classList.add('open'); updResume(); document.body.style.overflow='hidden'; renderLive(); try{ vcWake(true); }catch(e){}
+  $('tsheet').classList.add('open'); updResume(); document.body.style.overflow='hidden'; if(!vcSil&&vcTTSon()&&!muted()) vcAudioKick(); /* Ton im Tipp freischalten: Sätze können danach von der Uhr kommen */ renderLive(); try{ vcWake(true); }catch(e){}
   clearInterval(liveTimer); liveTimer=setInterval(tickLive,250);
   cancelAnimationFrame(liveRaf); const t0=performance.now();
   const anim=()=>{ if(!LIVE||!$('tsheet').classList.contains('open')) return; const el=$('lvFig'), it=LIVE.items[LIVE.idx];
@@ -3815,7 +3815,7 @@ function tickLive(){
   if(!LIVE){ const rb=$('restBar'); if(rb) rb.classList.remove('on'); return; } const el=$('lvClock'); if(el) el.textContent=(LIVE.pausedAt?'⏸ ':'')+mmss((liveNow()-LIVE.start)/1000);
   const bar=$('restBar'); if(!bar) return; if(LIVE.pausedAt){ bar.classList.remove('on'); return; }
   if(restEnd){ const left=(restEnd-Date.now())/1000;
-    if(left<=0){ restEnd=0; beep(); bar.classList.remove('on'); $('lvMsg').textContent='⏰ Pause vorbei – nächster Satz!'; if(VC.used&&vcTTSon()&&!muted()) setTimeout(()=>vcTTS(LX(vcPick(['Deine Pause ist vorbei. Bereit für den nächsten Satz?','Pause vorbei – auf geht’s zum nächsten Satz.','Okay, durchatmen ist vorbei. Nächster Satz!']),vcPick(['Your rest is over. Ready for the next set?','Rest is over – on to the next set.','Okay, breather’s done. Next set!'])),undefined,'rest'),600); }
+    if(left<=0){ restEnd=0; beep(); bar.classList.remove('on'); $('lvMsg').textContent='⏰ Pause vorbei – nächster Satz!'; if(vcTTSon()&&!muted()) setTimeout(()=>vcTTS(LX(vcPick(['Deine Pause ist vorbei. Bereit für den nächsten Satz?','Pause vorbei – auf geht’s zum nächsten Satz.','Okay, durchatmen ist vorbei. Nächster Satz!']),vcPick(['Your rest is over. Ready for the next set?','Rest is over – on to the next set.','Okay, breather’s done. Next set!'])),undefined,'rest'),600); }
     else { bar.classList.add('on'); $('restTime').textContent=mmss(left); $('restFill').style.width=(100*left/restTotal)+'%'; } }
   else bar.classList.remove('on');
 }
@@ -3976,7 +3976,7 @@ const VC_CMDS=[
   ['done',/^(satz\s*)?(fertig|geschafft|erledigt|done|set done|check)$/]
 ];
 function vcPick(a){ vcPick.l=vcPick.l||{}; const k=a[0]; let i=Math.floor(Math.random()*a.length); if(a.length>1&&i===vcPick.l[k]) i=(i+1)%a.length; vcPick.l[k]=i; return a[i]; }
-function vcSay(txt){ VC.used=true; VC.last=txt; const m=$('vcBub'); if(m){ m.querySelector('.vca').textContent=txt; }
+function vcSay(txt){ VC.last=txt; const m=$('vcBub'); if(m){ m.querySelector('.vca').textContent=txt; }
   if(!vcTTSon()||muted()) return; vcTTS(txt.replace(/×/g,LX(' mal ',' times ')).replace(/kg\b/g,LX('Kilo','kilos'))); }
 const vcKg=k=>fmtKg(k)+' kg';
 function vcLastTxt(id){ const h=history(id)[0]; if(!h) return LX('Für diese Übung gibt es noch kein letztes Training.','No previous workout for this exercise yet.');
