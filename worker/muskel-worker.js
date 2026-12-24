@@ -1277,7 +1277,7 @@ export default {
         if (url.pathname === '/admin/foods') return await adminFoods(req, env, (d, s) => json(req, env, d, s));
         if (url.pathname === '/admin/stats' && req.method === 'POST') return await adminStats(req, env);
         if (url.pathname === '/admin/import' && req.method === 'POST') return await adminImport(req, env);
-        if (url.pathname === '/admin/apple-codes') return await adminAppleCodes(req, appleStore(env), (d, s) => json(req, env, d, s));
+        if (url.pathname === '/admin/apple-codes') return await adminAppleCodes(req, appleStore(env), (d, s) => json(req, env, d, s), env.DB);
         if (url.pathname === '/admin/code') return req.method === 'POST' ? await adminCode(req, env) : await adminCodes(req, env);
         const m = url.pathname.match(/^\/admin\/feedback\/(\d+)$/);
         const mp = url.pathname.match(/^\/admin\/feedback\/(\d+)\/public$/);

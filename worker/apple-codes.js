@@ -1,4 +1,5 @@
-/* Apple-Angebotscodes (Codes mit Wunschnamen) aus dem Entwickler-Modus anlegen.
+/* Apple-Angebotscodes aus dem Entwickler-Modus: Einmal-Codes für eine Person und Codes mit Wunschnamen für viele.
+ * Einmal-Codes gibt Apple nur im Paket ab 500 heraus. Der Server holt je Laufzeit ein Paket ab und gibt daraus einzeln aus (Tabelle apple_once).
  * Je Laufzeit gibt es bei Apple ein Gratis-Angebot zum Jahres-Abo, das danach NICHT weiterläuft; jeder Code hängt an einem davon.
  * Zugang: Team-Schlüssel von App Store Connect mit der Rolle „Marketing“, verschlüsselt in D1 (app_secrets).
  * Doku: https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-subscription-offer-codes/ */
@@ -19,8 +20,10 @@ async function token({ kid, iss, p8 }) {
 }
 async function client(cred) {
   const t = await token(cred);
-  return async (path, method = 'GET', data) => {
-    const r = await fetch(API + path, { method, headers: { Authorization: 'Bearer ' + t, ...(data ? { 'Content-Type': 'application/json' } : {}) }, body: data && JSON.stringify(data) });
+  return async (path, method = 'GET', data, csv) => {
+    const r = await fetch(API + path, { method, headers: { Authorization: 'Bearer ' + t, ...(csv ? { Accept: 'text/csv' } : {}), ...(data ? { 'Content-Type': 'application/json' } : {}) }, body: data && JSON.stringify(data) });
+    if (csv && r.ok) return r.text();
+    if (csv && (r.status === 404 || r.status === 409)) return ''; // Paket noch nicht fertig
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) throw fail('apple_key');
     if (r.status === 403) throw fail('apple_role');
@@ -52,8 +55,34 @@ async function createOffer(call, sub, months) {
   return o;
 }
 
+const giftOffer = async (call, sub, months) => (await offers(call, sub)).data.find((o) => isGift(o) && o.attributes.active && o.attributes.duration === DUR[months]) || createOffer(call, sub, months);
+
+const today = (n = 0) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+/* CSV von Apple: je Zeile ein Code, teils mit Einlöse-Link. Kopfzeile und Links werden übersprungen. */
+export const csvCodes = (t) => [...new Set(String(t).split(/\r?\n/).map((l) => (l.match(/(?:^|[,;"\s])([A-Z0-9]{12,40})(?=$|[,;"\s])/) || l.match(/[?&]code=([A-Za-z0-9]{12,40})/) || [])[1]).filter(Boolean))];
+const onceSchema = (db) => db.prepare('CREATE TABLE IF NOT EXISTS apple_once (code TEXT PRIMARY KEY, batch TEXT NOT NULL, months INTEGER NOT NULL, expires TEXT NOT NULL, given INTEGER, tag TEXT)').run();
+/* Den nächsten freien Einmal-Code ausgeben; ist keiner da, ein neues Paket bei Apple holen */
+async function takeOnce(cred, db, months, tag, wait) {
+  await onceSchema(db);
+  const min = today(30); // nur Codes ausgeben, die noch mindestens einen Monat gelten
+  const next = () => db.prepare('UPDATE apple_once SET given = ?, tag = ? WHERE code = (SELECT code FROM apple_once WHERE months = ? AND given IS NULL AND expires >= ? ORDER BY expires, code LIMIT 1) RETURNING code, expires').bind(Date.now(), tag, months, min).first();
+  let c = await next(); if (c) return c;
+  const call = await client(cred), offer = await giftOffer(call, await yearSub(call), months);
+  const have = new Set((await db.prepare('SELECT DISTINCT batch FROM apple_once').all()).results.map((x) => x.batch));
+  let batch = (await call(`/v1/subscriptionOfferCodes/${offer.id}/oneTimeUseCodes?limit=200`)).data.find(({ id, attributes: a }) => a.active && a.environment !== 'SANDBOX' && !have.has(id) && String(a.expirationDate).slice(0, 10) >= min);
+  if (!batch) batch = (await call('/v1/subscriptionOfferCodeOneTimeUseCodes', 'POST', { data: { type: 'subscriptionOfferCodeOneTimeUseCodes', attributes: { numberOfCodes: 500, expirationDate: today(180) },
+    relationships: { offerCode: { data: { type: 'subscriptionOfferCodes', id: offer.id } } } } })).data;
+  let text = '';
+  for (let i = 0; i < 4 && !text.trim(); i++) { if (i) await new Promise((r) => setTimeout(r, wait)); text = await call(`/v1/subscriptionOfferCodeOneTimeUseCodes/${batch.id}/values`, 'GET', null, true); }
+  if (!text.trim()) throw fail('pending');
+  const list = csvCodes(text); if (!list.length) throw fail('csv');
+  await db.prepare('INSERT INTO apple_once (code, batch, months, expires) SELECT value, ?, ?, ? FROM json_each(?) WHERE true ON CONFLICT(code) DO NOTHING').bind(batch.id, months, String(batch.attributes.expirationDate).slice(0, 10), JSON.stringify(list)).run();
+  c = await next(); if (!c) throw fail('csv');
+  return c;
+}
+
 /* store = { get(), set(text|'') } – verschlüsselte Ablage im Haupt-Worker */
-export async function adminAppleCodes(req, store, J) {
+export async function adminAppleCodes(req, store, J, db, wait = 2500) {
   try {
     const saved = await store.get(), cred = saved ? JSON.parse(saved) : null;
     if (req.method === 'GET') {
@@ -62,7 +91,9 @@ export async function adminAppleCodes(req, store, J) {
       const codes = Object.fromEntries((r.included || []).map((c) => [c.id, c.attributes])), months = Object.fromEntries(Object.entries(DUR).map(([m, d]) => [d, Number(m)]));
       const items = r.data.filter(isGift).flatMap((o) => (((o.relationships || {}).customCodes || {}).data || []).filter(({ id }) => codes[id])
         .map(({ id }) => ({ id, ...codes[id] })).map((c) => ({ id: c.id, code: c.customCode, months: months[o.attributes.duration], count: c.numberOfCodes, created: c.createdDate, expires: c.expirationDate ? shift(c.expirationDate.slice(0, 10), -1) : null, active: !!(c.active && o.attributes.active) })));
-      return J({ ok: true, set: true, kid: cred.kid, app: APP, items: items.sort((a, b) => String(b.created).localeCompare(String(a.created))) });
+      await onceSchema(db);
+      const once = (await db.prepare('SELECT code, months, expires, given, tag FROM apple_once WHERE given IS NOT NULL ORDER BY given DESC LIMIT 100').all()).results.map((c) => ({ ...c, expires: shift(c.expires, -1) }));
+      return J({ ok: true, set: true, kid: cred.kid, app: APP, once, items: items.sort((a, b) => String(b.created).localeCompare(String(a.created))) });
     }
     if (req.method !== 'POST') return J({ ok: false, error: 'method' }, 405);
     const b = await req.json().catch(() => ({}));
@@ -79,11 +110,16 @@ export async function adminAppleCodes(req, store, J) {
       await (await client(cred))('/v1/subscriptionOfferCodeCustomCodes/' + b.id, 'PATCH', { data: { type: 'subscriptionOfferCodeCustomCodes', id: b.id, attributes: { active: false } } });
       return J({ ok: true });
     }
+    if (b.action === 'once') {
+      const months = Number(b.months), tag = String(b.tag || '').replace(/[<>]/g, '').trim().slice(0, 40) || null; if (!DUR[months]) return J({ ok: false, error: 'invalid' }, 400);
+      const c = await takeOnce(cred, db, months, tag, wait);
+      return J({ ok: true, app: APP, code: c.code, months, tag, expires: shift(c.expires, -1), once: true });
+    }
     const code = String(b.code || '').trim().toUpperCase(), count = Number(b.count), months = Number(b.months), expires = b.expires || null;
     if (!/^[A-Z0-9]{6,64}$/.test(code)) return J({ ok: false, error: 'code' }, 400);
     if (!COUNTS.includes(count) || !DUR[months] || (expires && !(/^\d{4}-\d\d-\d\d$/.test(expires) && Date.parse(expires) > Date.now() - 864e5))) return J({ ok: false, error: 'invalid' }, 400);
     const call = await client(cred), sub = await yearSub(call);
-    const offer = (await offers(call, sub)).data.find((o) => isGift(o) && o.attributes.active && o.attributes.duration === DUR[months]) || await createOffer(call, sub, months);
+    const offer = await giftOffer(call, sub, months);
     await call('/v1/subscriptionOfferCodeCustomCodes', 'POST', { data: { type: 'subscriptionOfferCodeCustomCodes', attributes: { customCode: code, numberOfCodes: count, ...(expires ? { expirationDate: shift(expires, 1) } : {}) },
       relationships: { offerCode: { data: { type: 'subscriptionOfferCodes', id: offer.id } } } } });
     return J({ ok: true, app: APP, code, count, months, expires });
