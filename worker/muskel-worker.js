@@ -494,6 +494,11 @@ async function adminCode(req, env) { // ein Code oder ein ganzer Stapel (Koopera
   if (!out.length) return json(req, env, { ok: false, error: 'server' }, 500);
   return json(req, env, { ok: true, code: out[0], codes: out, months, expires, tag });
 }
+async function adminCodes(req, env) { // die neuesten Codes mit Einlöse-Stand für die Liste im Entwickler-Modus
+  await codeSchema(env.DB);
+  const { results } = await env.DB.prepare('SELECT code, months, created, redeemed, expires, tag FROM codes ORDER BY created DESC, code LIMIT 500').all();
+  return json(req, env, { ok: true, items: results });
+}
 async function redeem(req, env) {
   let body = {}; try { body = await req.json(); } catch (e) {}
   const code = String(body.code || '').replace(/\D/g, '');
@@ -1265,7 +1270,7 @@ export default {
         if (url.pathname === '/admin/foods') return await adminFoods(req, env, (d, s) => json(req, env, d, s));
         if (url.pathname === '/admin/stats' && req.method === 'POST') return await adminStats(req, env);
         if (url.pathname === '/admin/import' && req.method === 'POST') return await adminImport(req, env);
-        if (url.pathname === '/admin/code' && req.method === 'POST') return await adminCode(req, env);
+        if (url.pathname === '/admin/code') return req.method === 'POST' ? await adminCode(req, env) : await adminCodes(req, env);
         const m = url.pathname.match(/^\/admin\/feedback\/(\d+)$/);
         const mp = url.pathname.match(/^\/admin\/feedback\/(\d+)\/public$/);
         if (mp && req.method === 'POST') {
