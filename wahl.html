@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dr. Muskel Coach – für iPhone und Android</title>
+<meta name="description" content="Trainingsplan, Übungsvideos, Ernährung und KI-Coach. Auf dem iPhone aus dem App Store, auf Android direkt im Browser.">
+<meta name="theme-color" content="#111312">
+<link rel="canonical" href="https://drmuskelcoach.com/">
+<meta property="og:title" content="Dr. Muskel Coach">
+<meta property="og:image" content="https://drmuskelcoach.com/Start/website-brand-preview.jpg">
+<link rel="icon" type="image/png" href="/Start/website-favicon.png">
+<!-- Startseite von drmuskelcoach.com: index.html leitet Besucher im Browser hierher, die Adresse bleibt drmuskelcoach.com.
+     /Start/ ist die Seite für die iPhone-App (bei Apple eingetragen) und nennt Android deshalb nicht. -->
+<script>try{ history.replaceState(null,'','/'+location.search); }catch(e){}</script>
+<style>
+@font-face{font-family:Inter;src:url('/fonts/inter.woff') format('woff');font-weight:400 700;font-display:swap}
+@font-face{font-family:Oswald;src:url('/fonts/oswald.woff') format('woff');font-weight:500 700;font-display:swap}
+:root{color-scheme:dark;--lime:#c0ff38;--text:#f6f7f3;--muted:#c0c8c0;--line:#3b453a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#111312 url('/Start/locale-hero.webp') 72% top/cover no-repeat fixed;color:var(--text);font:400 1rem/1.55 Inter,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(17,19,18,.55),rgba(17,19,18,.88) 60%,#111312);z-index:-1}
+html{background:#111312}
+body{isolation:isolate}
+a{color:inherit}
+a:focus-visible,select:focus-visible{outline:3px solid var(--lime);outline-offset:4px}
+header,main,footer{width:min(920px,calc(100% - 36px));margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.marke{display:flex;align-items:center;gap:11px;font-weight:700}
+.marke img{width:46px;height:46px;border-radius:11px}
+select{background:#1b201dcc;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 11px;font:inherit;font-size:.92rem}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px 0 30px}
+h1{font:700 clamp(2.5rem,10vw,4.6rem)/1.06 Oswald,Inter,sans-serif;text-transform:uppercase;margin:0 0 22px}
+h1 span{display:block}
+h1 span:last-child{color:var(--lime)}
+h2{font-size:1.12rem;margin:0 0 14px}
+.karten{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.karte{display:flex;flex-direction:column;background:#161b17e6;border:1px solid var(--line);border-radius:16px;padding:20px}
+.karte strong{font-size:1.2rem}
+.karte p{margin:4px 0 16px;color:var(--muted);font-size:.95rem}
+.knopf{margin-top:auto;display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:12px 18px;border-radius:10px;background:var(--lime);color:#15200b;font-weight:700;text-decoration:none}
+.knopf:hover{background:#d6ff80}
+.mehr{display:inline-block;margin:20px auto 0;padding:8px;color:var(--lime);font-weight:600}
+footer{padding:16px 0 24px;color:var(--muted);font-size:.86rem;text-align:center}
+footer a{margin:0 8px}
+@media(max-width:640px){.karten{grid-template-columns:1fr;gap:12px}.karte{padding:16px}.karte p{margin-bottom:12px}.android #android{order:-1}main{justify-content:flex-start}h1{margin-bottom:18px}}
+</style>
+</head>
+<body>
+<header><div class="marke"><img src="/Start/website-icon-192.png" alt="">Dr. Muskel Coach</div><select id="sprache" aria-label="Sprache / Language"></select></header>
+<main>
+<h1 id="titel"><span>Dein Training.</span><span>Dein Körper.</span><span>Dein KI-Coach.</span></h1>
+<h2 id="frage">Wie möchtest du starten?</h2>
+<div class="karten">
+<section class="karte" id="ios"><strong>📱 iOS (iPhone)</strong><p id="iosText">Die komplette App, auch mit Apple Watch.</p><a class="knopf" id="iosKnopf" href="https://apps.apple.com/de/app/dr-muskel-coach/id6848145267">Im App Store laden</a></section>
+<section class="karte" id="android"><strong>🤖 Android</strong><p id="androidText">Direkt im Browser, ohne Download. 7 Tage alles gratis, ohne Konto. Danach kostenlos mit Lite weiter.</p><a class="knopf" id="androidKnopf" href="/?start=de">Im Browser starten</a></section>
+</div>
+<a class="mehr" id="mehr" href="/Start/">Alle Funktionen ansehen ›</a>
+</main>
+<footer><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/agb.html">AGB</a></footer>
+<script>
+(function(){
+  var T={"de": {"n": "Deutsch", "t": ["Dein Training.", "Dein Körper.", "Dein KI-Coach."], "h": "Wie möchtest du starten?", "ip": "Die komplette App, auch mit Apple Watch.", "ib": "Im App Store laden", "m": "Alle Funktionen ansehen", "wp": "Direkt im Browser, ohne Download. 7 Tage alles gratis, ohne Konto. Danach kostenlos mit Lite weiter.", "wb": "Im Browser starten", "s": "https://apps.apple.com/de/app/dr-muskel-coach/id6848145267"}, "en": {"n": "English", "t": ["Your training.", "Your body.", "Your AI coach."], "h": "How do you want to start?", "ip": "The complete app, including Apple Watch.", "ib": "Download on the App Store", "m": "See all features", "wp": "Right in your browser, no download. 7 days of everything for free, no account. Then continue free with Lite.", "wb": "Start in browser", "s": "https://apps.apple.com/us/app/dr-muskel-coach/id6848145267"}, "es": {"n": "Español", "t": ["Tu entrenamiento.", "Tu cuerpo.", "Tu coach con IA."], "h": "¿Cómo quieres empezar?", "ip": "La app completa, también con Apple Watch.", "ib": "Descargar en el App Store", "m": "Ver todas las funciones", "wp": "Directamente en el navegador, sin descargas. 7 días con todo gratis y sin cuenta. Después sigues gratis con Lite.", "wb": "Empezar en el navegador", "s": "https://apps.apple.com/app/id6848145267"}, "fr": {"n": "Français", "t": ["Ton entraînement.", "Ton corps.", "Ton coach IA."], "h": "Comment veux-tu commencer ?", "ip": "L’app complète, aussi avec l’Apple Watch.", "ib": "Télécharger dans l’App Store", "m": "Voir toutes les fonctions", "wp": "Directement dans le navigateur, sans téléchargement. 7 jours complets gratuits, sans compte. Ensuite, continue gratuitement avec Lite.", "wb": "Démarrer dans le navigateur", "s": "https://apps.apple.com/app/id6848145267"}, "pt": {"n": "Português", "t": ["Seu treino.", "Seu corpo.", "Seu coach com IA."], "h": "Como você quer começar?", "ip": "O app completo, também com Apple Watch.", "ib": "Baixar na App Store", "m": "Ver todas as funções", "wp": "Diretamente no navegador, sem instalar nada. 7 dias com tudo grátis, sem conta. Depois, continue grátis com a versão Lite.", "wb": "Começar no navegador", "s": "https://apps.apple.com/app/id6848145267"}, "it": {"n": "Italiano", "t": ["Il tuo allenamento.", "Il tuo corpo.", "Il tuo coach IA."], "h": "Come vuoi iniziare?", "ip": "L’app completa, anche con Apple Watch.", "ib": "Scarica dall’App Store", "m": "Vedi tutte le funzioni", "wp": "Direttamente nel browser, senza download. 7 giorni con tutto gratis, senza account. Poi continui gratis con Lite.", "wb": "Inizia nel browser", "s": "https://apps.apple.com/app/id6848145267"}, "tr": {"n": "Türkçe", "t": ["Antrenmanın.", "Vücudun.", "Yapay zekâ koçun."], "h": "Nasıl başlamak istersin?", "ip": "Apple Watch desteğiyle uygulamanın tamamı.", "ib": "App Store’dan indir", "m": "Tüm özellikleri gör", "wp": "İndirmeden doğrudan tarayıcıda. 7 gün her şey ücretsiz, hesap gerekmez. Sonra Lite ile ücretsiz devam et.", "wb": "Tarayıcıda başla", "s": "https://apps.apple.com/app/id6848145267"}, "pl": {"n": "Polski", "t": ["Twój trening.", "Twoje ciało.", "Twój trener AI."], "h": "Jak chcesz zacząć?", "ip": "Pełna aplikacja, także z Apple Watch.", "ib": "Pobierz z App Store", "m": "Zobacz wszystkie funkcje", "wp": "Bezpośrednio w przeglądarce, bez pobierania. 7 dni pełnego dostępu za darmo, bez konta. Potem korzystasz za darmo z Lite.", "wb": "Uruchom w przeglądarce", "s": "https://apps.apple.com/app/id6848145267"}, "nl": {"n": "Nederlands", "t": ["Jouw training.", "Jouw lichaam.", "Jouw AI-coach."], "h": "Hoe wil je beginnen?", "ip": "De complete app, ook met Apple Watch.", "ib": "Download in de App Store", "m": "Bekijk alle functies", "wp": "Direct in je browser, zonder download. 7 dagen alles gratis, zonder account. Daarna gratis verder met Lite.", "wb": "Start in de browser", "s": "https://apps.apple.com/app/id6848145267"}, "ar": {"n": "العربية", "t": ["تمرينك.", "جسمك.", "مدربك بالذكاء الاصطناعي."], "h": "كيف تريد أن تبدأ؟", "ip": "التطبيق الكامل، مع دعم Apple Watch.", "ib": "التنزيل من App Store", "m": "عرض كل المزايا", "wp": "مباشرة في المتصفح دون تنزيل. 7 أيام بكل المزايا مجانًا ودون حساب. بعدها تتابع مجانًا مع Lite.", "wb": "ابدأ في المتصفح", "s": "https://apps.apple.com/app/id6848145267"}, "ja": {"n": "日本語", "t": ["あなたのトレーニング。", "あなたの身体。", "あなたのAIコーチ。"], "h": "どの方法で始めますか？", "ip": "Apple Watchにも対応したフル機能のアプリ。", "ib": "App Storeでダウンロード", "m": "すべての機能を見る", "wp": "ダウンロード不要、ブラウザですぐに使えます。7日間は全機能が無料、アカウント不要。その後はLite版を無料で続けられます。", "wb": "ブラウザで始める", "s": "https://apps.apple.com/app/id6848145267"}, "ko": {"n": "한국어", "t": ["나의 운동.", "나의 몸.", "나의 AI 코치."], "h": "어떻게 시작할까요?", "ip": "Apple Watch까지 지원하는 전체 앱입니다.", "ib": "App Store에서 다운로드", "m": "모든 기능 보기", "wp": "다운로드 없이 브라우저에서 바로 시작하세요. 7일 동안 계정 없이 모든 기능이 무료이며, 이후에는 Lite를 무료로 계속 이용할 수 있습니다.", "wb": "브라우저에서 시작", "s": "https://apps.apple.com/app/id6848145267"}};
+  var KEY='dmc-marketing-language', $=function(id){ return document.getElementById(id); }, l=null;
+  try{ l=localStorage.getItem(KEY); }catch(e){}
+  if(!T[l]) l=(navigator.language||'en').slice(0,2).toLowerCase();
+  if(!T[l]) l='en';
+  if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android');
+  function zeigen(){
+    var t=T[l], h=$('titel');
+    document.documentElement.lang=l; document.documentElement.dir=l==='ar'?'rtl':'ltr';
+    h.textContent=''; t.t.forEach(function(z){ var s=document.createElement('span'); s.textContent=z; h.appendChild(s); });
+    $('frage').textContent=t.h; $('iosText').textContent=t.ip; $('iosKnopf').textContent=t.ib; $('iosKnopf').href=t.s;
+    $('androidText').textContent=t.wp; $('androidKnopf').textContent=t.wb; $('androidKnopf').href='/?start='+(l==='de'?'de':'en');
+    $('mehr').textContent=t.m+' ›'; $('mehr').href='/Start/'+(l==='de'?'':l+'/');
+  }
+  Object.keys(T).forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent=T[k].n; $('sprache').appendChild(o); });
+  $('sprache').value=l;
+  $('sprache').onchange=function(){ l=this.value; try{ localStorage.setItem(KEY,l); }catch(e){} zeigen(); };
+  zeigen();
+})();
+</script>
+</body>
+</html>
