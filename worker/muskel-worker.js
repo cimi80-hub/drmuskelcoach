@@ -12,8 +12,8 @@
  * Statistik: nur anonyme Zähler (Schlüssel → Zahl), z. B. „heute aktiv“, Länder-Zähler. Keine Geräte-IDs.
  * Keine IP-Adressen. Für den Spamschutz wird ein Einweg-Hash (IP + SALT + Tag) max. 48 h gehalten.
  */
-import { handlePay } from './stripe-pay.js';
-import { handleAuth, handleAdminAccounts, stripeWebhook, appleNotify, anonIap, getMode, setMode, reminders, processOutbox } from './accounts.js';
+import { handlePay, payCron } from './stripe-pay.js';
+import { handleAuth, handleAdminAccounts, stripeWebhook, appleNotify, anonIap, getMode, setMode, reminders, processOutbox, ownerMail } from './accounts.js';
 import { handleMove, moveCleanup } from './umove.js';
 import { profileName, cleanupProfileNames } from './profile-names.js';
 import { DIARY_SYS, diaryItems } from './diary-scan.js';
@@ -1131,6 +1131,8 @@ async function nutritionCameraStatus(req, env) {
   return json(req, env, { enabled: setting?.value === 1, separate: true });
 }
 
+// Mail an den Betreiber bei Käufen auf der Webseite (Android)
+const payMail = (env, ctx) => (t, icon, what, extra) => ownerMail(env, ctx, { id: 'web', email: 'Name und E-Mail siehe Stripe' }, t, icon, what, extra);
 const HB = { json, clientKey, countSince, cors };
 export default {
   async scheduled(event, env, ctx) {
@@ -1140,6 +1142,7 @@ export default {
     // jede Minute: Mail-Warteschlange; täglich 06:23 UTC: Hinweise zum Lizenzablauf
     if (event && event.cron === '23 6 * * *') ctx.waitUntil(reminders(env).then(() => processOutbox(env)).then(() => moveCleanup(env.DB)).catch(() => {}));
     else ctx.waitUntil(processOutbox(env).catch(() => {}));
+    if (event && event.cron !== '23 6 * * *' && new Date(event.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(payCron(env, payMail(env, ctx)).catch((e) => console.log('pay cron', String(e && e.message).slice(0, 120))));
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url); const H = { ...HB, ctx };
@@ -1164,7 +1167,7 @@ export default {
       if (url.pathname.startsWith('/pay/')) {
         const o = req.headers.get('Origin');
         if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
-        return await handlePay(req, env, url, H);
+        return await handlePay(req, env, url, { ...H, payMail: payMail(env, ctx) });
       }
       if (url.pathname === '/stripe/webhook' && req.method === 'POST') return await stripeWebhook(req, env, H);
       if (url.pathname === '/apple/notify' && req.method === 'POST') return await appleNotify(req, env, H);
