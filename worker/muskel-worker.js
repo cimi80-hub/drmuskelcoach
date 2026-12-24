@@ -19,6 +19,7 @@ import { profileName, cleanupProfileNames } from './profile-names.js';
 import { DIARY_SYS, diaryItems } from './diary-scan.js';
 import { LABEL_SYS, labelItem } from './label-scan.js';
 import { shareFood, sharedFood, searchShared, adminFoods } from './food-share.js';
+import { adminAppleCodes } from './apple-codes.js';
 import { websiteLikes, cleanupWebsiteLikes } from './website-likes.js';
 const LIMIT_HOUR = 3;        // Einsendungen je Gerät/Netz pro Stunde
 const LIMIT_DAY = 10;        // … pro Tag
@@ -764,6 +765,18 @@ async function aiCryptoKey(env) {
 const b64e = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
 const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function aiStoreReady(db) { await db.prepare('CREATE TABLE IF NOT EXISTS app_secrets (k TEXT PRIMARY KEY, v TEXT NOT NULL, ts INTEGER) WITHOUT ROWID').run(); }
+async function openSecret(ck, v) { const [iv, data] = v.split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, ck, b64d(data))); }
+async function putSecret(env, name, text) { // leer = löschen
+  await aiStoreReady(env.DB);
+  if (!text) { await env.DB.prepare('DELETE FROM app_secrets WHERE k = ?').bind(name).run(); return; }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aiCryptoKey(env), new TextEncoder().encode(text));
+  await env.DB.prepare('INSERT INTO app_secrets (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts').bind(name, b64e(iv) + '.' + b64e(data), Date.now()).run();
+}
+const appleStore = (env) => ({
+  async get() { await aiStoreReady(env.DB); const r = await env.DB.prepare('SELECT v FROM app_secrets WHERE k = ?').bind('apple_codes').first(); try { return r ? await openSecret(await aiCryptoKey(env), r.v) : ''; } catch (e) { return ''; } },
+  set: (t) => putSecret(env, 'apple_codes', t),
+});
 async function getAiKeys(env) {   // → [{slot, key}] in Reihenfolge
   if (!aiKeyCache.v || Date.now() - aiKeyCache.at > 60e3) {
     const m = {};
@@ -772,7 +785,7 @@ async function getAiKeys(env) {   // → [{slot, key}] in Reihenfolge
       const ck = await aiCryptoKey(env);
       for (const n of AI_SLOTS) {
         const r = await env.DB.prepare('SELECT v FROM app_secrets WHERE k = ?').bind(slotName(n)).first();
-        if (r && r.v) { try { const [iv, data] = r.v.split('.'); m[n] = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, ck, b64d(data))); } catch (e) {} }
+        if (r && r.v) { try { m[n] = await openSecret(ck, r.v); } catch (e) {} }
       }
     } catch (e) {}
     aiKeyCache = { v: m, at: Date.now() };
@@ -783,13 +796,7 @@ async function getAiKeys(env) {   // → [{slot, key}] in Reihenfolge
 }
 async function getAiKey(env) { const k = await getAiKeys(env); return k.length ? k[0].key : ''; }
 async function setAiKey(env, key, slot = 1) {
-  await aiStoreReady(env.DB);
-  if (!key) await env.DB.prepare('DELETE FROM app_secrets WHERE k = ?').bind(slotName(slot)).run();
-  else {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aiCryptoKey(env), new TextEncoder().encode(key));
-    await env.DB.prepare('INSERT INTO app_secrets (k, v, ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts').bind(slotName(slot), b64e(iv) + '.' + b64e(data), Date.now()).run();
-  }
+  await putSecret(env, slotName(slot), key);
   aiKeyCache = { v: null, at: 0 };
 }
 const aiDay = () => new Date().toISOString().slice(0, 10);
@@ -1270,6 +1277,7 @@ export default {
         if (url.pathname === '/admin/foods') return await adminFoods(req, env, (d, s) => json(req, env, d, s));
         if (url.pathname === '/admin/stats' && req.method === 'POST') return await adminStats(req, env);
         if (url.pathname === '/admin/import' && req.method === 'POST') return await adminImport(req, env);
+        if (url.pathname === '/admin/apple-codes') return await adminAppleCodes(req, appleStore(env), (d, s) => json(req, env, d, s));
         if (url.pathname === '/admin/code') return req.method === 'POST' ? await adminCode(req, env) : await adminCodes(req, env);
         const m = url.pathname.match(/^\/admin\/feedback\/(\d+)$/);
         const mp = url.pathname.match(/^\/admin\/feedback\/(\d+)\/public$/);

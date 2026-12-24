@@ -6395,8 +6395,11 @@ function devRender(){ const ov=$('devSheet');
     <h3 class="vh" data-k>🛒 Abo-Kunden ohne Konto (iPhone und Android)</h3>
     <div class="pc" id="anonBox" data-k></div>
 
-    <h3 class="vh" data-k>🎁 Freischalt-Codes</h3>
+    <h3 class="vh" data-k>🎁 Freischalt-Codes (Android)</h3>
     <div class="pc" id="coBox" data-k></div>
+
+    <h3 class="vh" data-k>🍏 Freischalt-Codes (iPhone)</h3>
+    <div class="pc" id="acoBox" data-k></div>
 
     <h3 class="vh" data-k>👤 Kundennummern</h3>
     <div class="pc" id="nameBox" data-k></div>
@@ -7655,7 +7658,7 @@ function apiBoxRender(){ try{ devBioRender(); }catch(e){} const b=$('apiBox'); i
 <div id="aiKeyRes" class="aires"></div>
 <p class="aihint">Verschlüsselt auf deinem Server, gilt sofort für alle. Ist Schlüssel 1 am Limit, springt der Coach auf Schlüssel 2 – am besten aus einem anderen Google-Konto.</p>`;
   $('devSaleBox').innerHTML=`<a class="savebtn" href="dashboard.html" style="display:block;text-align:center;text-decoration:none;margin:0 0 12px;background:var(--acc);color:#111">📊 Verkaufs-Dashboard öffnen</a><b>Lizenz- und Verkaufssteuerung (weltweit)</b><p id="licenseModeStatus" role="status">Serverstatus wird geprüft …</p><button class="savebtn sec2" id="licenseModeSwitch" disabled>Bitte warten …</button><p class="muted" style="font-size:12px">Gilt weltweit ohne neues Update: beim nächsten Öffnen der App bzw. spätestens nach 5 Minuten. Offline gilt der zuletzt bestätigte Modus. Konten mit Lizenz, Codes und Kauflizenzen bleiben in beiden Modi gültig.</p>`;
-  $('apiRef').onclick=()=>devStats(true); $('apiOut').onclick=apiLogout; nutritionCameraAdmin('barcode'); nutritionCameraAdmin('photo'); licenseModeAdmin(); aiKeyAdmin(); altAdmin(); custAdmin(); coopRender(); updLine(DEVA.busy?'load':''); }
+  $('apiRef').onclick=()=>devStats(true); $('apiOut').onclick=apiLogout; nutritionCameraAdmin('barcode'); nutritionCameraAdmin('photo'); licenseModeAdmin(); aiKeyAdmin(); altAdmin(); custAdmin(); coopRender(); acoLoad(); updLine(DEVA.busy?'load':''); }
 function updLine(state){ const e=$('devUpd'); if(!e) return; const D=apiCache(); const tm=D&&D.at?new Date(D.at).toLocaleTimeString('de-DE'):null;
   e.innerHTML=state==='load'?`⏳ Wird aktualisiert …${tm?' <small>(Stand '+tm+')</small>':''}`
     :state==='err'?`⚠️ Server gerade nicht erreichbar${tm?' – angezeigt: Stand '+tm:''}`
@@ -7928,6 +7931,45 @@ pnSend();
 .coit{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.coit:first-child{border-top:0}.coit div{flex:1}.coit small{display:block;color:var(--mut);font-size:12px}
 </style>
 <script>
+/* ===== iPhone-Codes: Apples Angebotscodes mit Wunschnamen, angelegt über den eigenen Server (worker/apple-codes.js) ===== */
+const acoErr=j=>({format:'Die Angaben passen nicht. Bitte Datei, Schlüssel-ID und Issuer-ID prüfen.',apple_key:'Apple lehnt den Schlüssel ab. Bitte Schlüssel-ID und Issuer-ID prüfen.',apple_role:'Dem Schlüssel fehlt das Recht. Er braucht bei Apple den Zugriff „Marketing“.',code:'Der Code braucht mindestens 6 Zeichen, nur Buchstaben A bis Z und Zahlen.',invalid:'Bitte Anzahl und Datum prüfen.',renews:'Abgebrochen: Apple hätte das Abo nach dem Geschenk kostenpflichtig verlängert. Es wurde kein Code erstellt.',not_found:'Der Server kennt diesen Bereich noch nicht.'})[j.error]||'Apple meldet: '+(j.detail||j.error||'unbekannter Fehler');
+async function acoApi(b){ const j=await (await custApi('/admin/apple-codes',b?{method:'POST',body:JSON.stringify(b)}:undefined)).json(); if(!j.ok) throw Error(acoErr(j)); return j; }
+async function acoLoad(){ const box=$('acoBox'); if(!box) return; box.innerHTML='<p class="muted" style="margin:0">Wird geladen …</p>'; let j;
+  try{ j=await acoApi(); }catch(e){ if(!$('acoBox')) return; box.innerHTML=`<p class="muted" style="margin:0 0 10px">${esc(e.message||'Server nicht erreichbar')}</p><button class="savebtn sec2" type="button" id="acoNew">🔑 Schlüssel neu eintragen</button>`; $('acoNew').onclick=()=>acoSetup(box); return; }
+  if($('acoBox')) j.set?acoForm(box,j):acoSetup(box); }
+function acoSetup(box){ box.innerHTML=`<p style="margin:0 0 8px"><b>Einmal einrichten:</b> Damit dein Server Codes bei Apple anlegen darf, braucht er einen eigenen Schlüssel.</p>
+    <ol style="font-size:14px;line-height:1.5;padding-left:20px;margin:0 0 12px"><li><a href="https://appstoreconnect.apple.com/access/integrations/api" target="_blank" rel="noopener" style="color:var(--acc)">App Store Connect öffnen</a>: „Benutzer und Zugriff“, „Integrationen“, „Teamschlüssel“.</li><li>Auf „+“ tippen, Name „Codes“, Zugriff nur <b>Marketing</b>, dann generieren.</li><li>Schlüssel laden (geht nur einmal) und hier auswählen.</li><li>Die Issuer-ID steht über der Schlüsselliste.</li></ol>
+    <label class="f2">Schlüssel-Datei (AuthKey_….p8)<input type="file" id="acoFile"></label>
+    <label class="f2" style="margin-top:10px">Schlüssel-ID<input id="acoKid" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="füllt sich aus dem Dateinamen"></label>
+    <label class="f2" style="margin-top:10px">Issuer-ID<input id="acoIss" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+    <button class="savebtn" type="button" id="acoSave">Prüfen &amp; speichern</button><p class="muted" id="acoMsg" role="status" style="margin:8px 0 0">Wird verschlüsselt auf deinem Server gespeichert. Nicht in Chats einfügen.</p>`;
+  $('acoFile').onchange=()=>{ const m=(($('acoFile').files[0]||{}).name||'').match(/AuthKey_([A-Z0-9]+)/); if(m) $('acoKid').value=m[1]; };
+  $('acoSave').onclick=async()=>{ const f=$('acoFile').files[0], b=$('acoSave'), m=$('acoMsg'); if(!f||f.size>5000){ m.textContent='Bitte die Schlüssel-Datei von Apple auswählen.'; return; }
+    b.disabled=true; m.textContent='⏳ Wird bei Apple geprüft …';
+    try{ await acoApi({action:'key',kid:$('acoKid').value,iss:$('acoIss').value,p8:await f.text()}); toast2('Schlüssel gespeichert ✓'); acoLoad(); }catch(e){ m.textContent='❌ '+e.message; b.disabled=false; } }; }
+function acoForm(box,j){ const day=n=>ymd(new Date(Date.now()+n*864e5));
+  box.innerHTML=`<p class="muted" style="margin:0 0 10px">Ein Code mit Wunschnamen für mehrere Personen. Er schaltet die Vollversion in der iPhone-App gratis frei und verlängert sich danach nicht.</p>
+    <label class="f2">Wunschname (A bis Z und Zahlen)<input id="acoCode" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. MUSKEL2027"></label>
+    <label class="f2" style="margin-top:10px">Wie viele Personen?<input id="acoN" type="number" inputmode="numeric" min="1" max="25000" value="10"></label>
+    <label class="f2" style="margin-top:10px">Gratis für<select id="acoM" class="devin" style="font-size:16px;letter-spacing:0;text-align:left">${[1,2,3,6,12].map(m=>`<option value="${m}"${m===12?' selected':''}>${coDur(m)}</option>`).join('')}</select></label>
+    <label class="f2" style="margin-top:10px">Einlösbar bis (leer = unbegrenzt, sonst höchstens 6 Monate)<input id="acoExp" type="date" min="${day(1)}" max="${day(180)}"></label>
+    <button class="savebtn" type="button" id="acoGo">🍏 iPhone-Code erstellen</button><p id="acoMsg" role="status" style="margin:8px 0 0;font-size:14px"></p><div id="acoOut" style="scroll-margin-top:70px"></div>
+    ${j.items.length?`<div style="margin-top:14px"><b>Erstellte iPhone-Codes</b>${j.items.map((c,i)=>`<div class="coit"><div><b>${esc(c.code)}</b><small>${c.count===1?'für 1 Person':'für '+c.count+' Personen'} · ${coDur(c.months)}${c.expires?' · bis '+fmtD(parseD(c.expires)):''}${c.active?'':' · nicht mehr aktiv'}</small></div>${c.active?`<button class="iconbtn" type="button" data-aco="${i}">Ansehen</button>`:''}</div>`).join('')}<p class="muted" style="font-size:12px;margin:8px 0 0">Wie oft ein Code eingelöst wurde, zeigt Apple nur in App Store Connect.</p></div>`:''}
+    <details style="margin-top:12px"><summary style="font-size:13px;cursor:pointer">Apple-Schlüssel ${esc(j.kid)}</summary><button class="savebtn sec2" type="button" id="acoDel">Schlüssel entfernen</button></details>`;
+  box.querySelectorAll('[data-aco]').forEach(b=>b.onclick=()=>acoShow({...j.items[+b.dataset.aco],app:j.app}));
+  $('acoDel').onclick=async()=>{ if(!confirm('Apple-Schlüssel vom Server entfernen? Bestehende Codes gelten weiter.')) return; try{ await acoApi({action:'delete'}); acoLoad(); }catch(e){ toast2(e.message); } };
+  $('acoGo').onclick=async()=>{ const code=$('acoCode').value.trim().toUpperCase(), count=+$('acoN').value, months=+$('acoM').value, expires=$('acoExp').value, m=$('acoMsg'), b=$('acoGo');
+    if(!/^[A-Z0-9]{6,64}$/.test(code)){ m.textContent=acoErr({error:'code'}); return; }
+    if(!confirm(`Code „${code}“ bei Apple anlegen?\n${count===1?'1 Person':count+' Personen'}, je ${coDur(months)} gratis. Der Code lässt sich danach nicht mehr ändern.`)) return;
+    b.disabled=true; m.textContent='⏳ Wird bei Apple angelegt …';
+    try{ const r=await acoApi({code,count,months,expires}); await acoLoad(); if($('acoOut')) acoShow(r); toast2('iPhone-Code erstellt ✓'); }catch(e){ m.textContent='❌ '+e.message; b.disabled=false; } }; }
+function acoShow(c){ const link=`https://apps.apple.com/redeem?ctx=offercodes&id=${c.app}&code=${c.code}`, out=$('acoOut');
+  const txt=`Hallo! Hier ist dein Code für Dr. Muskel Coach auf dem iPhone 💪\n\n${c.code}\n${link}\n\nEr schaltet die Vollversion für ${coDur(c.months)} gratis frei. Danach verlängert sich nichts automatisch.${c.expires?` Einlösbar bis ${fmtD(parseD(c.expires))}.`:''}\n\nSo geht's: Link auf dem iPhone öffnen und bestätigen. Oder in der App bei der Vollversion auf „Code einlösen“ tippen und den Code eingeben.`;
+  out.innerHTML=`<div class="pc frinv" style="margin-top:12px"><b>${coDur(c.months)} gratis · ${c.count===1?'1 Person':c.count+' Personen'}</b><div class="cogrid" style="grid-template-columns:1fr"><code style="overflow-wrap:anywhere">${esc(c.code)}</code></div>
+    <div class="devbtns"><a class="buy wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">💬 Per WhatsApp senden</a><a class="buy mail" href="mailto:?subject=${encodeURIComponent('Dein Code für Dr. Muskel Coach')}&body=${encodeURIComponent(txt)}">✉️ Per E-Mail senden</a><button class="savebtn sec2" type="button" id="acoCopy">📋 Text mit Code kopieren</button></div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Bei Apple kann es bis zu 1 Stunde dauern, bis ein neuer Code funktioniert.</p></div>`;
+  $('acoCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); toast2('Kopiert ✓'); }catch(e){ toast2('Kopieren nicht möglich'); } };
+  out.scrollIntoView({behavior:'smooth',block:'start'}); }
 /* ===== Freischalt-Codes erstellen (Entwickler-Modus): einzeln zum Verschenken oder viele für eine Kooperation =====
  * Liste und Einlöse-Stand kommen vom Server. Die Codes gelten nur auf der Webseite, nie in der iPhone-App (Apple-Regel 3.1.1). */
 const COOP={n:1,m:12,list:[]};
@@ -7938,7 +7980,7 @@ function coGroups(){ const g={}; COOP.list.forEach(c=>{ const k=[c.created,c.mon
 function coText(G){ const one=G.codes.length===1, bis=G.expires?` Einlösbar bis ${coDate(G.expires)}.`:'';
   return `Hallo! ${one?'Hier ist dein Freischalt-Code':`Hier sind deine ${G.codes.length} Freischalt-Codes`} für Dr. Muskel Coach 💪\n\n${G.codes.map(c=>`${c.code}\n${APP_LINK_FALLBACK}?start=de&code=${c.code}`).join('\n\n')}\n\n${one?'Der Code':'Jeder Code'} schaltet die Vollversion für ${coDur(G.months)} frei und funktioniert genau einmal.${bis}\n\nSo geht's: Link öffnen und „Freischalten“ antippen. Oder in der App im Profil auf „Code eingeben“ tippen. Der Code gilt für Android und Computer, und zwar in dem Browser, in dem du ihn einlöst. In der iPhone-App aus dem App Store gilt er nicht.`; }
 function coopRender(){ const box=$('coBox'); if(!box) return;
-  box.innerHTML=`<p class="muted" style="margin:0 0 10px">Schaltet die Vollversion auf Android und im Browser frei. Für die iPhone-App brauchst du Angebotscodes aus App Store Connect.</p>
+  box.innerHTML=`<p class="muted" style="margin:0 0 10px">Schaltet die Vollversion auf Android und im Browser frei. Für die iPhone-App gibt es den nächsten Bereich.</p>
     <label class="f2">Für wen? (freiwillig)<input id="coTag" maxlength="40" autocomplete="off" placeholder="z. B. Freunde oder @fitmax"></label>
     <div class="muted" style="font-size:13px;margin-top:10px">Anzahl Codes</div><div class="cochips">${[1,5,10,20,50].map(n=>`<button type="button" data-con="${n}">${n}</button>`).join('')}</div>
     <label class="f2">Laufzeit pro Code<select id="coM" class="devin" style="font-size:16px;letter-spacing:0;text-align:left">${[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>`<option value="${m}"${m===COOP.m?' selected':''}>${coDur(m)}</option>`).join('')}</select></label>
