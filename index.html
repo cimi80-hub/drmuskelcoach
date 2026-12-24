@@ -2,6 +2,19 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>
+/* Neue Besucher im Browser sehen zuerst die Homepage (/Start/). Direkt in die App kommen: die iPhone-App (?app=ios),
+   „Im Browser starten“ (?start=de|en), Links mit # oder Mail-Aktionen, die installierte Web-App und alle, die hier schon Daten haben. */
+(function(){ try{
+  var q=new URLSearchParams(location.search), st=q.get('start');
+  if(st){ if((st==='de'||st==='en')&&!localStorage.getItem('mc_lang')) localStorage.setItem('mc_lang',st); return; }
+  if(location.pathname!=='/'||location.hash||window.Capacitor||navigator.standalone||matchMedia('(display-mode: standalone)').matches) return;
+  if(['app','verify','reset','install'].some(function(k){ return q.has(k); })) return;
+  if(/(?:^|; )mc_/.test(document.cookie)||Object.keys(localStorage).some(function(k){ return k.indexOf('mc_')===0; })) return;
+  var L=['en','es','fr','pt','it','tr','pl','nl','ar','ja','ko'], l=localStorage.getItem('dmc-marketing-language')||(navigator.language||'en').slice(0,2).toLowerCase();
+  location.replace('/Start/'+(l==='de'?'':(L.indexOf(l)<0?'en':l)+'/')+location.search);
+}catch(e){} })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f10">
 <meta name="description" content="Muskel-Coach – Übungen mit Vorführung, Trainingsplan, Kalender und Bedarfsrechner">
