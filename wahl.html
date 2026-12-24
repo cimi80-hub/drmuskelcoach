@@ -35,6 +35,7 @@ main{flex:1;padding:18px 0 30px}
 h2.gross{font:700 clamp(1.8rem,6vw,2.7rem)/1.12 Oswald,Inter,sans-serif;text-transform:uppercase;margin:0 0 20px}
 #funktionen{padding-top:46px}
 .bilder{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 16px}
+video{display:block;width:min(100%,340px);height:auto;aspect-ratio:720/1560;margin:0 auto 30px;border-radius:26px;border:1px solid var(--line);background:#0b0f0b;box-shadow:0 0 60px #c0ff3822}
 figure{margin:0}
 figure img{display:block;width:100%;height:auto;aspect-ratio:1290/2796;object-fit:contain;object-position:top;background:#0b0f0b;border-radius:16px;border:1px solid var(--line)}
 figcaption{margin-top:9px;font-size:.92rem;font-weight:600;line-height:1.35;text-align:center}
@@ -69,6 +70,7 @@ footer a{margin:0 8px}
 </section>
 <section id="funktionen">
 <h2 class="gross" data-t="tt">So sieht dein Training aus.</h2>
+<video id="video" controls muted playsinline preload="none" width="720" height="1560" poster="/homepage/alle-funktionen-de.webp" src="/homepage/alle-funktionen-de.mp4"></video>
 <div class="bilder" id="bilder" tabindex="0"><figure><img src="/Start/gallery/dashboard-coach.webp" width="1290" height="2796" loading="lazy" decoding="async" alt="Dein persönliches Dashboard"><figcaption>Dein persönliches Dashboard</figcaption></figure><figure><img src="/Start/gallery/video-uebungen.webp" width="1290" height="2796" loading="lazy" decoding="async" alt="Über 160 Übungen mit Video"><figcaption>Über 160 Übungen mit Video</figcaption></figure><figure><img src="/Start/gallery/ki-coach.webp" width="1290" height="2796" loading="lazy" decoding="async" alt="Dein KI-Coach"><figcaption>Dein KI-Coach</figcaption></figure><figure><img src="/Start/gallery/ernaehrung-fotoscan.webp" width="1290" height="2796" loading="lazy" decoding="async" alt="Ernährung &amp; Kalorien"><figcaption>Ernährung &amp; Kalorien</figcaption></figure><figure><img src="/Start/gallery/trainingsplaene.webp" width="1290" height="2796" loading="lazy" decoding="async" alt="Fertige &amp; individuelle Trainingspläne"><figcaption>Fertige &amp; individuelle Trainingspläne</figcaption></figure><figure><img src="/Start/gallery/calisthenics.webp" width="1290" height="2796" loading="lazy" decoding="async" alt="Calisthenics – 45 Übungen"><figcaption>Calisthenics – 45 Übungen</figcaption></figure><figure><img src="/Start/gallery/heimtraining.webp" width="1290" height="2796" loading="lazy" decoding="async" alt="Heimtraining ohne Geräte"><figcaption>Heimtraining ohne Geräte</figcaption></figure><figure><img src="/Start/gallery/fortschritt-statistik.webp" width="1290" height="2796" loading="lazy" decoding="async" alt="Fortschritt &amp; Trainingsstatistik"><figcaption>Fortschritt &amp; Trainingsstatistik</figcaption></figure></div>
 </section>
 <section class="ende">
@@ -96,6 +98,8 @@ footer a{margin:0 8px}
     document.querySelectorAll('[data-ziel=ios]').forEach(function(a){ a.href=t.s; });
     document.querySelectorAll('[data-ziel=android]').forEach(function(a){ a.href='/?start='+(l==='de'?'de':'en'); });
     $('mehr').textContent=t.m+' ↓';
+    var vu='/homepage/alle-funktionen-'+(l==='de'?'de':'en'), v=$('video');
+    if(v.getAttribute('src')!==vu+'.mp4'){ v.poster=vu+'.webp'; v.src=vu+'.mp4'; }
     document.querySelectorAll('#bilder figure').forEach(function(f,i){ var g=t.g[i], b=f.firstChild, u=(l==='de'?'/Start/gallery/':'/Start/en/gallery/')+g[0]+'.webp';
       if(b.getAttribute('src')!==u) b.src=u; b.alt=g[1]; f.lastChild.textContent=g[1]; });
   }
@@ -103,6 +107,11 @@ footer a{margin:0 8px}
   $('sprache').value=l;
   $('sprache').onchange=function(){ l=this.value; try{ localStorage.setItem(KEY,l); }catch(e){} zeigen(); };
   zeigen();
+  /* Startet stumm, sobald das Video zu sehen ist; danach entscheidet der Besucher */
+  if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    var io=new IntersectionObserver(function(e){ if(!e[0].isIntersecting) return; io.disconnect(); var p=$('video').play(); if(p) p.catch(function(){}); },{threshold:.4});
+    io.observe($('video'));
+  }
 })();
 </script>
 </body>
