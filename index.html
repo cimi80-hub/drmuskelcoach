@@ -449,7 +449,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   .wnbanner{width:100%;display:flex;gap:12px;align-items:center;text-align:left;margin-top:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#1d2410,#171a1c 80%);border:1px solid #3c4d1a}
   .wnbanner>span{font-size:24px} .wnbanner div{flex:1} .wnbanner b{display:block;font-size:14px} .wnbanner small{display:block;font-size:12px;color:var(--mut)}
   .wnbanner em{font-style:normal;font-size:11.5px;font-weight:800;background:var(--acc);color:#111;border-radius:6px;padding:2px 7px}
-  .instpop{position:fixed;inset:0;z-index:72;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;padding:16px 16px calc(70px + env(safe-area-inset-bottom))}
+  .instpop{position:fixed;inset:0;z-index:125;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;padding:16px 16px calc(70px + env(safe-area-inset-bottom))}
   .instpop.on{display:flex;animation:vin .25s ease}
   .instbox{position:relative;background:var(--card);border:1px solid #3c4d1a;border-radius:20px;padding:16px;width:100%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
   .insthd{display:flex;gap:12px;align-items:center;padding-right:36px;margin-bottom:8px} .insthd img{width:54px;height:54px;border-radius:13px}
@@ -1473,6 +1473,8 @@ function celebrateUnlock(until,reload){
     <p class="confbig">${until?`Du hast jetzt <b>${days} Tage</b> die Vollversion`:'Deine Vollversion ist <b>unbegrenzt</b> freigeschaltet'}</p>
     ${until?`<p class="confsub">Gültig bis <b>${dt}</b> · alle Übungen, Trainingsplan, 3D-Coach & mehr</p>`:''}
     <button class="savebtn" type="button">💪 Los geht's</button></div>`;
+  /* Android: nach dem Freischalten gleich das Installieren anbieten */
+  if(INST.offer()){ const b=document.createElement('button'); b.type='button'; b.className='savebtn instbtn'; b.setAttribute('translate','no'); b.textContent='📲 '+LX('App installieren','Install app'); b.style.marginBottom='10px'; b.onclick=installNow; const go=ov.querySelector('.savebtn'); go.classList.add('sec2'); go.before(b); }
   document.body.appendChild(ov); document.body.style.overflow='hidden';
   const cv=ov.querySelector('canvas'), cx=cv.getContext('2d'), dpr=Math.min(2,devicePixelRatio||1);
   const fit=()=>{ cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; }; fit();
@@ -1486,7 +1488,7 @@ function celebrateUnlock(until,reload){
       if(q.y<innerHeight+30){ cx.save(); cx.translate(q.x,q.y); cx.rotate(q.r); cx.fillStyle=q.c; cx.fillRect(-q.w/2,-q.h/2,q.w,q.h*Math.abs(Math.cos(q.r*1.7))+1); cx.restore(); } }
     if(performance.now()-t0<7000) requestAnimationFrame(tick); else cx.clearRect(0,0,innerWidth,innerHeight); })();
   try{ navigator.vibrate&&navigator.vibrate([60,40,120]); }catch(e){}
-  ov.querySelector('button').onclick=()=>{ run=false; if(reload) location.reload(); else { ov.remove(); document.body.style.overflow=''; } };
+  ov.querySelector('.savebtn:not(.instbtn)').onclick=()=>{ run=false; if(reload) location.reload(); else { ov.remove(); document.body.style.overflow=''; } };
 }
 function proTeaser(title){ return `<div class="teaser"><div class="tlock">🔒</div><h3>${title}</h3><p>Diese Funktion gehört zur <b>Vollversion</b> – 1 Jahr alles für nur ${typeof priceTag==="function"?priceTag():"<b>29,99 €</b>"}.</p>
   <ul>${PRO_FEATURES.map(f=>`<li${f[3]?' class="isnew"':''}><i>${f[0]}</i><div><b>${f[1]}${f[3]?' <em class="nbadge">'+LX('NEU','NEW')+'</em>':''}</b><small>${f[2]}</small></div></li>`).join('')}</ul><button class="savebtn" onclick="upsell()">Vollversion holen</button></div>`; }
@@ -5991,7 +5993,7 @@ function renderAcctTab(){ const k=document.getElementById('ptK'); if(!k) return;
   const shc=document.querySelector('.sharecard'); if(shc) shc.remove();
   try{ setTimeout(()=>acctShareMount(shc),0); }catch(e){}
   const c=typeof acctCard==='function'?acctCard():'';
-  k.innerHTML=(typeof IAP!=='undefined'&&IAP.on?IAP.card():'')+(typeof PAY!=='undefined'?PAY.card():'')+(c||`<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard"><p style="font-size:14px;margin:0">${LX('Die Anmeldung ist gerade nicht verfügbar. Deine Daten bleiben auf diesem Gerät.','Sign-in is not available right now. Your data stays on this device.')}</p></div>`)+wnAcctCard(); }
+  k.innerHTML=(typeof IAP!=='undefined'&&IAP.on?IAP.card():'')+(typeof PAY!=='undefined'?PAY.card():'')+(c||`<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard"><p style="font-size:14px;margin:0">${LX('Die Anmeldung ist gerade nicht verfügbar. Deine Daten bleiben auf diesem Gerät.','Sign-in is not available right now. Your data stays on this device.')}</p></div>`)+wnAcctCard()+`<div id="instAcct">${installCard()}</div>`; }
 /* „Was ist neu“ jederzeit im Konto-Reiter (früher Kachel auf der Startseite) */
 function wnAcctCard(){ if(WN_OFF()) return ''; return `<h3 class="vh">🚀 ${LX('Neuigkeiten','What’s new')}</h3><button type="button" class="qbtn q2" id="wnAcct" onclick="showWhatsNew(true)" style="width:100%;margin-bottom:12px"><i>🚀</i><b>${LX('Version '+WN_LABEL()+' – was ist neu?','Version '+WN_LABEL()+' – what’s new?')}</b><span>${WN_SUB()}</span></button>`; }
 /* Teilen + Feedback unten im Konto-Reiter (früher auf der Startseite unter „Mehr“) */
@@ -6225,13 +6227,18 @@ const INST=(function(){
     android=/Android/i.test(ua), inApp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|musical_ly|BytedanceWebview|TikTok|Snapchat|Telegram|LinkedInApp|Pinterest|wv\)|; wv/i.test(ua),
     iosSafari=iOS&&/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua)&&!inApp, iosOther=iOS&&!iosSafari;
   const standalone=()=>IS_IOS_APP||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  /* Nur Android im Browser: auf dem iPhone kommt die App aus dem App Store */
+  const on=android&&!IS_IOS_APP&&!window.Capacitor&&!standalone(); if(on) document.documentElement.classList.add('inst-on');
+  /* schon installiert: Chrome bietet es nicht noch einmal an; nach dem Löschen kommt „beforeinstallprompt“ wieder */
+  const offer=()=>{ if(!on) return false; if(deferred) return true; try{ return localStorage.getItem('mc_installed')!=='1'; }catch(e){ return true; } };
   let deferred=null;
   window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferred=e; try{ renderInstallCard(); }catch(x){} });
-  window.addEventListener('appinstalled',()=>{ deferred=null; try{ localStorage.setItem('mc_installed','1'); }catch(e){} closeInstall(); try{ toast2('✅ App installiert – du findest sie jetzt auf dem Startbildschirm'); renderInstallCard(); }catch(e){} });
-  return {iOS,android,inApp,iosSafari,iosOther,standalone,get deferred(){return deferred;},set deferred(v){deferred=v;}};
+  window.addEventListener('appinstalled',()=>{ deferred=null; try{ localStorage.setItem('mc_installed','1'); }catch(e){} closeInstall(); try{ toast2(LX('✅ App installiert. Du findest sie jetzt auf dem Startbildschirm.','✅ App installed. You will find it on your home screen.')); document.querySelectorAll('.instbtn').forEach(b=>b.remove()); renderInstallCard(); }catch(e){} });
+  return {on,offer,iOS,android,inApp,iosSafari,iosOther,standalone,get deferred(){return deferred;},set deferred(v){deferred=v;}};
 })();
 /* Aus WhatsApp/TikTok/Instagram direkt in den richtigen Browser springen (dort öffnet sich die Installation automatisch) */
-function instExtURL(){ const u=new URL(location.href); u.searchParams.set('install','1'); u.hash=''; return u.toString(); }
+function instExtURL(){ const u=new URL(location.href); ['paid','paytest'].forEach(k=>u.searchParams.delete(k)); u.searchParams.set('install','1'); u.hash='';
+  try{ const g=JSON.parse(localStorage.getItem('mc_pay')||'null'); if(g&&g.key) u.searchParams.set('kauf',g.key); }catch(e){} /* Chrome kennt den Kauf aus der anderen App nicht: Kauf-Schlüssel mitgeben */ return u.toString(); }
 function openInRealBrowser(){ const url=instExtURL();
   if(INST.iOS){ location.href='x-safari-'+url; return; }
   const noProto=url.replace(/^https?:\/\//,'');
@@ -6243,13 +6250,13 @@ function installHTML(){
   const step=(n,t,ico)=>`<li><span class="n">${n}</span><div>${t}</div>${ico?`<span class="ic">${ico}</span>`:''}</li>`;
   let body='';
   if(INST.inApp){
-    body=`<p>Du hast den Link in einer anderen App (z. B. <b>TikTok, WhatsApp, Instagram</b>) geöffnet. Dort kann man keine Apps installieren – tipp einfach hier:</p>
-      <button class="savebtn" id="instExt">${INST.iOS?'🧭 In Safari öffnen':'🌐 In Chrome öffnen'}</button>
-      <p class="muted" style="margin-top:10px">Klappt das nicht? Dann so:</p>
+    body=`<p>${X('Du hast den Link in einer anderen App (z. B. <b>TikTok, WhatsApp, Instagram</b>) geöffnet. Dort kann man keine Apps installieren. Tippe einfach hier:','You opened the link inside another app (e.g. <b>TikTok, WhatsApp, Instagram</b>). Apps cannot be installed from there. Just tap here:')}</p>
+      <button class="savebtn" id="instExt">${INST.iOS?'🧭 In Safari öffnen':X('🌐 In Chrome öffnen','🌐 Open in Chrome')}</button>
+      <p class="muted" style="margin-top:10px">${X('Klappt das nicht? Dann so:','Not working? Try this:')}</p>
       <ol class="isteps">${step(1,X('Tippe oben rechts auf <b>⋯</b> bzw. das Kompass-Symbol','Tap <b>⋯</b> or the compass icon at the top right'))}${step(2,X(`Wähle <b>„In ${INST.iOS?'Safari':'Chrome'} öffnen“</b>`,`Choose <b>“Open in ${INST.iOS?'Safari':'Chrome'}”</b>`))}${step(3,X('Dann hier nochmal auf <b>„Als App installieren“</b> tippen','Then tap <b>“Install as app”</b> here again'))}</ol>`;
   } else if(INST.deferred){
-    body=`<p>Mit einem Tipp landet Muskel-Coach als <b>echte App</b> auf deinem Startbildschirm – mit eigenem Icon, im Vollbild und auch offline.</p>
-      <button class="savebtn" id="instNow">📲 Jetzt installieren</button>`;
+    body=`<p>${X('Mit einem Tipp landet Dr. Muskel Coach als <b>App</b> auf deinem Startbildschirm, mit eigenem Symbol und im Vollbild.','One tap puts Dr. Muskel Coach on your home screen as an <b>app</b>, with its own icon and in full screen.')}</p>
+      <button class="savebtn" id="instNow">📲 ${X('Jetzt installieren','Install now')}</button>`;
   } else if(INST.iosSafari){
     body=`<p>So kommt Muskel-Coach als <b>App</b> auf deinen Home-Bildschirm (dauert 10 Sekunden):</p>
       <ol class="isteps">${step(1,X('Unten in Safari auf <b>Teilen</b> tippen <small style="display:block;color:var(--mut)">Neuere iPhones: erst auf <b>⋯</b> (unten rechts), dann auf <b>Teilen</b></small>','Tap <b>Share</b> at the bottom of Safari <small style="display:block;color:var(--mut)">Newer iPhones: first tap <b>⋯</b> (bottom right), then <b>Share</b></small>'),SHARE_ICO)}${step(2,X('Nach unten wischen und <b>„Zum Home-Bildschirm“</b> wählen <small style="display:block;color:var(--mut)">ggf. „Als Web-App öffnen“ eingeschaltet lassen</small>','Swipe down and choose <b>“Add to Home Screen”</b> <small style="display:block;color:var(--mut)">leave “Open as Web App” turned on if shown</small>'),ADD_ICO)}${step(3,X('Oben rechts auf <b>„Hinzufügen“</b> tippen – fertig! 🎉','Tap <b>“Add”</b> at the top right – done! 🎉'))}</ol>
@@ -6258,16 +6265,16 @@ function installHTML(){
     body=`<p>Auf dem iPhone geht das am besten in <b>Safari</b>:</p>
       <ol class="isteps">${step(1,X('Link kopieren und in <b>Safari</b> öffnen (oder in Chrome: Teilen-Symbol oben rechts)','Copy the link and open it in <b>Safari</b> (or in Chrome: share icon at the top right)'))}${step(2,X('<b>Teilen</b> antippen','Tap <b>Share</b>'),SHARE_ICO)}${step(3,X('<b>„Zum Home-Bildschirm“</b> → <b>„Hinzufügen“</b>','<b>“Add to Home Screen”</b> → <b>“Add”</b>'),ADD_ICO)}</ol>`;
   } else if(INST.android){
-    body=`<p>So kommt Muskel-Coach als <b>App</b> auf deinen Startbildschirm:</p>
+    body=`<p>${X('So kommt Dr. Muskel Coach als <b>App</b> auf deinen Startbildschirm:','How to put Dr. Muskel Coach on your home screen as an <b>app</b>:')}</p>
       <ol class="isteps">${step(1,X('Oben rechts im Browser auf <b>⋮</b> tippen','Tap <b>⋮</b> at the top right of the browser'))}${step(2,X('<b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b> wählen','Choose <b>“Install app”</b> or <b>“Add to Home screen”</b>'))}${step(3,X('Mit <b>„Installieren“</b> bestätigen – fertig! 🎉','Confirm with <b>“Install”</b> – done! 🎉'))}</ol>`;
   } else {
     body=`<p>Öffne diesen Link auf deinem <b>Handy</b> – dort kannst du Muskel-Coach als App auf den Startbildschirm legen. Am Computer: im Chrome/Edge-Adressfeld auf das <b>Installieren-Symbol</b> klicken.</p>`;
   }
-  return `<div class="instbox"><button class="wnx" id="instX" aria-label="Schließen">✕</button>
-    <div class="insthd"><img src="icon-192.png" alt=""><div><b>Als App installieren</b><small>Muskel-Coach · kostenlos · ohne App Store</small></div></div>
-    ${body}<button class="later" id="instLater">Später</button></div>`;
+  return `<div class="instbox" translate="no"><button class="wnx" id="instX" aria-label="Schließen">✕</button>
+    <div class="insthd"><img src="icon-app-192.png" alt=""><div><b>${X('App installieren','Install app')}</b><small>Dr. Muskel Coach</small></div></div>
+    ${body}<button class="later" id="instLater">${X('Später','Later')}</button></div>`;
 }
-function openInstall(){ return; /* Installations-Hinweise abgeschaltet (App kommt aus dem App Store) */ let ov=$('instPop'); if(!ov){ ov=document.createElement('div'); ov.id='instPop'; ov.className='instpop'; document.body.appendChild(ov); }
+function openInstall(){ if(!INST.on) return; /* sonst abgeschaltet: iPhone-App kommt aus dem App Store */ let ov=$('instPop'); if(!ov){ ov=document.createElement('div'); ov.id='instPop'; ov.className='instpop'; document.body.appendChild(ov); }
   ov.innerHTML=installHTML(); ov.classList.add('on');
   $('instX').onclick=closeInstall; $('instLater').onclick=closeInstall; ov.onclick=e=>{ if(e.target===ov) closeInstall(); };
   const xb=$('instExt'); if(xb) xb.onclick=openInRealBrowser;
@@ -6286,16 +6293,15 @@ async function installNow(){
   }
 }
 function renderInstallTop(){ const b=$('tbInst'); if(b) b.hidden=INST.standalone(); }
-function renderInstallCard(){ try{ renderInstallTop(); }catch(e){} try{ setTimeout(moreHdr,0); }catch(e){} const box=$('instBox'); if(!box) return; if(INST.standalone()){ box.innerHTML=''; return; }
-  box.innerHTML=`<button class="instcard" id="instCard"><img src="icon-192.png" alt=""><div><b>📲 Als App installieren</b><small>${INST.deferred?'Ein Tipp – fertig':'Mit eigenem Icon auf den Startbildschirm'}</small></div><em>›</em></button>`;
-  $('instCard').onclick=installNow; }
+function renderInstallCard(){ try{ renderInstallTop(); }catch(e){} try{ setTimeout(moreHdr,0); }catch(e){} const h=installCard(); ['instBox','instAcct'].forEach(id=>{ const box=$(id); if(box) box.innerHTML=h; }); }
+function installCard(){ return INST.offer()?`<button type="button" class="instcard" translate="no" onclick="installNow()"><img src="icon-app-192.png" alt=""><div><b>📲 ${LX('App installieren','Install app')}</b><small>${LX('Mit eigenem Symbol auf den Startbildschirm','With its own icon on your home screen')}</small></div><em>›</em></button>`:''; }
 // automatisch anbieten: beim ersten Mal, danach höchstens alle 3 Tage – nur wenn nicht schon als App geöffnet
 try{ renderInstallTop(); }catch(e){}
 (function autoInstall(){ if(INST.standalone()) return;
   let force=false; try{ force=new URLSearchParams(location.search).get('install')==='1'; }catch(e){}
   const busy=()=>{ const g=document.getElementById('gate'); return (g&&g.style.display!=='none')||document.querySelector('#wnPop.on,#fbPop.on,#fbAsk.on,#frSheet.on,#statAsk.on,.sheet.open'); };
   let last=0; try{ last=+localStorage.getItem('mc_inst_pop')||0; }catch(e){}
-  if(!force&&Date.now()-last<3*864e5) return;
+  if(!force||!INST.on) return; /* von selbst nur nach dem Wechsel aus TikTok, WhatsApp usw. */
   let tries=0; (function wait(){ if(busy()&&tries++<120) return setTimeout(wait,1000); setTimeout(()=>{ if(!busy()&&!INST.standalone()){ if(force&&INST.deferred) installNow(); else openInstall(); } },force?600:1500); })(); })();
 
 
@@ -6994,6 +7000,9 @@ const PAY=(function(){ const LIVE=true;
       ${act&&!g.cancel?`<button class="savebtn sec2" type="button" onclick="PAY.cancel(this)">${LX('Abo kündigen','Cancel subscription')}</button>`:''}</div>`; }
   /* Nach der Kasse zurück: Zahlung prüfen lassen, dann freischalten */
   async function boot(){ const paid=Q.get('paid'); if(IS_IOS_APP) return;
+    /* aus TikTok, WhatsApp usw. nach Chrome gewechselt: Kauf mitnehmen */
+    const kauf=Q.get('kauf'); if(kauf){ const neu=!get()&&/^DMC(-[A-Z0-9]{4}){4}$/.test(kauf)&&!(await redeem(kauf));
+      try{ const u=new URL(location.href); u.searchParams.delete('kauf'); mcHist.replaceState(null,'',u.pathname+u.search); }catch(e){} if(neu){ location.reload(); return; } }
     if(paid){ if(/^cs_(test|live)_/.test(paid)){ let j={}; toast2(LX('⏳ Zahlung wird geprüft …','⏳ Checking payment …'));
         for(let i=0;i<4;i++){ j=await api('check',{session:paid,dev:dev()}); if(j.ok||!['unpaid','net'].includes(j.error)) break; await new Promise(f=>setTimeout(f,2500)); }
         if(!j.ok){ alert(why(j.error)); return; } /* Adresse bleibt stehen: Neuladen prüft noch einmal */
@@ -8604,7 +8613,7 @@ setTimeout(()=>{ try{ ACCT.start(); }catch(e){} try{ if(document.querySelector('
  74%{transform:rotate(-12deg) scale(1.1)}78%{transform:rotate(9deg) scale(1.05)}82%{transform:rotate(-4deg)}86%{transform:rotate(0)}}
 @media (prefers-reduced-motion:reduce){#saleBadge .gift{animation:none}}
 .iosapp #saleBadge,.iosapp #chatFab{display:none!important}
-#tbInst,#instBox,#instCard,#instPop,#openChat{display:none!important}
+#tbInst,#openChat,html:not(.inst-on) #instBox,html:not(.inst-on) .instcard,html:not(.inst-on) #instPop{display:none!important} /* Installieren nur auf Android im Browser (INST.on) */
 </style>
 <script>
 (function(){
