@@ -1,10 +1,10 @@
 {
   "id": "./",
-  "name": "Muskel-Coach",
+  "name": "Dr. Muskel Coach",
   "short_name": "Muskel-Coach",
   "description": "Übungen mit Vorführung, Trainingsplan, Kalender und Bedarfsrechner",
   "lang": "de",
-  "start_url": "./",
+  "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -22,6 +22,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
