@@ -12,6 +12,7 @@
  * Statistik: nur anonyme Zähler (Schlüssel → Zahl), z. B. „heute aktiv“, Länder-Zähler. Keine Geräte-IDs.
  * Keine IP-Adressen. Für den Spamschutz wird ein Einweg-Hash (IP + SALT + Tag) max. 48 h gehalten.
  */
+import { handlePay } from './stripe-pay.js';
 import { handleAuth, handleAdminAccounts, stripeWebhook, appleNotify, anonIap, getMode, setMode, reminders, processOutbox } from './accounts.js';
 import { handleMove, moveCleanup } from './umove.js';
 import { profileName, cleanupProfileNames } from './profile-names.js';
@@ -1159,6 +1160,11 @@ export default {
         const o = req.headers.get('Origin');
         if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
         return await handleMove(req, env, url, H);
+      }
+      if (url.pathname.startsWith('/pay/')) {
+        const o = req.headers.get('Origin');
+        if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
+        return await handlePay(req, env, url, H);
       }
       if (url.pathname === '/stripe/webhook' && req.method === 'POST') return await stripeWebhook(req, env, H);
       if (url.pathname === '/apple/notify' && req.method === 'POST') return await appleNotify(req, env, H);

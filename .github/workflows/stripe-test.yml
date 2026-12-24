@@ -1,0 +1,21 @@
+name: Stripe-Testbereich prüfen
+# Prüft den Webverkauf (worker/stripe-pay.js) gegen Stripes echten Testbereich. Kein echtes Geld, nichts wird veröffentlicht.
+on:
+  push:
+    branches: ['claude/project-thread-kcfp4l']
+    paths: ['worker/stripe-pay.js', 'tests/stripe-live-check.mjs', '.github/workflows/stripe-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test tests/stripe-pay.test.mjs
+      - run: node tests/stripe-live-check.mjs
+        env:
+          STRIPE_KEY_TEST: ${{ secrets.STRIPE_SECRET_KEY_TEST }}

@@ -5,6 +5,7 @@
 <script>
 /* Wer im Browser drmuskelcoach.com öffnet, sieht zuerst die Auswahl iOS oder Android (wahl.html, die Adresse bleibt drmuskelcoach.com). Direkt in die App kommen: die iPhone-App (?app=ios),
    „Im Browser starten“ (?start=de|en), index.html, Links mit # oder Mail-Aktionen und die installierte Web-App. */
+window.mcHist=window.history; /* weiter unten heißt eine eigene Funktion „history“ und verdeckt die des Browsers */
 (function(){ try{
   var q=new URLSearchParams(location.search), st=q.get('start');
   if(st){ if((st==='de'||st==='en')&&!localStorage.getItem('mc_lang')) localStorage.setItem('mc_lang',st); return; }
@@ -340,6 +341,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   #gate input{width:100%;padding:15px;border-radius:13px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-size:22px;letter-spacing:6px;text-align:center;outline:none}
   #gate input:focus{border-color:var(--acc)}
   #gate button{width:100%;margin-top:10px;padding:14px;border-radius:13px;background:var(--acc);color:#111;font-weight:800;font-size:16px}
+  #gate .iapopt{text-align:left;margin-top:12px;padding:13px 12px;border-radius:14px;background:var(--card);color:var(--txt);font-weight:400;font-size:15px} #gate .iapopt.on{background:rgba(198,255,61,.07)} #payBox a{color:var(--acc)}
   #gate .err{color:#ff9a6e;font-size:13.5px;min-height:20px;margin-top:10px}
   #gate.shake .box{animation:shk .35s}
   @keyframes shk{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
@@ -1303,9 +1305,12 @@ const MC=(function(){ const H='1o8nfmawtnm', TRIAL=7, D=864e5;
   let ie=null; try{ ie=JSON.parse(localStorage.getItem('mc_ios_ent')||'null'); }catch(e){}
   let ibo=0; try{ ibo=+localStorage.getItem('mc_ios_bonus')||0; }catch(e){} /* Bonus-Monate vom Entwickler (z. B. Entschädigung) */
   const ieU=IOS_IAP?Math.max(ie&&+ie.u>now?+ie.u:0,ibo>now?ibo:0):0;
-  const acU=Math.max(acU0,ieU);
+  /* Webseite (Android): Abo über Stripe, vom eigenen Server geprüft. In der iPhone-App gilt das nie. */
+  let pay=null; if(!IS_IOS_APP) try{ pay=JSON.parse(localStorage.getItem('mc_pay')||'null'); }catch(e){}
+  const payU=pay&&+pay.until>now?+pay.until:0;
+  const acU=Math.max(acU0,ieU,payU);
   const uE=unlocked||acU>0, untilE=kind==='master'&&unlocked?until:Math.max(unlocked?until:0,acU), kindE=unlocked&&(kind==='master'||until>=acU)?kind:(acU?'account':kind);
-  const expE=!uE&&(expired||!!(ac&&ac.t&&+ac.lu&&+ac.lu<=now)||!!(IOS_IAP&&ie&&+ie.u&&+ie.u<=now));
+  const expE=!uE&&(expired||!!(ac&&ac.t&&+ac.lu&&+ac.lu<=now)||!!(IOS_IAP&&ie&&+ie.u&&+ie.u<=now)||!!(pay&&!payU));
   /* Testphase (nur Verkaufsmodus) beginnt beim EIGENEN ersten Teststart, nicht beim Umschaltdatum:
      – Konto (bestätigt): Start wird serverseitig pro Konto gespeichert → Neuinstallation/Gerätewechsel/Umschalten starten keine neue Phase
      – bestehende Testfrist eines Geräts aus der Zeit vor der Gratisaktion (vor 03.12.2026) läuft unverändert weiter
@@ -1322,7 +1327,7 @@ const MC=(function(){ const H='1o8nfmawtnm', TRIAL=7, D=864e5;
   }
   const left=stE?Math.max(0,TRIAL-Math.floor((now-stE)/D)):0;
   const dlE=kindE==='master'?Infinity:Math.max(0,Math.ceil((untilE-now)/D));
-  const o={iap:IOS_IAP,trialAvail:saleMode&&IOS_IAP&&!!(ac&&ac.t&&ac.v)&&!stE&&!uE,H,TRIAL,YEAR,free:!saleMode,mode:lic.mode,acct:ac,needAcct:saleMode&&!uE&&needAcct,trialStart:stE,unlocked:saleMode?uE:true,expired:saleMode?expE:false,until:saleMode?untilE:0,kind:saleMode?kindE:'master',daysLeft:saleMode?dlE:Infinity,start:st,left:saleMode?left:0,trial:saleMode?!uE&&!expE&&left>0:false,pro:saleMode?(uE||(!expE&&left>0)):true};
+  const o={iap:IOS_IAP,pay:payU>0&&payU>=untilE&&kindE==='account',trialAvail:saleMode&&IOS_IAP&&!!(ac&&ac.t&&ac.v)&&!stE&&!uE,H,TRIAL,YEAR,free:!saleMode,mode:lic.mode,acct:ac,needAcct:saleMode&&!uE&&needAcct,trialStart:stE,unlocked:saleMode?uE:true,expired:saleMode?expE:false,until:saleMode?untilE:0,kind:saleMode?kindE:'master',daysLeft:saleMode?dlE:Infinity,start:st,left:saleMode?left:0,trial:saleMode?!uE&&!expE&&left>0:false,pro:saleMode?(uE||(!expE&&left>0)):true};
   /* Entwickler-Vorschau: nur auf freigeschalteten Geräten, nur zum Ansehen (kann nichts freischalten) */
   let pv=''; try{ pv=localStorage.getItem('mc_dev_view')||''; }catch(e){}
   o.real={unlocked:uE,kind:kindE,until:untilE,daysLeft:dlE}; o.preview='';
@@ -5986,7 +5991,7 @@ function renderAcctTab(){ const k=document.getElementById('ptK'); if(!k) return;
   const shc=document.querySelector('.sharecard'); if(shc) shc.remove();
   try{ setTimeout(()=>acctShareMount(shc),0); }catch(e){}
   const c=typeof acctCard==='function'?acctCard():'';
-  k.innerHTML=(typeof IAP!=='undefined'&&IAP.on?IAP.card():'')+(c||`<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard"><p style="font-size:14px;margin:0">${LX('Die Anmeldung ist gerade nicht verfügbar. Deine Daten bleiben auf diesem Gerät.','Sign-in is not available right now. Your data stays on this device.')}</p></div>`)+wnAcctCard(); }
+  k.innerHTML=(typeof IAP!=='undefined'&&IAP.on?IAP.card():'')+(typeof PAY!=='undefined'?PAY.card():'')+(c||`<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard"><p style="font-size:14px;margin:0">${LX('Die Anmeldung ist gerade nicht verfügbar. Deine Daten bleiben auf diesem Gerät.','Sign-in is not available right now. Your data stays on this device.')}</p></div>`)+wnAcctCard(); }
 /* „Was ist neu“ jederzeit im Konto-Reiter (früher Kachel auf der Startseite) */
 function wnAcctCard(){ if(WN_OFF()) return ''; return `<h3 class="vh">🚀 ${LX('Neuigkeiten','What’s new')}</h3><button type="button" class="qbtn q2" id="wnAcct" onclick="showWhatsNew(true)" style="width:100%;margin-bottom:12px"><i>🚀</i><b>${LX('Version '+WN_LABEL()+' – was ist neu?','Version '+WN_LABEL()+' – what’s new?')}</b><span>${WN_SUB()}</span></button>`; }
 /* Teilen + Feedback unten im Konto-Reiter (früher auf der Startseite unter „Mehr“) */
@@ -6949,6 +6954,59 @@ try{ const u=sessionStorage.getItem('mc_upsell'); if(u==='supplements'||u==='run
 if(!MC.pro&&IS_IOS_APP){ try{ const N=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications; if(N) N.getPending().then(p=>{ const o=(p.notifications||[]).filter(n=>n.id>=7300&&n.id<7400).map(n=>({id:n.id})); if(o.length) N.cancel({notifications:o}); }).catch(()=>{}); }catch(e){} }
 try{ if(sessionStorage.getItem('mc_upsell')==='nutrition'){ sessionStorage.removeItem('mc_upsell'); if(MC.lite) setTimeout(()=>upsell(LX('Ernährung & Food-Tracker','Nutrition & food tracker')),900); } }catch(e){} /* aus ernaehrung.html (Lite) */
 
+/* ===== Webseite (Android): Abo über Stripe =====
+ * Kasse und Rechnung macht Stripe, freigeschaltet wird erst nach Prüfung durch den eigenen Server (worker/stripe-pay.js).
+ * LIVE=false: nur mit ?paytest=1 sichtbar (Stripe-Testmodus, kein echtes Geld). Nie in der iPhone-App (Apple-Regel 3.1.1). */
+const PAY=(function(){ const LIVE=false;
+  const Q=new URLSearchParams(location.search), ss={get:k=>{ try{ return sessionStorage.getItem(k); }catch(e){ return null; } },set:(k,v)=>{ try{ sessionStorage.setItem(k,v); }catch(e){} }};
+  if(Q.get('paytest')==='1') ss.set('mc_paytest','1');
+  const test=!IS_IOS_APP&&!window.Capacitor&&ss.get('mc_paytest')==='1', on=!IS_IOS_APP&&!window.Capacitor&&(test||(LIVE&&IS_ANDROID));
+  const get=()=>{ try{ return JSON.parse(localStorage.getItem('mc_pay')||'null'); }catch(e){ return null; } };
+  const set=j=>{ try{ localStorage.setItem('mc_pay',JSON.stringify({key:j.key,until:j.until,cancel:j.cancel,plan:j.plan,test:j.test,at:Date.now()})); localStorage.removeItem('mc_exp_seen'); }catch(e){} };
+  const dev=()=>{ let d=''; try{ d=localStorage.getItem('mc_pay_dev')||''; }catch(e){} if(!/^[0-9a-f]{32}$/.test(d)){ d=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join(''); try{ localStorage.setItem('mc_pay_dev',d); }catch(e){} } return d; };
+  const api=async(w,b)=>{ try{ const r=await fetch(API_URL.replace(/\/$/,'')+'/pay/'+w,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(b)}); return await r.json(); }catch(e){ return {error:'net'}; } };
+  const why=e=>({net:LX('Keine Internetverbindung. Bitte versuch es noch einmal.','No internet connection. Please try again.'),
+    unpaid:LX('Die Zahlung ist noch nicht bestätigt. Bitte versuch es in einer Minute noch einmal.','The payment has not been confirmed yet. Please try again in a minute.'),
+    unknown:LX('Diesen Kauf-Schlüssel gibt es nicht. Bitte prüfe die Eingabe.','This purchase key does not exist. Please check your entry.'),
+    devices:LX('Dieser Kauf-Schlüssel wird schon auf 5 Geräten genutzt.','This purchase key is already used on 5 devices.'),
+    rate:LX('Zu viele Versuche. Bitte versuch es in einer Stunde noch einmal.','Too many attempts. Please try again in an hour.')})[e]||LX('Das hat gerade nicht geklappt. Bitte versuch es später noch einmal.','That did not work. Please try again later.');
+  let plan='year', busy=false;
+  const P={year:LX('29,99 €','€29.99'),month:LX('12,99 €','€12.99')};
+  const opt=(id,t,sub,badge)=>`<button type="button" class="iapopt${plan===id?' on':''}" data-pay="${id}"><span class="iaprad"></span><span class="iapot"><b>${t}</b><small>${sub}</small></span><span class="iappr">${P[id]}${id==='year'?LX(' / Jahr',' / year'):LX(' / Monat',' / month')}</span>${badge?`<em>${badge}</em>`:''}</button>`;
+  const offer=()=>`<div id="payBox" translate="no">${test?`<p style="color:#ffb347;margin:0 0 8px"><b>${LX('Testmodus: Es wird kein echtes Geld abgebucht.','Test mode: no real money is charged.')}</b></p>`:''}
+    ${opt('year',LX('Jahres-Abo','Yearly'),LX('nur 2,50 € im Monat','only €2.50 per month'),LX('spar 80 %','save 80%'))}${opt('month',LX('Monats-Abo','Monthly'),LX('monatlich kündbar','cancel monthly'))}
+    <button type="button" id="payGo">⭐ ${plan==='year'?LX('Jahres-Abo für 29,99 €','Subscribe yearly · €29.99'):LX('Monats-Abo für 12,99 €','Subscribe monthly · €12.99')}</button>
+    <div class="err" id="payErr" role="status"></div>
+    <p style="font-size:12.5px;margin:0 0 16px">${LX(`Das Abo verlängert sich automatisch um ${plan==='year'?'ein Jahr':'einen Monat'} zum gleichen Preis, bis du kündigst. Kündigen kannst du jederzeit im Profil unter „Konto“. Bezahlt wird sicher bei Stripe. Preise inklusive Mehrwertsteuer.`,`The subscription renews automatically for ${plan==='year'?'one year':'one month'} at the same price until you cancel. Cancel anytime in your profile under “Account”. Payment is handled securely by Stripe. Prices include VAT.`)}
+    <a href="agb.html" target="_blank" rel="noopener">${LX('AGB','Terms')}</a> · <a href="datenschutz.html" target="_blank" rel="noopener">${LX('Datenschutz','Privacy')}</a></p></div>`;
+  function bind(){ const x=document.getElementById('payBox'); if(!x) return;
+    x.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{ if(busy) return; plan=b.dataset.pay; x.outerHTML=offer(); bind(); });
+    const go=document.getElementById('payGo'); go.onclick=async()=>{ if(busy) return; busy=true; go.disabled=true; const er=document.getElementById('payErr'); er.textContent=LX('⏳ Die Kasse wird geöffnet …','⏳ Opening checkout …');
+      const j=await api('start',{plan,lang:LANG==='de'?'de':'en',test}); busy=false;
+      if(j.ok&&/^https:\/\/checkout\.stripe\.com\//.test(j.url)) location.href=j.url; else { go.disabled=false; er.textContent=why(j.error); } }; }
+  /* Kauf-Schlüssel von einem anderen Gerät */
+  async function redeem(key){ const j=await api('check',{key,dev:dev()}); if(!j.ok) return why(j.error); if(!(j.until>Date.now())) return LX('Dieses Abo ist abgelaufen.','This subscription has expired.'); set(j); return ''; }
+  async function cancel(btn){ const g=get(); if(!g||!confirm(LX('Abo wirklich kündigen? Die Vollversion bleibt bis zum Ende des bezahlten Zeitraums.','Really cancel the subscription? You keep the full version until the end of the paid period.'))) return;
+    btn.disabled=true; const j=await api('cancel',{key:g.key}); btn.disabled=false; if(!j.ok) return toast2(why(j.error)); set(j); toast2(LX('Abo gekündigt ✅','Subscription cancelled ✅')); renderAcctTab(); }
+  function card(){ const g=get(); if(!g||IS_IOS_APP) return ''; const act=g.until>Date.now(), dt=new Date(g.until).toLocaleDateString(LANG==='en'?'en-GB':'de-DE');
+    return `<h3 class="vh">⭐ ${LX('Vollversion','Full version')}</h3><div class="pcard" id="payCard" translate="no"><p style="font-size:14px;margin:0 0 10px">${!act?LX('Dein Abo ist abgelaufen.','Your subscription has expired.'):g.cancel?LX(`Abo gekündigt. Die Vollversion läuft noch bis <b>${dt}</b>.`,`Subscription cancelled. The full version runs until <b>${dt}</b>.`):g.plan==='month'?LX('Dein <b>Monats-Abo</b> ist aktiv.','Your <b>monthly subscription</b> is active.'):LX('Dein <b>Jahres-Abo</b> ist aktiv.','Your <b>yearly subscription</b> is active.')}${g.test?' (Test)':''}</p>
+      <p class="muted" style="font-size:13px;margin:0 0 4px">${LX('Dein Kauf-Schlüssel. Heb ihn gut auf: Damit schaltest du ein neues Handy frei.','Your purchase key. Keep it safe: it unlocks a new phone.')}</p><p style="font-size:15px;font-weight:700;margin:0 0 10px;user-select:all;-webkit-user-select:all" id="payKey">${String(g.key).replace(/[^A-Z0-9-]/g,'')}</p>
+      ${act&&!g.cancel?`<button class="savebtn sec2" type="button" onclick="PAY.cancel(this)">${LX('Abo kündigen','Cancel subscription')}</button>`:''}</div>`; }
+  /* Nach der Kasse zurück: Zahlung prüfen lassen, dann freischalten */
+  async function boot(){ const paid=Q.get('paid'); if(IS_IOS_APP) return;
+    if(paid){ if(/^cs_(test|live)_/.test(paid)){ let j={}; toast2(LX('⏳ Zahlung wird geprüft …','⏳ Checking payment …'));
+        for(let i=0;i<4;i++){ j=await api('check',{session:paid,dev:dev()}); if(j.ok||!['unpaid','net'].includes(j.error)) break; await new Promise(f=>setTimeout(f,2500)); }
+        if(!j.ok){ alert(why(j.error)); return; } /* Adresse bleibt stehen: Neuladen prüft noch einmal */
+        set(j); }
+      try{ mcHist.replaceState(null,'',location.pathname+'?start='+(LANG==='de'?'de':'en')); }catch(e){}
+      if(get()&&paid!=='abbruch'){ try{ const g=document.getElementById('gate'); if(g) g.style.display='none'; }catch(e){} celebrateUnlock(get().until,true); return; }
+      toast2(LX('Kauf abgebrochen. Es wurde nichts abgebucht.','Purchase cancelled. Nothing was charged.')); return; }
+    const g=get(); if(!g) return; const now=Date.now(); /* einmal am Tag, rund um das Laufzeitende öfter */
+    if(now-(g.at||0)<(g.until-now<2*864e5?36e5:864e5)) return;
+    const j=await api('check',{key:g.key,dev:dev()}); if(!j.ok) return; const was=g.until>now; set(j); if(was!==(j.until>now)) location.reload(); }
+  setTimeout(boot,0);
+  return {on,test,offer,bind,redeem,cancel,card,KEY:/^DMC(-[A-Z0-9]{4}){4}$/i}; })();
+window.PAY=PAY;
 function mcBuyUrl(){ return BUY.stripe?BUY.stripe+(BUY.stripe.includes('?')?'&':'?')+'client_reference_id='+encodeURIComponent(mcOrderNo())+'&locale='+(LANG==='en'?'en':'de'):''; }
 /* Premium-Angebot ohne festgelegtes Ablaufdatum */
 setTimeout(()=>{ try{ renderSale(); }catch(e){} },0);
@@ -6990,13 +7048,13 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       document.getElementById('gateCodeBtn').onclick=()=>show('code');
       document.getElementById('gateLater').onclick=hide; return; }
     const head = mode==='expired'
-      ? `<div class="cd hot"><b>0</b><span>Tage<br>Vollversion</span></div><p translate="no">${LX('<b style="color:#ff9a6e">Deine Vollversion ist abgelaufen.</b> Du nutzt jetzt die kostenlose Lite-Version','<b style="color:#ff9a6e">Your full version has expired.</b> You are now using the free Lite version')}${IS_ANDROID?LX('. Mit einem neuen Freischalt-Code kannst du sie verlängern.','. You can extend it with a new activation code.'):LX(' – in der iPhone-App kannst du die Vollversion für ein weiteres Jahr kaufen.',' – you can buy the full version for another year in the iPhone app.')}</p>`
+      ? `<div class="cd hot"><b>0</b><span>Tage<br>Vollversion</span></div><p translate="no">${LX('<b style="color:#ff9a6e">Deine Vollversion ist abgelaufen.</b> Du nutzt jetzt die kostenlose Lite-Version','<b style="color:#ff9a6e">Your full version has expired.</b> You are now using the free Lite version')}${PAY.on?'.':IS_ANDROID?LX('. Mit einem neuen Freischalt-Code kannst du sie verlängern.','. You can extend it with a new activation code.'):LX(' – in der iPhone-App kannst du die Vollversion für ein weiteres Jahr kaufen.',' – you can buy the full version for another year in the iPhone app.')}</p>`
       : mode==='trial'
       ? `<h2>${LX(`${MC.TRIAL} Tage kostenlos testen`,`Try free for ${MC.TRIAL} days`)}</h2>
          <p>${LX('Teste die Vollversion kostenlos. Danach nutzt du automatisch die kostenlose Lite-Version.','Try the full version for free. Afterwards, you automatically continue with the free Lite version.')}</p>
          <button type="button" id="gateTry">${left===MC.TRIAL?LX('Jetzt kostenlos testen','Try for free'):LX('Kostenlos weiter testen','Continue free trial')}</button>
          <div class="cd ${left<=2?'hot':''}"><b>${left}</b><span>${left===1?LX('Tag','day'):LX('Tage','days')}<br>${LX('übrig','left')}</span></div><div class="cddots">${dots()}</div>`
-      : `<p translate="no">${why?`🔒 <b>${tr(String(why)).replace(/[<>]/g,'')}</b> ${LX('gehört zur Vollversion.','is part of the full version.')}<br>`:LX(`<b style="color:#ff9a6e">Deine ${MC.TRIAL}-Tage-Demo ist vorbei.</b> Du nutzt jetzt die kostenlose Lite-Version.<br>`,`<b style="color:#ff9a6e">Your ${MC.TRIAL}-day trial has ended.</b> You are now using the free Lite version.<br>`)}${IS_ANDROID?LX('Auf Android kannst du die Lite-Version kostenlos weiter nutzen.','On Android you can keep using the Lite version for free.')
+      : `<p translate="no">${why?`🔒 <b>${tr(String(why)).replace(/[<>]/g,'')}</b> ${LX('gehört zur Vollversion.','is part of the full version.')}<br>`:LX(`<b style="color:#ff9a6e">Deine ${MC.TRIAL}-Tage-Demo ist vorbei.</b> Du nutzt jetzt die kostenlose Lite-Version.<br>`,`<b style="color:#ff9a6e">Your ${MC.TRIAL}-day trial has ended.</b> You are now using the free Lite version.<br>`)}${PAY.on?LX('Hol dir alles, ohne Grenzen:','Get everything, without limits:'):IS_ANDROID?LX('Auf Android kannst du die Lite-Version kostenlos weiter nutzen.','On Android you can keep using the Lite version for free.')
         :`${LX('Hol dir alles für 1 Jahr – nur','Get everything for 1 year – only')} ${priceTag()}:`}</p>`;
     const via=BUY.tawk?'im Chat':'per WhatsApp';
     const codeForm=()=>`<form class="box codebox" id="gateForm" autocomplete="off">
@@ -7013,13 +7071,14 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
     g.innerHTML=mode==='code'?codeForm():`<form class="box" id="gateForm" autocomplete="off">
       <img src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(198,255,61,.25)">
       ${head}
-      ${mode!=='trial'&&IS_ANDROID?`<p translate="no" style="margin:0 0 10px">${LX('📱 Du hast auch ein iPhone? Die Vollversion gibt es bisher nur in der iPhone-App.','📱 Do you also have an iPhone? So far, the full version is only available in the iPhone app.')}</p><div class="buyrow" style="margin-bottom:16px"><a class="buy chat alt2" translate="no" href="${BUY.store}" target="_blank" rel="noopener">${LX('iPhone-App im App Store ansehen','View the iPhone app on the App Store')}</a></div>`:''}
+      ${mode!=='trial'&&PAY.on?PAY.offer():''}
+      ${mode!=='trial'&&IS_ANDROID&&!PAY.on?`<p translate="no" style="margin:0 0 10px">${LX('📱 Du hast auch ein iPhone? Die Vollversion gibt es bisher nur in der iPhone-App.','📱 Do you also have an iPhone? So far, the full version is only available in the iPhone app.')}</p><div class="buyrow" style="margin-bottom:16px"><a class="buy chat alt2" translate="no" href="${BUY.store}" target="_blank" rel="noopener">${LX('iPhone-App im App Store ansehen','View the iPhone app on the App Store')}</a></div>`:''}
       <ul class="profeat">${PRO_FEATURES.map(f=>`<li${f[3]?' class="isnew"':''}><i>${f[0]}</i><div><b>${f[1]}${f[3]?' <em class="nbadge">'+LX('NEU','NEW')+'</em>':''}</b><small>${f[2]}</small></div></li>`).join('')}</ul>
-      ${mode==='trial'||IS_ANDROID?'':`<ol class="buysteps" translate="no"><li><span>1</span><div>${LX('<b>Dr. Muskel Coach</b> aus dem App Store auf dein iPhone laden','Download <b>Dr. Muskel Coach</b> from the App Store to your iPhone')}</div></li><li><span>2</span><div>${LX('Vollversion in der App holen – sie läuft über deine Apple-ID und gilt in der iPhone-App ✅','Get the full version in the app – it runs through your Apple ID and works in the iPhone app ✅')}</div></li></ol>`}
-      ${mode==='trial'||IS_ANDROID?'':`<div class="buyrow"><a class="buy pay" translate="no" href="${BUY.store}" target="_blank" rel="noopener">${LX('Im App Store holen','Get it on the App Store')}</a></div>`}
+      ${mode==='trial'||IS_ANDROID||PAY.on?'':`<ol class="buysteps" translate="no"><li><span>1</span><div>${LX('<b>Dr. Muskel Coach</b> aus dem App Store auf dein iPhone laden','Download <b>Dr. Muskel Coach</b> from the App Store to your iPhone')}</div></li><li><span>2</span><div>${LX('Vollversion in der App holen – sie läuft über deine Apple-ID und gilt in der iPhone-App ✅','Get the full version in the app – it runs through your Apple ID and works in the iPhone app ✅')}</div></li></ol>`}
+      ${mode==='trial'||IS_ANDROID||PAY.on?'':`<div class="buyrow"><a class="buy pay" translate="no" href="${BUY.store}" target="_blank" rel="noopener">${LX('Im App Store holen','Get it on the App Store')}</a></div>`}
       ${(typeof ACCT!=='undefined'&&!ACCT.get())?`<button type="button" class="buy chat alt2" id="gateAcct">👤 ${LX('Ich habe schon ein Konto','I already have an account')}</button>`:''}
-      <div class="codelbl" translate="no">${mode==='trial'||IS_ANDROID?LX('Du hast einen Freischalt-Code?','Have an activation code?'):LX('Schon gekauft? Code einmal eingeben:','Already bought? Enter your code once:')}</div>
-      <input id="gatePw" type="password" inputmode="numeric" placeholder="Freischalt-Code" aria-label="Freischalt-Code">
+      <div class="codelbl" translate="no">${PAY.on?LX('Schon gekauft? Kauf-Schlüssel oder Code eingeben:','Already bought? Enter your purchase key or code:'):mode==='trial'||IS_ANDROID?LX('Du hast einen Freischalt-Code?','Have an activation code?'):LX('Schon gekauft? Code einmal eingeben:','Already bought? Enter your code once:')}</div>
+      <input id="gatePw" type="${PAY.on?'text':'password'}" ${PAY.on?'autocapitalize="characters" autocomplete="off" spellcheck="false" style="font-size:16px;letter-spacing:1px" placeholder="DMC-XXXX-XXXX-XXXX-XXXX" aria-label="'+LX('Kauf-Schlüssel oder Code','Purchase key or code')+'"':'inputmode="numeric" placeholder="Freischalt-Code" aria-label="Freischalt-Code"'}>
       <button type="submit">Freischalten</button>
       <div class="err" id="gateErr"></div>
       ${mode==='trial'?'':'<button type="button" class="later" id="gateLater">Mit Lite-Version weiter ›</button>'}
@@ -7033,6 +7092,7 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       const failReset=()=>{ try{ localStorage.removeItem('mc_code_fail'); }catch(e){} };
       const okUnlock=(k,months)=>{ failReset(); const u=MC.grant(k==='master'?'master':'code',months); cntHit('unlocks'); secHit(k==='master'?'um':'uc'); g.style.display='none'; celebrateUnlock(u,true); };
       const shake=()=>{ g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); };
+      if(PAY.on&&PAY.KEY.test(v)){ const err=document.getElementById('gateErr'); err.textContent=LX('⏳ Kauf-Schlüssel wird geprüft …','⏳ Checking purchase key …'); PAY.redeem(v).then(t=>{ if(t) err.textContent=t; else { g.style.display='none'; celebrateUnlock(JSON.parse(localStorage.getItem('mc_pay')).until,true); } }); return; }
       if(/^\d{8}$/.test(v.replace(/\s/g,''))){ const err=document.getElementById('gateErr'); err.textContent='⏳ Code wird geprüft …';
         (async()=>{ let j={}; try{ const r=await fetch(API_URL.replace(/\/$/,'')+'/code',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({code:v.replace(/\s/g,'')})}); j=await r.json().catch(()=>({})); }catch(e){ j={error:'net'}; }
           if(j.ok) return okUnlock('code',j.months);
@@ -7048,12 +7108,13 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       slowHash(v,'mc-master-v2').then(h=>{ if(h==='f74c427b5d6d3736c25a3ad218f853789d62cc0ad973360882a69d62a93faf80') okUnlock('master');
         else { failAdd(); secHit('bad'); err.textContent='Falscher Code – bitte nochmal prüfen.'+(F.n>=3&&F.n<5?' (noch '+(5-F.n)+(5-F.n===1?' Versuch)':' Versuche)'):''); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); } });
     });
+    PAY.bind();
     { const gl=document.getElementById('gateLater'); if(gl) gl.onclick=hide; const gt=document.getElementById('gateTry'); if(gt) gt.onclick=hide; }
     if(mode==='code') setTimeout(()=>{ try{ document.getElementById('gatePw').focus(); }catch(e){} },250);
     const gc=document.getElementById('gateChat'); if(gc) gc.onclick=openChat;
     const ga=document.getElementById('gateAcct'); if(ga) ga.onclick=()=>{ try{ ACCT.open('login'); }catch(e){} };
   }
-  function hide(){ g.style.display='none'; document.body.style.overflow=''; try{ localStorage.setItem('mc_trial_pop',new Date().toDateString()); }catch(e){} if(!MC.unlocked||MC.daysLeft<=30) pill(); else { const b=document.getElementById('demoPill'); if(b) b.remove(); } }
+  function hide(){ g.style.display='none'; document.body.style.overflow=''; try{ localStorage.setItem('mc_trial_pop',new Date().toDateString()); }catch(e){} if(!MC.unlocked||(MC.daysLeft<=30&&!MC.pay)) pill(); else { const b=document.getElementById('demoPill'); if(b) b.remove(); } }
   function pill(){ let b=document.getElementById('demoPill'); if(!b){ b=document.createElement('div'); b.id='demoPill'; b.className='demopill'; document.body.appendChild(b); }
     if(MC.unlocked){ const d=MC.daysLeft; b.classList.toggle('hot',d<=7);
       b.innerHTML=`<button type="button" class="dpmain">⭐ Vollversion · noch <b>${d} ${d===1?'Tag':'Tage'}</b></button><button type="button" class="dpcode">🔑 Verlängern</button>`;
@@ -7067,7 +7128,7 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
   let popped=''; try{ popped=localStorage.getItem('mc_trial_pop')||''; }catch(e){}
   let basicSeen=''; try{ basicSeen=localStorage.getItem('mc_basic_seen')||''; }catch(e){}
   if(MC.preview){ try{ localStorage.removeItem('mc_renew_pop'); localStorage.removeItem('mc_exp_seen'); localStorage.removeItem('mc_trial_pop'); }catch(e){} }
-  if(MC.unlocked){ const d=MC.daysLeft; if(d<=30){ const step=d<=1?1:d<=7?7:30; let last=0; try{ last=+localStorage.getItem('mc_renew_pop')||0; }catch(e){}
+  if(MC.unlocked){ const d=MC.daysLeft; if(d<=30&&!MC.pay){ const step=d<=1?1:d<=7?7:30; let last=0; try{ last=+localStorage.getItem('mc_renew_pop')||0; }catch(e){}
       if(last!==step){ try{ localStorage.setItem('mc_renew_pop',String(step)); }catch(e){} show('renew'); } else pill(); } }
   else if(MC.expired){ let es=''; try{ es=localStorage.getItem('mc_exp_seen')||''; }catch(e){} if(es!==String(MC.until)){ try{ localStorage.setItem('mc_exp_seen',String(MC.until)); }catch(e){} show('expired'); } else pill(); }
   else if(MC.trial){ if(popped===new Date().toDateString()) pill(); else show('trial'); }
