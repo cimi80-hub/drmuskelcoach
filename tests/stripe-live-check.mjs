@@ -3,7 +3,7 @@
 import { handlePay, paidUntil, PLANS } from '../worker/stripe-pay.js';
 const key = (process.env.STRIPE_KEY_TEST || '').replace(/\s/g, '');
 if (!key) { console.log('⏸ STRIPE_SECRET_KEY_TEST ist noch nicht eingetragen'); process.exit(0); }
-if (!/^[sr]k_test_/.test(key)) { console.log('❌ Das ist kein Testschlüssel (muss mit sk_test_ oder rk_test_ beginnen)'); process.exit(1); }
+if (!/^[sr]k_test_/.test(key)) { const art = (key.match(/^(pk|sk|rk|mk|whsec)_(live|test)?/) || ['unbekannt'])[0]; console.log('❌ Das ist kein geheimer Testschlüssel (muss mit sk_test_ oder rk_test_ beginnen). Art: ' + art); process.exit(1); }
 const env = { STRIPE_KEY_TEST: key, DB: { prepare: () => ({ bind: () => ({ run: async () => ({}), first: async () => null }) }) } };
 const H = { json: (r, e, d, s = 200) => ({ ...d, status: s }), clientKey: async () => 'x', countSince: async () => 0 };
 let bad = 0; const ok = (n, c, x = '') => { console.log(c ? '✅' : '❌', n, x); if (!c) bad++; };
