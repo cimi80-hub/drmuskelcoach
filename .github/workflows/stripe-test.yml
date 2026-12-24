@@ -19,3 +19,4 @@ jobs:
       - run: node tests/stripe-live-check.mjs
         env:
           STRIPE_KEY_TEST: ${{ secrets.STRIPE_SECRET_KEY_TEST }}
+          STRIPE_KEY_LIVE: ${{ secrets.STRIPE_SECRET_KEY_LIVE }}
