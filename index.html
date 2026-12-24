@@ -3,15 +3,14 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* Wer im Browser drmuskelcoach.com öffnet, sieht zuerst die Homepage (/Start/). Direkt in die App kommen: die iPhone-App (?app=ios),
+/* Wer im Browser drmuskelcoach.com öffnet, sieht zuerst die Auswahl iOS oder Android (wahl.html, die Adresse bleibt drmuskelcoach.com). Direkt in die App kommen: die iPhone-App (?app=ios),
    „Im Browser starten“ (?start=de|en), index.html, Links mit # oder Mail-Aktionen und die installierte Web-App. */
 (function(){ try{
   var q=new URLSearchParams(location.search), st=q.get('start');
   if(st){ if((st==='de'||st==='en')&&!localStorage.getItem('mc_lang')) localStorage.setItem('mc_lang',st); return; }
   if(location.pathname!=='/'||location.hash||window.Capacitor||navigator.standalone||matchMedia('(display-mode: standalone)').matches) return;
   if(['app','verify','reset','install'].some(function(k){ return q.has(k); })) return;
-  var L=['en','es','fr','pt','it','tr','pl','nl','ar','ja','ko'], l=localStorage.getItem('dmc-marketing-language')||(navigator.language||'en').slice(0,2).toLowerCase();
-  location.replace('/Start/'+(l==='de'?'':(L.indexOf(l)<0?'en':l)+'/')+location.search);
+  location.replace('/wahl.html'+location.search);
 }catch(e){} })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
