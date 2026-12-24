@@ -3830,7 +3830,7 @@ function tickLive(){
   if(!LIVE){ const rb=$('restBar'); if(rb) rb.classList.remove('on'); return; } const el=$('lvClock'); if(el) el.textContent=(LIVE.pausedAt?'⏸ ':'')+mmss((liveNow()-LIVE.start)/1000);
   const bar=$('restBar'); if(!bar) return; if(LIVE.pausedAt){ bar.classList.remove('on'); return; }
   if(restEnd){ const left=(restEnd-Date.now())/1000;
-    if(left<=0){ restEnd=0; beep(); bar.classList.remove('on'); $('lvMsg').textContent='⏰ Pause vorbei – nächster Satz!'; if(vcTTSon()&&!muted()) setTimeout(()=>vcTTS(LX(vcPick(['Deine Pause ist vorbei. Bereit für den nächsten Satz?','Pause vorbei – auf geht’s zum nächsten Satz.','Okay, durchatmen ist vorbei. Nächster Satz!']),vcPick(['Your rest is over. Ready for the next set?','Rest is over – on to the next set.','Okay, breather’s done. Next set!'])),undefined,'rest'),600); }
+    if(left<=0){ restEnd=0; beep(); bar.classList.remove('on'); $('lvMsg').textContent='⏰ Pause vorbei – nächster Satz!'; if(vcTTSon()&&!muted()&&!VREC.on) setTimeout(()=>vcTTS(LX(vcPick(['Deine Pause ist vorbei. Bereit für den nächsten Satz?','Pause vorbei – auf geht’s zum nächsten Satz.','Okay, durchatmen ist vorbei. Nächster Satz!']),vcPick(['Your rest is over. Ready for the next set?','Rest is over – on to the next set.','Okay, breather’s done. Next set!'])),undefined,'rest'),600); }
     else { bar.classList.add('on'); $('restTime').textContent=mmss(left); $('restFill').style.width=(100*left/restTotal)+'%'; } }
   else bar.classList.remove('on');
 }
@@ -4060,22 +4060,35 @@ function vcLogSet(exId,ps){
 /* Mikrofon */
 /* Robuste Spracherkennung (iPhone-sicher): neue Instanz pro Tipp, Watchdogs, Stille-Erkennung, nie „hängen bleiben“ */
 const VREC={r:null,on:false,finish:null,tm:[]};
-function vcRecKill(){ VREC.tm.forEach(clearTimeout); VREC.tm=[]; if(VREC.nat){ try{ VREC.nat.stop(); }catch(e){} VREC.nat=null; } const r=VREC.r; if(r){ try{ r.onstart=r.onresult=r.onerror=r.onend=null; r.abort(); }catch(e){} } VREC.r=null; VREC.finish=null; VREC.on=false; VC.on=false; VC.rec=null; }
+function vcRecKill(){ VREC.tm.forEach(clearTimeout); VREC.tm=[]; if(VREC.nat){ try{ VREC.nat.stop(); }catch(e){} VREC.nat=null; vcAudioBack(); } const r=VREC.r; if(r){ try{ r.onstart=r.onresult=r.onerror=r.onend=null; r.abort(); }catch(e){} } VREC.r=null; VREC.finish=null; VREC.on=false; VC.on=false; VC.rec=null; }
 /* iPhone liefert Teil-Ergebnisse teils doppelt oder aufbauend („20“, „20 Kilo“) – nicht ohne Leerzeichen aneinanderkleben */
 function vcAddPart(arr,x){ const l=arr[arr.length-1]; if(l&&(x.startsWith(l)||x.includes(l))) arr[arr.length-1]=x; else if(l&&l.includes(x)) return; else arr.push(x); }
 function vcDedup(t){ const w=t.split(/\s+/), n=w.length; if(n>=2&&n%2===0){ const a=w.slice(0,n/2).join(' '), b=w.slice(n/2).join(' '); if(a.toLowerCase()===b.toLowerCase()) return a; } return t; }
 /* iPhone-App: Apples native Spracherkennung (Capacitor-Plugin) – im WebView liefert die Browser-Erkennung oft nichts */
 function vcNSR(){ try{ const C=window.Capacitor; if(C&&C.isPluginAvailable&&C.isPluginAvailable('SpeechRecognition')) return (C.Plugins&&C.Plugins.SpeechRecognition)||C.registerPlugin('SpeechRecognition'); }catch(e){} return null; }
+/* Solange die Webseite Ton offen hält (AudioContext vom Satz-Haken, Sitzung fest auf „Wiedergabe“), kann iOS dem Mikrofon der App den Ton sperren.
+   Vor dem Zuhören alles freigeben, danach wieder einschalten. */
+const VCH={ctx:[],t:0};
+async function vcAudioFree(){ clearTimeout(VCH.t); try{ if(vcSil){ vcSil.pause(); vcSil.removeAttribute('src'); vcSil.load(); } }catch(e){}
+  const c=[audioCtx,vcAC].filter(x=>x&&x.state==='running'); VCH.ctx=[...new Set([...VCH.ctx,...c])];
+  await Promise.race([Promise.all(c.map(x=>x.suspend().catch(()=>{}))),new Promise(r=>setTimeout(r,400))]);
+  try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e){} await new Promise(r=>setTimeout(r,120)); }
+function vcAudioBack(){ clearTimeout(VCH.t); VCH.t=setTimeout(()=>{ if(VREC.on) return; try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} VCH.ctx.splice(0).forEach(x=>{ try{ if(x.state!=='closed') x.resume().catch(()=>{}); }catch(e){} }); },0); }
+/* Grund einer erfolglosen Aufnahme (ab App 1.5.2 mit Messwerten vom iPhone), damit ein Foto der Meldung zur Fehlersuche reicht */
+function vcDiagTxt(d,why){ if(!d) return why; if(d.error) return d.error; if(!d.buffers) return 'no-audio'; return (d.peak<0.002?'silent':'no-text')+' '+(+d.peak).toFixed(3)+'/'+d.buffers+'/'+d.restarts; }
 async function vcRecNative(o,S){ vcRecKill(); try{ const ss=window.speechSynthesis; if(ss) ss.cancel(); }catch(e){} try{ if(typeof vcStopSpeak==='function') vcStopSpeak(); }catch(e){}
-  let heard='', handled=false, silence=0; const lst=[];
+  let heard='', handled=false, silence=0, diag=null; const lst=[];
   const T=(f,ms)=>{ const t=setTimeout(f,ms); VREC.tm.push(t); return t; };
   const finish=async(why)=>{ if(handled) return; handled=true; VREC.tm.forEach(clearTimeout); VREC.tm=[]; try{ await S.stop(); }catch(e){} lst.forEach(l=>{ try{ l.remove(); }catch(e){} });
-    VREC.finish=null; VREC.nat=null; VREC.on=false; VC.on=false; o.onState(false); const t=heard.trim(); if(t) o.onFinal(t); else o.onError(why||'no-speech'); };
+    VREC.finish=null; VREC.nat=null; VREC.on=false; VC.on=false; vcAudioBack(); VC.why=vcDiagTxt(diag,VC.why); o.onState(false); const t=heard.trim(); if(t) o.onFinal(t); else o.onError(why||'no-speech'); };
+  VC.why='';
   try{ let p=await S.checkPermissions(); if(p.speechRecognition!=='granted') p=await S.requestPermissions(); if(p.speechRecognition!=='granted'){ o.onError('not-allowed'); return; } }catch(e){}
   VREC.nat=S; VREC.finish=()=>finish(); VREC.on=true; VC.on=true; o.onState(true);
   try{ lst.push(await S.addListener('partialResults',d=>{ const m=((d&&d.matches&&d.matches[0])||'').trim(); if(!m) return; if(!heard) T(()=>finish(),11000); /* nach Sprechbeginn höchstens 11 s zuhören – sonst hält ein Fernseher im Hintergrund das Mikro offen */ heard=m; o.onText(m); clearTimeout(silence); silence=T(()=>finish(),2500); })); }catch(e){}
+  try{ lst.push(await S.addListener('mcDiag',d=>{ diag=d; if(d&&d.error&&!handled) finish(heard?null:'start-failed'); })); }catch(e){}
+  await vcAudioFree(); if(handled||VREC.nat!==S){ lst.forEach(l=>{ try{ l.remove(); }catch(e){} }); return; }
   T(()=>{ if(!heard) finish('start-timeout'); },7000); T(()=>finish(),25000);
-  try{ const r=await S.start({language:LANG==='en'?'en-US':'de-DE',maxResults:1,partialResults:true,popup:false}); const m=r&&r.matches&&r.matches[0]; if(m&&!heard){ heard=m; } }catch(e){ if(!handled) finish(heard?null:'start-failed'); } }
+  try{ const r=await S.start({language:LANG==='en'?'en-US':'de-DE',maxResults:1,partialResults:true,popup:false}); const m=r&&r.matches&&r.matches[0]; if(m&&!heard){ heard=m; } }catch(e){ VC.why=String((e&&e.message)||e).slice(0,80); if(!handled) finish(heard?null:'start-failed'); } }
 function vcRec(o){ const NS=vcNSR(); if(NS){ vcRecNative(o,NS); return; } const SR=vcSR(); if(!SR){ o.onError('unsupported'); return; }
   vcRecKill(); vcAudioKick(); const wait=0; /* iPhone: Mikrofon MUSS direkt im Tipp starten – jede Verzögerung (z. B. nach der Sprachausgabe) blockiert iOS still */
   try{ const ss=window.speechSynthesis; if(ss) ss.cancel(); }catch(e){}
@@ -4280,12 +4293,12 @@ const vcErrTxt=er=>er==='not-allowed'||er==='service-not-allowed'?LX('Mikrofon n
   :LX('Spracherkennung gerade nicht verfügbar – bitte nochmal tippen.','Speech recognition not available right now – please tap again.');
 function vcListen(){
   if(VREC.on&&VREC.finish){ VREC.finish(); return; }   // zweiter Tipp = fertig, sofort auswerten
-  if(!vcSR()){ vcBubble(LX('Spracherkennung wird auf diesem Gerät/Browser nicht unterstützt. Auf dem iPhone in Safari öffnen (iOS 14.5+), bei Android Chrome nutzen.','Speech recognition is not supported on this device/browser. On iPhone open in Safari (iOS 14.5+), on Android use Chrome.'),'',true); return; }
+  if(!vcSR()&&!vcNSR()){ vcBubble(LX('Spracherkennung wird auf diesem Gerät/Browser nicht unterstützt. Auf dem iPhone in Safari öffnen (iOS 14.5+), bei Android Chrome nutzen.','Speech recognition is not supported on this device/browser. On iPhone open in Safari (iOS 14.5+), on Android use Chrome.'),'',true); return; }
   try{ localStorage.getItem('mc_vc_seen')||(localStorage.setItem('mc_vc_seen','1'),setTimeout(vcHelp,0)); }catch(e){}
   vcBubble('','🎙️ '+LX('Ich höre zu …','Listening …'));
   vcRec({ onState:()=>vcState(), onText:t=>vcBubble('„'+t+'“',''),
     onFinal:t=>{ vcBubble('„'+t+'“',''); try{ vcCmd(t); }catch(e){ vcSay(LX('Da ist etwas schiefgelaufen – bitte nochmal.','Something went wrong – please try again.')); } },
-    onError:er=>vcBubble('',vcErrTxt(er),er==='not-allowed'||er==='service-not-allowed') }); }
+    onError:er=>vcBubble('',vcErrTxt(er)+(VC.why?' ('+VC.why+')':''),er==='not-allowed'||er==='service-not-allowed') }); }
 function vcState(){ const b=$('vcMic'); if(b) b.classList.toggle('on',VC.on); }
 function vcBubble(q,a,warn){ let m=$('vcBub'); if(!m){ m=document.createElement('div'); m.id='vcBub'; m.className='vcbub'; m.innerHTML='<button class="vcx" aria-label="Schließen">✕</button><div class="vcq"></div><div class="vca"></div>'; $('tsheet').appendChild(m); m.querySelector('.vcx').onclick=()=>m.classList.remove('on'); }
   m.classList.add('on'); m.classList.toggle('warn',!!warn); if(q!==undefined&&q!==null) m.querySelector('.vcq').textContent=q; if(a!==undefined&&a!==null) m.querySelector('.vca').textContent=a;
