@@ -23,6 +23,8 @@ jobs:
       AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
       MC_SMTP_PASS: ${{ secrets.MC_SMTP_PASS }}
       STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      STRIPE_KEY_LIVE: ${{ secrets.STRIPE_SECRET_KEY_LIVE }}
+      STRIPE_KEY_TEST: ${{ secrets.STRIPE_SECRET_KEY_TEST }}
       NAME: muskel-coach-server
       DBNAME: muskel-coach-db
     steps:
@@ -110,6 +112,9 @@ jobs:
           if [ -n "$FDC_API_KEY" ]; then printf '%s' "$FDC_API_KEY" | tr -d ' \r\n' | wrangler secret put FDC_API_KEY --name "$NAME"; fi
           if [ -n "$MC_SMTP_PASS" ]; then printf '%s' "$MC_SMTP_PASS" | tr -d '\r\n' | wrangler secret put SMTP_PASS --name "$NAME"; echo "Mailversand: Passwort gesetzt"; else echo "::warning::MC_SMTP_PASS fehlt – Konten funktionieren, Mails werden noch nicht versendet"; fi
           if [ -n "$STRIPE_WEBHOOK_SECRET" ]; then printf '%s' "$STRIPE_WEBHOOK_SECRET" | tr -d ' \r\n' | wrangler secret put STRIPE_WEBHOOK_SECRET --name "$NAME"; fi
+          # Webverkauf (Android): Test- und Live-Schlüssel nur annehmen, wenn sie zur richtigen Umgebung gehören
+          t=$(printf '%s' "$STRIPE_KEY_TEST" | tr -d '[:space:]'); case "$t" in sk_test_*|rk_test_*) printf '%s' "$t" | wrangler secret put STRIPE_KEY_TEST --name "$NAME";; '') ;; *) echo "::error::STRIPE_SECRET_KEY_TEST ist kein Testschlüssel – nicht übernommen";; esac
+          t=$(printf '%s' "$STRIPE_KEY_LIVE" | tr -d '[:space:]'); case "$t" in sk_live_*|rk_live_*) printf '%s' "$t" | wrangler secret put STRIPE_KEY_LIVE --name "$NAME";; '') ;; *) echo "::error::STRIPE_SECRET_KEY_LIVE ist kein Live-Schlüssel – nicht übernommen";; esac
           if ! wrangler secret list --name "$NAME" | grep -q '"SALT"'; then openssl rand -hex 32 | tr -d '\n' | wrangler secret put SALT --name "$NAME"; fi
       - name: Test
         if: env.READY == '1'
