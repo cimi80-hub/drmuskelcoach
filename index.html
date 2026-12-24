@@ -6956,8 +6956,8 @@ try{ if(sessionStorage.getItem('mc_upsell')==='nutrition'){ sessionStorage.remov
 
 /* ===== Webseite (Android): Abo über Stripe =====
  * Kasse und Rechnung macht Stripe, freigeschaltet wird erst nach Prüfung durch den eigenen Server (worker/stripe-pay.js).
- * LIVE=false: nur mit ?paytest=1 sichtbar (Stripe-Testmodus, kein echtes Geld). Nie in der iPhone-App (Apple-Regel 3.1.1). */
-const PAY=(function(){ const LIVE=false;
+ * LIVE=true: Verkauf auf Android. ?paytest=1 zeigt die Testkasse (kein echtes Geld). Nie in der iPhone-App (Apple-Regel 3.1.1). */
+const PAY=(function(){ const LIVE=true;
   const Q=new URLSearchParams(location.search), ss={get:k=>{ try{ return sessionStorage.getItem(k); }catch(e){ return null; } },set:(k,v)=>{ try{ sessionStorage.setItem(k,v); }catch(e){} }};
   if(Q.get('paytest')==='1') ss.set('mc_paytest','1');
   const test=!IS_IOS_APP&&!window.Capacitor&&ss.get('mc_paytest')==='1', on=!IS_IOS_APP&&!window.Capacitor&&(test||(LIVE&&IS_ANDROID));
@@ -7071,7 +7071,7 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
     g.innerHTML=mode==='code'?codeForm():`<form class="box" id="gateForm" autocomplete="off">
       <img src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(198,255,61,.25)">
       ${head}
-      ${mode!=='trial'&&PAY.on?PAY.offer():''}
+      ${PAY.on?PAY.offer():''}
       ${mode!=='trial'&&IS_ANDROID&&!PAY.on?`<p translate="no" style="margin:0 0 10px">${LX('📱 Du hast auch ein iPhone? Die Vollversion gibt es bisher nur in der iPhone-App.','📱 Do you also have an iPhone? So far, the full version is only available in the iPhone app.')}</p><div class="buyrow" style="margin-bottom:16px"><a class="buy chat alt2" translate="no" href="${BUY.store}" target="_blank" rel="noopener">${LX('iPhone-App im App Store ansehen','View the iPhone app on the App Store')}</a></div>`:''}
       <ul class="profeat">${PRO_FEATURES.map(f=>`<li${f[3]?' class="isnew"':''}><i>${f[0]}</i><div><b>${f[1]}${f[3]?' <em class="nbadge">'+LX('NEU','NEW')+'</em>':''}</b><small>${f[2]}</small></div></li>`).join('')}</ul>
       ${mode==='trial'||IS_ANDROID||PAY.on?'':`<ol class="buysteps" translate="no"><li><span>1</span><div>${LX('<b>Dr. Muskel Coach</b> aus dem App Store auf dein iPhone laden','Download <b>Dr. Muskel Coach</b> from the App Store to your iPhone')}</div></li><li><span>2</span><div>${LX('Vollversion in der App holen – sie läuft über deine Apple-ID und gilt in der iPhone-App ✅','Get the full version in the app – it runs through your Apple ID and works in the iPhone app ✅')}</div></li></ol>`}
@@ -7121,7 +7121,7 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       b.querySelector('.dpmain').onclick=()=>show('renew'); b.querySelector('.dpcode').onclick=()=>show('renew'); return; }
     b.classList.toggle('hot',MC.trial&&left<=2);
     const off=BUY.old?' <span style="color:#ffb347">· −'+BUY.pct+' %</span>':'';
-    b.innerHTML=`<button type="button" class="dpmain">${MC.trial?`🎁 Demo · noch <b>${left} ${left===1?'Tag':'Tage'}</b>`:IS_ANDROID?`🔓 ${LX('Lite-Version','Lite version')}`:`🔓 Lite · <b>Vollversion ${BUY.price}</b>${off}`}</button><button type="button" class="dpcode">🔑 Code eingeben</button>`;
+    b.innerHTML=`<button type="button" class="dpmain">${MC.trial?`🎁 Demo · noch <b>${left} ${left===1?'Tag':'Tage'}</b>`:IS_ANDROID?(PAY.on?`🔓 Lite · <b>${LX('Vollversion holen','Get full version')}</b>`:`🔓 ${LX('Lite-Version','Lite version')}`):`🔓 Lite · <b>Vollversion ${BUY.price}</b>${off}`}</button><button type="button" class="dpcode">🔑 Code eingeben</button>`;
     b.querySelector('.dpmain').onclick=()=>show(MC.trial?'trial':MC.needAcct?'start':'basic');
     b.querySelector('.dpcode').onclick=()=>show('code'); }
   window.MC_GATE={show,code:()=>show('code')};
