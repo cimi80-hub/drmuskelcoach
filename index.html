@@ -4632,7 +4632,9 @@ function updWatchPill(){ const el=$('lvHr'); if(el) el.innerHTML=`❤️ ${WL.hr
 
 /* Training ohne iPhone in der Nähe: Die Uhr bekommt Plan, letzte Gewichte und Einstellungen vorab … */
 const wcNum=v=>parseFloat(String(v).replace(',','.'))||0;
-const wcItem=(x,live)=>({id:x.id,t:tr((exById(x.id)||{name:x.id}).name),target:String(x.target||''),rest:x.rest||REST_CAT[CAT[x.id]||'iso'],hold:!!isHold(x.target),walk:x.id==='laufband',ss:!!x.ss,...(live?{skip:!!x.skip}:{}),sets:x.sets.map(s=>({kg:wcNum(s.kg),reps:wcNum(s.reps),...(live?{done:!!s.done}:{})}))});
+/* Schritt der Krone beim Gewicht: Hanteln 2,5 kg, Geräte und Kabel 5 kg */
+const wcStep=id=>/hantel|kettlebell|sz-/i.test((exById(id)||{}).equip||'')?2.5:5;
+const wcItem=(x,live)=>({id:x.id,step:wcStep(x.id),t:tr((exById(x.id)||{name:x.id}).name),target:String(x.target||''),rest:x.rest||REST_CAT[CAT[x.id]||'iso'],hold:!!isHold(x.target),walk:x.id==='laufband',ss:!!x.ss,...(live?{skip:!!x.skip}:{}),sets:x.sets.map(s=>({kg:wcNum(s.kg),reps:wcNum(s.reps),...(live?{done:!!s.done}:{})}))});
 function watchPlan(){ if(!proOrLite()||!plan||!plan.days.length) return null; const keep=LIVE, days=[];
   try{ plan.days.forEach((d,i)=>{ if(MC.lite&&i>=LITE_DAYS) return; const its=d.items.filter(x=>exById(x.id)&&!isLocked(exById(x.id))); if(!its.length) return;
       LIVE={day:i,name:d.name,items:liveItems(its)}; if(MC.pro&&fwActive()) fwApplyLive({});
@@ -4690,14 +4692,14 @@ function wbState(){ if(!LIVE) return null; const it=LIVE.items[LIVE.idx]; if(!it
   const i=it.sets.findIndex(x=>!x.done), st=i>=0?it.sets[i]:null;
   let sub=''; if(st){ sub=walk?`${st.kg||4} km/h · ${st.reps||''} Min`:`${LX('Satz','Set')} ${i+1}/${it.sets.length}`+((parseFloat(String(st.kg).replace(',','.'))||0)>0?` · ${st.kg} kg`:'')+(st.reps?` × ${st.reps}`:''); }
   const ni=wbNext(), nx=ni<0?'':(exById(LIVE.items[ni].id)||{name:LIVE.items[ni].id}).name;
-  if(!st) sub=ni<0?LX('Alles geschafft – am iPhone beenden 🏁','All done – finish on your iPhone 🏁'):LX('Übung fertig ✓','Exercise done ✓');
+  if(!st) sub=ni<0?LX('Alles geschafft 🏁','All done 🏁'):LX('Übung fertig ✓','Exercise done ✓');
   const o={t:tr(ex.name),s:sub,n:nx?tr(nx):'',d:!!st,r:(!LIVE.pausedAt&&typeof restEnd!=='undefined'&&restEnd>Date.now())?restEnd:0,l:LANG,k:wbKey(it,i),xi:LIVE.idx,
     x:LIVE.items.map(x=>({id:x.id,t:tr((exById(x.id)||{name:x.id}).name),d:x.sets.filter(y=>y.done).length,n:x.sets.length}))};
   /* Ganzer Stand: Damit macht die Uhr allein weiter, wenn das iPhone aus oder weit weg ist */
   if(!LIVE.test){ if(!LIVE.lid){ LIVE.lid=Date.now(); saveLive(); }
     o.f={live:LIVE.lid,day:Number.isInteger(LIVE.day)?LIVE.day:0,name:String(LIVE.name||'Training'),t:tr(String(LIVE.name||'Training')),type:plan&&plan.type==='cali'?'cali':'strength',idx:LIVE.idx,items:LIVE.items.map(x=>wcItem(x,true))}; }
   const age=parseInt(prof&&prof.age,10); if(age>=10&&age<=100) o.mx=220-age;
-  if(st&&!walk){ o.sl=LX(`Satz ${i+1} von ${it.sets.length}`,`Set ${i+1} of ${it.sets.length}`); o.kg=kgNum(st.kg); o.reps=parseFloat(String(st.reps).replace(',','.'))||0; o.hold=!!isHold(it.target); }
+  if(st&&!walk){ o.sl=LX(`Satz ${i+1} von ${it.sets.length}`,`Set ${i+1} of ${it.sets.length}`); o.kg=kgNum(st.kg); o.step=wcStep(it.id); o.reps=parseFloat(String(st.reps).replace(',','.'))||0; o.hold=!!isHold(it.target); }
   return o; }
 function wbKey(it,i){ return i<0?'':`${LIVE.idx}:${it.id}:${i}`; }
 function wbSync(force,cmd){ try{ const P=WB(); if(!P||!P.send||!LIVE||!LIVE.watch) return; const o=wbState(); if(!o) return; const j=JSON.stringify(o); if(!force&&j===wbLast) return; wbLast=j; P.send({json:cmd?JSON.stringify({...o,cmd}):j}).catch(()=>{}); }catch(e){} }
@@ -4710,6 +4712,7 @@ function wbCmd(d){ try{ if(!LIVE) return;
     LIVE.idx=Math.min(LIVE.items.length-1,Math.max(0,d.idx|0)); restEnd=d.r>Date.now()?d.r:0; if(restEnd) restTotal=Math.max(1,Math.round((restEnd-Date.now())/1000));
     saveLive(); renderLive(); tickLive(); wbSync(true); return; }
   if(d.cmd==='jump'){ const x=LIVE.items[d.i]; if(x&&x.id===d.id){ LIVE.idx=d.i; x.skip=false; saveLive(); renderLive(); } }
+  if(d.cmd==='reopen'){ /* Letzten Satz der fertigen Übung wieder öffnen */ const x=LIVE.items[LIVE.idx], s=x.sets; if(x.id===d.id&&s.length&&s.every(y=>y.done)){ s[s.length-1].done=false; restEnd=0; saveLive(); renderLive(); } }
   if(d.cmd==='pause'||d.cmd==='resume') livePause(d.cmd==='pause',true);
   else if(d.cmd==='rest'&&restEnd){ if(d.v==='plus'){ restEnd+=15000; restTotal+=15; } else if(d.v==='skip') restEnd=0; tickLive(); }
   setTimeout(()=>wbSync(true),150); }catch(e){} }
