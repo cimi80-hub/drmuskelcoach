@@ -5,6 +5,9 @@
 const API = 'https://api.appstoreconnect.apple.com';
 const APP = '6848145267', PRODUCT = 'com.drmuskelcoach.app.sub.year';
 const DUR = { 1: 'ONE_MONTH', 2: 'TWO_MONTHS', 3: 'THREE_MONTHS', 6: 'SIX_MONTHS', 12: 'ONE_YEAR' };
+const COUNTS = [500, 1000, 2500, 5000, 10000, 25000]; // Apple nimmt nur feste Stufen ab 500 an
+/* Apple lässt Codes am Ablauftag um 0 Uhr (Kalifornien) enden. „Einlösbar bis“ soll den ganzen Tag einschließen, deshalb ein Tag mehr. */
+const shift = (day, n) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
 const b64u = (u) => btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fail = (error, detail) => Object.assign(new Error(error), { code: error, detail });
 
@@ -57,8 +60,8 @@ export async function adminAppleCodes(req, store, J) {
       if (!cred) return J({ ok: true, set: false });
       const call = await client(cred), r = await offers(call, await yearSub(call));
       const codes = Object.fromEntries((r.included || []).map((c) => [c.id, c.attributes])), months = Object.fromEntries(Object.entries(DUR).map(([m, d]) => [d, Number(m)]));
-      const items = r.data.filter(isGift).flatMap((o) => (((o.relationships || {}).customCodes || {}).data || []).map(({ id }) => codes[id]).filter(Boolean)
-        .map((c) => ({ code: c.customCode, months: months[o.attributes.duration], count: c.numberOfCodes, created: c.createdDate, expires: c.expirationDate || null, active: !!(c.active && o.attributes.active) })));
+      const items = r.data.filter(isGift).flatMap((o) => (((o.relationships || {}).customCodes || {}).data || []).filter(({ id }) => codes[id])
+        .map(({ id }) => ({ id, ...codes[id] })).map((c) => ({ id: c.id, code: c.customCode, months: months[o.attributes.duration], count: c.numberOfCodes, created: c.createdDate, expires: c.expirationDate ? shift(c.expirationDate.slice(0, 10), -1) : null, active: !!(c.active && o.attributes.active) })));
       return J({ ok: true, set: true, kid: cred.kid, app: APP, items: items.sort((a, b) => String(b.created).localeCompare(String(a.created))) });
     }
     if (req.method !== 'POST') return J({ ok: false, error: 'method' }, 405);
@@ -71,12 +74,17 @@ export async function adminAppleCodes(req, store, J) {
       await store.set(JSON.stringify(c)); return J({ ok: true });
     }
     if (!cred) return J({ ok: false, error: 'no_key' }, 400);
+    if (b.action === 'stop') {
+      if (!/^[\w-]{1,80}$/.test(String(b.id))) return J({ ok: false, error: 'invalid' }, 400);
+      await (await client(cred))('/v1/subscriptionOfferCodeCustomCodes/' + b.id, 'PATCH', { data: { type: 'subscriptionOfferCodeCustomCodes', id: b.id, attributes: { active: false } } });
+      return J({ ok: true });
+    }
     const code = String(b.code || '').trim().toUpperCase(), count = Number(b.count), months = Number(b.months), expires = b.expires || null;
     if (!/^[A-Z0-9]{6,64}$/.test(code)) return J({ ok: false, error: 'code' }, 400);
-    if (!Number.isInteger(count) || count < 1 || count > 25000 || !DUR[months] || (expires && !/^\d{4}-\d\d-\d\d$/.test(expires))) return J({ ok: false, error: 'invalid' }, 400);
+    if (!COUNTS.includes(count) || !DUR[months] || (expires && !(/^\d{4}-\d\d-\d\d$/.test(expires) && Date.parse(expires) > Date.now() - 864e5))) return J({ ok: false, error: 'invalid' }, 400);
     const call = await client(cred), sub = await yearSub(call);
     const offer = (await offers(call, sub)).data.find((o) => isGift(o) && o.attributes.active && o.attributes.duration === DUR[months]) || await createOffer(call, sub, months);
-    await call('/v1/subscriptionOfferCodeCustomCodes', 'POST', { data: { type: 'subscriptionOfferCodeCustomCodes', attributes: { customCode: code, numberOfCodes: count, ...(expires ? { expirationDate: expires } : {}) },
+    await call('/v1/subscriptionOfferCodeCustomCodes', 'POST', { data: { type: 'subscriptionOfferCodeCustomCodes', attributes: { customCode: code, numberOfCodes: count, ...(expires ? { expirationDate: shift(expires, 1) } : {}) },
       relationships: { offerCode: { data: { type: 'subscriptionOfferCodes', id: offer.id } } } } });
     return J({ ok: true, app: APP, code, count, months, expires });
   } catch (e) { return J({ ok: false, error: e.code || 'server', ...(e.detail ? { detail: e.detail } : {}) }, e.code ? 400 : 500); }

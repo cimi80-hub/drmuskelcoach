@@ -19,7 +19,9 @@ function fakeApple(publicKey, { renews = false } = {}) {
     if (o.method === 'POST') S.posts.push(b);
     if (path === '/v1/subscriptionOfferCodes') { const x = { id: 'o' + S.offers.length, attributes: { ...b.data.attributes, active: true, ...(renews ? { autoRenewEnabled: true } : {}) } }; S.offers.push(x); return R({ data: x }, 201); }
     if (path.startsWith('/v1/subscriptionOfferCodes/') && o.method === 'PATCH') { S.offers.find((x) => path.endsWith(x.id)).attributes.active = b.data.attributes.active; return R({ data: {} }); }
+    if (path.startsWith('/v1/subscriptionOfferCodeCustomCodes/')) { S.codes.find((c) => path.endsWith(c.id)).attributes.active = b.data.attributes.active; return R({ data: {} }); }
     if (path === '/v1/subscriptionOfferCodeCustomCodes') {
+      if (![500, 1000].includes(b.data.attributes.numberOfCodes)) return R({ errors: [{ detail: 'The given number of codes is invalid' }] }, 409);
       if (S.codes.some((c) => c.attributes.customCode === b.data.attributes.customCode)) return R({ errors: [{ detail: 'Code already in use' }] }, 409);
       S.codes.push({ id: 'c' + S.codes.length, offer: b.data.relationships.offerCode.data.id, attributes: { ...b.data.attributes, active: true, createdDate: new Date().toISOString() } }); return R({ data: {} }, 201); }
     return R({}, 404);
@@ -35,28 +37,34 @@ test('iPhone-Codes: Schlüssel prüfen, Angebot wiederverwenden, nie automatisch
   try {
     let A = fakeApple(publicKey); globalThis.fetch = A.fetch;
     assert.deepEqual(await call(), { ok: true, set: false });
-    assert.equal((await call({ code: 'MUSKEL2027', count: 5, months: 12 })).error, 'no_key');
+    assert.equal((await call({ code: 'MUSKEL2027', count: 500, months: 12 })).error, 'no_key');
     assert.equal((await call({ ...key, iss: 'x' })).error, 'format');
     const other = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' });
     assert.equal((await call({ ...key, p8: other })).error, 'apple_key');
     assert.equal(text, '');
     assert.equal((await call(key)).ok, true);
 
-    assert.equal((await call({ code: 'muskel2027', count: 20, months: 12 })).code, 'MUSKEL2027');
-    assert.equal((await call({ code: 'FREUNDE27', count: 1, months: 12, expires: '2027-03-01' })).ok, true);
+    assert.equal((await call({ code: 'muskel2027', count: 500, months: 12 })).code, 'MUSKEL2027');
+    assert.equal((await call({ code: 'FREUNDE27', count: 1000, months: 12, expires: '2099-02-28' })).ok, true);
     assert.equal(A.offers.length, 1);
     const offer = A.posts[0];
     assert.equal(offer.data.attributes.autoRenewEnabled, false);
     assert.equal(offer.data.attributes.duration, 'ONE_YEAR');
     assert.deepEqual(offer.included.map((x) => Object.keys(x.relationships)), [['territory'], ['territory']]); // Gratis-Angebote dürfen keinen Preis nennen
-    assert.match((await call({ code: 'MUSKEL2027', count: 1, months: 12 })).detail, /already in use/);
-    assert.equal((await call({ code: 'MÜSLI 1', count: 1, months: 12 })).error, 'code');
-    assert.equal((await call({ code: 'MUSKEL2028', count: 1, months: 5 })).error, 'invalid');
-    const l = await call(); assert.deepEqual(l.items.map((c) => [c.code, c.count, c.months]).sort(), [['FREUNDE27', 1, 12], ['MUSKEL2027', 20, 12]]);
+    assert.match((await call({ code: 'MUSKEL2027', count: 500, months: 12 })).detail, /already in use/);
+    assert.equal((await call({ code: 'MÜSLI 1', count: 500, months: 12 })).error, 'code');
+    assert.equal((await call({ code: 'MUSKEL2028', count: 500, months: 5 })).error, 'invalid');
+    assert.equal((await call({ code: 'MUSKEL2028', count: 1, months: 12 })).error, 'invalid');
+    assert.equal((await call({ code: 'MUSKEL2028', count: 500, months: 12, expires: '2020-01-01' })).error, 'invalid');
+    assert.equal(A.codes[1].attributes.expirationDate, '2099-03-01'); // Apple beendet Codes am Ablauftag um 0 Uhr
+    const l = await call(); assert.deepEqual(l.items.map((c) => [c.code, c.count, c.months]).sort(), [['FREUNDE27', 1000, 12], ['MUSKEL2027', 500, 12]]);
+    const f = l.items.find((c) => c.code === 'FREUNDE27'); assert.equal(f.expires, '2099-02-28');
+    assert.equal((await call({ action: 'stop', id: f.id })).ok, true);
+    assert.equal((await call()).items.find((c) => c.id === f.id).active, false);
     assert.ok(!JSON.stringify(l).includes('PRIVATE'));
 
     A = fakeApple(publicKey, { renews: true }); globalThis.fetch = A.fetch;
-    assert.equal((await call({ code: 'MUSKEL2029', count: 1, months: 3 })).error, 'renews');
+    assert.equal((await call({ code: 'MUSKEL2029', count: 500, months: 3 })).error, 'renews');
     assert.equal(A.offers[0].attributes.active, false); assert.equal(A.codes.length, 0);
   } finally { globalThis.fetch = real; }
 });
