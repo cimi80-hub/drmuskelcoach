@@ -7128,7 +7128,8 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
   let popped=''; try{ popped=localStorage.getItem('mc_trial_pop')||''; }catch(e){}
   let basicSeen=''; try{ basicSeen=localStorage.getItem('mc_basic_seen')||''; }catch(e){}
   if(MC.preview){ try{ localStorage.removeItem('mc_renew_pop'); localStorage.removeItem('mc_exp_seen'); localStorage.removeItem('mc_trial_pop'); }catch(e){} }
-  if(MC.unlocked){ const d=MC.daysLeft; if(d<=30&&!MC.pay){ const step=d<=1?1:d<=7?7:30; let last=0; try{ last=+localStorage.getItem('mc_renew_pop')||0; }catch(e){}
+  if(PAY.test&&!MC.pay) show('basic'); /* Testlink: Kaufseite immer zeigen, auch in der Demo */
+  else if(MC.unlocked){ const d=MC.daysLeft; if(d<=30&&!MC.pay){ const step=d<=1?1:d<=7?7:30; let last=0; try{ last=+localStorage.getItem('mc_renew_pop')||0; }catch(e){}
       if(last!==step){ try{ localStorage.setItem('mc_renew_pop',String(step)); }catch(e){} show('renew'); } else pill(); } }
   else if(MC.expired){ let es=''; try{ es=localStorage.getItem('mc_exp_seen')||''; }catch(e){} if(es!==String(MC.until)){ try{ localStorage.setItem('mc_exp_seen',String(MC.until)); }catch(e){} show('expired'); } else pill(); }
   else if(MC.trial){ if(popped===new Date().toDateString()) pill(); else show('trial'); }
