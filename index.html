@@ -1255,6 +1255,8 @@ const IS_IOS_APP=(function(){ let on=false;
   try{ if(on) localStorage.setItem('mc_ios_app','1'); else if(localStorage.getItem('mc_ios_app')==='1'&&window.Capacitor) on=true; }catch(e){}
   if(on){ try{ document.documentElement.classList.add('iosapp'); }catch(e){} }
   return on; })();
+/* Android: Die Vollversion gibt es dort noch nicht zu kaufen – kein Preis und kein Knopf in den Apple App Store */
+const IS_ANDROID=/Android/i.test(navigator.userAgent);
 /* Laufen mit GPS: im Browser immer; in der iPhone-App erst ab der Version mit Hintergrund-Standort (1.3) – ältere App-Versionen zeigen die Kachel nicht */
 const RUN_OK=(function(){ try{ if(!IS_IOS_APP) return true; const C=window.Capacitor; if(C&&C.isPluginAvailable&&C.isPluginAvailable('BackgroundGeolocation')) return true; return localStorage.getItem('mc_run_dev')==='1'; }catch(e){ return false; } })();
 (function(){ const f=()=>{ const t=document.getElementById('runTile'); if(t&&RUN_OK){ t.hidden=false; if(IS_IOS_APP) t.href='laufen.html?app=ios'; }  const sp=document.getElementById('supTile'); if(sp&&IS_IOS_APP) sp.href='supplements.html?app=ios'; }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',f); else f(); })();
@@ -1442,6 +1444,8 @@ const PRO_FEATURES=[['🤖','All-in-One mit KI','Training, Ernährung, Coach und
   ['🏆','Rekord-Speicher','merkt sich dein schwerstes Gewicht & feiert jeden neuen Rekord'],['📈','Fortschritt','Statistik, Körper & Maße, Fortschrittsfotos, 21 Abzeichen'],
   ['🔥','Grenztest & Profi-Helfer','Maximalkraft testen, Scheiben-Rechner, Aufwärmsätze im Training']];
 const isLocked=e=>!MC.pro&&!!e&&e.id!=='laufband'&&!(MC.lite?liteSet():FREE_EX).includes(e.id);
+/* Vorteile der Vollversion: ganze Sätze, sonst mischt der Wort-für-Wort-Übersetzer Deutsch und Englisch */
+Object.assign(I18N_D,{"All-in-One mit KI": "All-in-one with AI", "Training, Ernährung, Coach und Community – alles in einer App, smart unterstützt von KI": "Training, nutrition, coach and community – all in one app, powered by AI", "Persönlicher KI-Chat": "Personal AI chat", "Dein Personal Trainer kennt deinen Plan, deine Rekorde und deine Ernährung – frag ihn alles: Übungen, Abnehmen, Supplements": "Your personal trainer knows your plan, your records and your nutrition – ask anything: exercises, weight loss, supplements", "Food-Tracker": "Food tracker", "Über 33.000 Lebensmittel, Barcode-Scanner, Fastfood & türkische Küche – einfach sagen, was du gegessen hast": "Over 33.000 foods, barcode scanner, fast food & Turkish cuisine – just say what you ate", "Freunde & Gruppen": "Friends & groups", "Teilt eure Trainings und pusht euch gegenseitig: Rekorde, Wochen-Rangliste, Serien": "Share your workouts and push each other: records, weekly leaderboard, streaks", "Sieh schon zu Hause, wie voll dein Studio gerade ist – und trainier, wenn die Geräte frei sind": "See from home how busy your gym is – and train when the equipment is free"});
 const proOrLite=()=>MC.pro||MC.lite;
 function upsell(why){ if(MC.iap&&window.IAP){ IAP.show(why); return; } if(window.MC_GATE) window.MC_GATE.show(MC.trial?'trial':MC.needAcct?'start':'basic',why); }
 /* Glückwunsch-Fenster mit Konfetti nach dem Freischalten */
@@ -6924,7 +6928,7 @@ try{ if(sessionStorage.getItem('mc_upsell')==='nutrition'){ sessionStorage.remov
 function mcBuyUrl(){ return BUY.stripe?BUY.stripe+(BUY.stripe.includes('?')?'&':'?')+'client_reference_id='+encodeURIComponent(mcOrderNo())+'&locale='+(LANG==='en'?'en':'de'):''; }
 /* Premium-Angebot ohne festgelegtes Ablaufdatum */
 setTimeout(()=>{ try{ renderSale(); }catch(e){} },0);
-function priceTag(){ const b='<b style="color:var(--acc)">'+BUY.price+'</b>'; return BUY.old?'<s style="opacity:.6;font-weight:500">'+BUY.old+'</s> '+b+(BUY.sale?' <span style="color:#ffb347;font-weight:700;white-space:nowrap">('+BUY.sale+' −'+BUY.pct+' %)</span>':''):b; }
+function priceTag(){ const b='<b style="color:var(--acc)">'+tr(BUY.price)+'</b>'; return BUY.old?'<s style="opacity:.6;font-weight:500">'+BUY.old+'</s> '+b+(BUY.sale?' <span style="color:#ffb347;font-weight:700;white-space:nowrap">('+BUY.sale+' −'+BUY.pct+' %)</span>':''):b; }
 function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||'').replace(/\D/g,''),'_blank'); return; } window.Tawk_API=window.Tawk_API||{}; const T=window.Tawk_API;
   if(T.maximize&&T.__ready){ T.showWidget&&T.showWidget(); T.maximize(); return; }
   T.onLoad=function(){ T.__ready=true; try{ T.setAttributes&&T.setAttributes({app:'Muskel-Coach',bestellnummer:(localStorage.getItem('mc_order')||'–')},()=>{}); }catch(e){} T.maximize(); };
@@ -6962,33 +6966,34 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       document.getElementById('gateCodeBtn').onclick=()=>show('code');
       document.getElementById('gateLater').onclick=hide; return; }
     const head = mode==='expired'
-      ? `<div class="cd hot"><b>0</b><span>Tage<br>Vollversion</span></div><p><b style="color:#ff9a6e">Deine Vollversion ist abgelaufen.</b> Sie gilt jeweils 1 Jahr. Du nutzt jetzt die kostenlose Lite-Version – in der iPhone-App kannst du die Vollversion für ein weiteres Jahr kaufen.</p>`
+      ? `<div class="cd hot"><b>0</b><span>Tage<br>Vollversion</span></div><p translate="no">${LX('<b style="color:#ff9a6e">Deine Vollversion ist abgelaufen.</b> Du nutzt jetzt die kostenlose Lite-Version','<b style="color:#ff9a6e">Your full version has expired.</b> You are now using the free Lite version')}${IS_ANDROID?LX('. Mit einem neuen Freischalt-Code kannst du sie verlängern.','. You can extend it with a new activation code.'):LX(' – in der iPhone-App kannst du die Vollversion für ein weiteres Jahr kaufen.',' – you can buy the full version for another year in the iPhone app.')}</p>`
       : mode==='trial'
       ? `<h2>${LX(`${MC.TRIAL} Tage kostenlos testen`,`Try free for ${MC.TRIAL} days`)}</h2>
          <p>${LX('Teste die Vollversion kostenlos. Danach nutzt du automatisch die kostenlose Lite-Version.','Try the full version for free. Afterwards, you automatically continue with the free Lite version.')}</p>
          <button type="button" id="gateTry">${left===MC.TRIAL?LX('Jetzt kostenlos testen','Try for free'):LX('Kostenlos weiter testen','Continue free trial')}</button>
          <div class="cd ${left<=2?'hot':''}"><b>${left}</b><span>${left===1?LX('Tag','day'):LX('Tage','days')}<br>${LX('übrig','left')}</span></div><div class="cddots">${dots()}</div>`
-      : `<p>${why?`🔒 <b>${String(why).replace(/[<>]/g,'')}</b> gehört zur Vollversion.<br>`:LX(`<b style="color:#ff9a6e">Deine ${MC.TRIAL}-Tage-Demo ist vorbei.</b> Du nutzt jetzt die kostenlose Lite-Version.<br>`,`<b style="color:#ff9a6e">Your ${MC.TRIAL}-day trial has ended.</b> You are now using the free Lite version.<br>`)}Hol dir alles für 1 Jahr – nur ${priceTag()}:</p>`;
+      : `<p translate="no">${why?`🔒 <b>${tr(String(why)).replace(/[<>]/g,'')}</b> ${LX('gehört zur Vollversion.','is part of the full version.')}<br>`:LX(`<b style="color:#ff9a6e">Deine ${MC.TRIAL}-Tage-Demo ist vorbei.</b> Du nutzt jetzt die kostenlose Lite-Version.<br>`,`<b style="color:#ff9a6e">Your ${MC.TRIAL}-day trial has ended.</b> You are now using the free Lite version.<br>`)}${IS_ANDROID?LX('Die Vollversion gibt es bisher nur in der iPhone-App. Auf Android kannst du die Lite-Version kostenlos weiter nutzen.','So far, the full version is only available in the iPhone app. On Android you can keep using the Lite version for free.')
+        :`${LX('Hol dir alles für 1 Jahr – nur','Get everything for 1 year – only')} ${priceTag()}:`}</p>`;
     const via=BUY.tawk?'im Chat':'per WhatsApp';
     const codeForm=()=>`<form class="box codebox" id="gateForm" autocomplete="off">
       <div style="font-size:54px;line-height:1">🔑</div>
       <h2>Freischalt-Code</h2>
-      <p>Gib hier den <b>6-stelligen Code</b> ein, den du von ${BUY.name} bekommen hast. ${MC.unlocked?`Deine Vollversion läuft noch bis <b>${fmtD2(MC.until)}</b>. Mit einem neuen Code verlängerst du um <b>1 Jahr</b> – die Resttage bleiben erhalten.`:'Danach ist die Vollversion <b>1 Jahr</b> lang freigeschaltet.'}</p>
+      <p>${LX(`Gib hier den <b>Freischalt-Code</b> ein, den du von ${BUY.name} bekommen hast.`,`Enter the <b>activation code</b> you received from ${BUY.name}.`)} ${MC.unlocked?`Deine Vollversion läuft noch bis <b>${fmtD2(MC.until)}</b>. Mit einem neuen Code verlängerst du um <b>1 Jahr</b> – die Resttage bleiben erhalten.`:LX('Danach ist die Vollversion freigeschaltet.','This unlocks the full version.')}</p>
       <input id="gatePw" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="z. B. 12345678" aria-label="Freischalt-Code">
       <button type="submit">Freischalten</button>
       <div class="err" id="gateErr"></div>
-      <div class="codelbl" style="margin-top:14px">${LX('Noch keinen Code? Die Vollversion gibt es in der iPhone-App:','No code yet? Get the full version in the iPhone app:')}</div>
-      <a class="buy pay" href="${BUY.store}" target="_blank" rel="noopener">${LX('Im App Store holen','Get it on the App Store')}</a>
+      ${IS_ANDROID?'':`<div class="codelbl" style="margin-top:14px" translate="no">${LX('Noch keinen Code? Die Vollversion gibt es in der iPhone-App:','No code yet? Get the full version in the iPhone app:')}</div>
+      <a class="buy pay" translate="no" href="${BUY.store}" target="_blank" rel="noopener">${LX('Im App Store holen','Get it on the App Store')}</a>`}
       <button type="button" class="later" id="gateLater">Abbrechen</button>
     </form>`;
     g.innerHTML=mode==='code'?codeForm():`<form class="box" id="gateForm" autocomplete="off">
       <img src="icon-512.png" alt="Muskel-Coach" style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 30px rgba(198,255,61,.25)">
       ${head}
       <ul class="profeat">${PRO_FEATURES.map(f=>`<li${f[3]?' class="isnew"':''}><i>${f[0]}</i><div><b>${f[1]}${f[3]?' <em class="nbadge">'+LX('NEU','NEW')+'</em>':''}</b><small>${f[2]}</small></div></li>`).join('')}</ul>
-      ${mode==='trial'?'':`<ol class="buysteps"><li><span>1</span><div>${LX('<b>Dr. Muskel Coach</b> aus dem App Store auf dein iPhone laden','Download <b>Dr. Muskel Coach</b> from the App Store to your iPhone')}</div></li><li><span>2</span><div>${LX('Vollversion in der App holen – sie läuft über deine Apple-ID und gilt in der iPhone-App ✅','Get the full version in the app – it runs through your Apple ID and works in the iPhone app ✅')}</div></li></ol>`}
-      ${mode==='trial'?'':`<div class="buyrow"><a class="buy pay" href="${BUY.store}" target="_blank" rel="noopener">${LX('Im App Store holen','Get it on the App Store')}</a></div>`}
+      ${mode==='trial'||IS_ANDROID?'':`<ol class="buysteps" translate="no"><li><span>1</span><div>${LX('<b>Dr. Muskel Coach</b> aus dem App Store auf dein iPhone laden','Download <b>Dr. Muskel Coach</b> from the App Store to your iPhone')}</div></li><li><span>2</span><div>${LX('Vollversion in der App holen – sie läuft über deine Apple-ID und gilt in der iPhone-App ✅','Get the full version in the app – it runs through your Apple ID and works in the iPhone app ✅')}</div></li></ol>`}
+      ${mode==='trial'||IS_ANDROID?'':`<div class="buyrow"><a class="buy pay" translate="no" href="${BUY.store}" target="_blank" rel="noopener">${LX('Im App Store holen','Get it on the App Store')}</a></div>`}
       ${(typeof ACCT!=='undefined'&&!ACCT.get())?`<button type="button" class="buy chat alt2" id="gateAcct">👤 ${LX('Ich habe schon ein Konto','I already have an account')}</button>`:''}
-      <div class="codelbl">${mode==='trial'?LX('Du hast einen Freischalt-Code?','Have an activation code?'):'Schon gekauft? Code einmal eingeben:'}</div>
+      <div class="codelbl" translate="no">${mode==='trial'||IS_ANDROID?LX('Du hast einen Freischalt-Code?','Have an activation code?'):LX('Schon gekauft? Code einmal eingeben:','Already bought? Enter your code once:')}</div>
       <input id="gatePw" type="password" inputmode="numeric" placeholder="Freischalt-Code" aria-label="Freischalt-Code">
       <button type="submit">Freischalten</button>
       <div class="err" id="gateErr"></div>
@@ -7030,7 +7035,7 @@ function openChat(){ if(!BUY.tawk){ window.open('https://wa.me/'+(BUY.whatsapp||
       b.querySelector('.dpmain').onclick=()=>show('renew'); b.querySelector('.dpcode').onclick=()=>show('renew'); return; }
     b.classList.toggle('hot',MC.trial&&left<=2);
     const off=BUY.old?' <span style="color:#ffb347">· −'+BUY.pct+' %</span>':'';
-    b.innerHTML=`<button type="button" class="dpmain">${MC.trial?`🎁 Demo · noch <b>${left} ${left===1?'Tag':'Tage'}</b>`:`🔓 Lite · <b>Vollversion ${BUY.price}</b>${off}`}</button><button type="button" class="dpcode">🔑 Code eingeben</button>`;
+    b.innerHTML=`<button type="button" class="dpmain">${MC.trial?`🎁 Demo · noch <b>${left} ${left===1?'Tag':'Tage'}</b>`:IS_ANDROID?`🔓 ${LX('Lite-Version','Lite version')}`:`🔓 Lite · <b>Vollversion ${BUY.price}</b>${off}`}</button><button type="button" class="dpcode">🔑 Code eingeben</button>`;
     b.querySelector('.dpmain').onclick=()=>show(MC.trial?'trial':MC.needAcct?'start':'basic');
     b.querySelector('.dpcode').onclick=()=>show('code'); }
   window.MC_GATE={show,code:()=>show('code')};
@@ -8344,7 +8349,7 @@ const ACCT=(function(){
       :`<p style="font-size:14px;margin:8px 0 0">${LX(`Bitte bestätige deine E-Mail – den Link haben wir an <b>${esc(a.e)}</b> geschickt.`,`Please confirm your e-mail – we sent the link to <b>${esc(a.e)}</b>.`)}${a.pr&&!sale?' '+LX('Danach kannst du die Vollversion 7 Tage kostenlos testen.','After that, you can try the full version free for 7 days.'):''}</p>
         <button class="savebtn" onclick="ACCT.resend(this)">✉️ ${LX('Mail erneut senden','Resend e-mail')}</button>
         <button class="savebtn sec2" style="margin-top:8px" onclick="ACCT.check(this)">🔄 ${LX('Ich habe bestätigt – Status prüfen','I confirmed – check status')}</button>`}
-      ${sale&&!lv&&!IS_IOS_APP&&typeof BUY!=='undefined'&&BUY.store?`<a class="savebtn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="${BUY.store}" target="_blank" rel="noopener">${LX('Vollversion in der iPhone-App holen','Get the full version in the iPhone app')}</a>`:''}
+      ${sale&&!lv&&!IS_IOS_APP&&!IS_ANDROID&&typeof BUY!=='undefined'&&BUY.store?`<a class="savebtn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="${BUY.store}" target="_blank" rel="noopener">${LX('Vollversion in der iPhone-App holen','Get the full version in the iPhone app')}</a>`:''}
       <button class="savebtn sec2" style="margin-top:12px" onclick="ACCT.logout()">🚪 ${LX('Abmelden','Sign out')}</button>
       <button class="aclink acdel" onclick="ACCT.del()">🗑️ ${LX('Konto löschen','Delete account')}</button></div>`;
   }
