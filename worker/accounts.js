@@ -551,9 +551,9 @@ async function tagEvent(db, kind, ref, t) { // Produkt und bezahlten Preis (Appl
   try { await db.prepare('UPDATE lic_events SET product = ?, amount = ?, cur = ? WHERE ref = ? AND kind = ?').bind(String(t.productId || ''), amt, t.currency ? String(t.currency).slice(0, 3) : null, ref, kind).run(); } catch (e) {}
 }
 /* Betreiber per E-Mail informieren (OWNER_EMAIL, sonst das App-Postfach). Testkäufe (Sandbox/TestFlight) mit „TEST“ im Betreff. */
-const PNAME = { 'com.drmuskelcoach.app.full12': 'Vollversion 12 Monate', 'com.drmuskelcoach.app.trial7': '7-Tage-Testversion', 'com.drmuskelcoach.app.sub.month': 'Monats-Abo', 'com.drmuskelcoach.app.sub.year': 'Jahres-Abo' };
+const PNAME = { 'com.drmuskelcoach.app.full12': 'Vollversion 12 Monate', 'com.drmuskelcoach.app.trial7': '7-Tage-Testversion', 'com.drmuskelcoach.app.sub.month': 'Monats-Abo', 'com.drmuskelcoach.app.sub.year': 'Jahres-Abo', 'web.month': 'Monats-Abo (Android)', 'web.year': 'Jahres-Abo (Android)' };
 function money(t) { const p = Number(t.price); if (!Number.isFinite(p)) return '–'; return (p / 1000).toFixed(2).replace('.', ',') + ' ' + (t.currency || ''); }
-async function ownerMail(env, ctx, acc, t, icon, what, extra) {
+export async function ownerMail(env, ctx, acc, t, icon, what, extra) {
   try {
     if (env.OWNER_NOTIFY === '0') return;
     const test = t.environment === 'Sandbox';
@@ -675,6 +675,9 @@ async function anonAdmin(req, env, url, J) {
   const db = env.DB; await anonSchema(db); const now = Date.now();
   if (url.pathname === '/admin/accounts-anon' && req.method === 'GET') {
     const rows = (await db.prepare('SELECT * FROM anon_subs ORDER BY last DESC LIMIT 500').all()).results || [];
+    // Käufe auf der Webseite (Android, stripe-pay.js), ohne Testkäufe; Tabelle entsteht mit dem ersten Kauf
+    const web = await db.prepare('SELECT key, sub, plan, until, cancel, created, checked FROM web_subs WHERE live = 1 ORDER BY created DESC LIMIT 500').all().catch(() => ({ results: [] }));
+    rows.unshift(...(web.results || []).map((w) => ({ own: w.key, web: 1, name: 'Android-Kunde', pid: 'web.' + w.plan, until: w.until && !w.cancel ? w.until - 2 * D : w.until /* ohne den Puffer aus stripe-pay.js */, cancel: w.cancel, first: w.created, last: w.checked, sub: w.sub })));
     const act = (r) => Math.max(Number(r.until) || 0, Number(r.bonus_until) || 0) > now;
     return J({ ok: true, items: rows, summary: { all: rows.length, active: rows.filter(act).length, trial: rows.filter((r) => act(r) && r.trial && !(Number(r.bonus_until) > Number(r.until))).length, paid: rows.filter((r) => act(r) && !r.trial).length, expired: rows.filter((r) => !act(r)).length } });
   }

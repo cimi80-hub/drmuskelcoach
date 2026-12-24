@@ -6394,7 +6394,7 @@ function devRender(){ const ov=$('devSheet');
     <div class="pc" id="custBox" data-k></div>
     <div class="pc" id="testerAdminList" data-k></div>
 
-    <h3 class="vh" data-k>🍏 Abo-Kunden ohne Konto</h3>
+    <h3 class="vh" data-k>🛒 Abo-Kunden ohne Konto (iPhone und Android)</h3>
     <div class="pc" id="anonBox" data-k></div>
 
     <h3 class="vh" data-k>👤 Kundennummern</h3>
@@ -7544,7 +7544,7 @@ async function foodsLoad(){ const B=$('foodBox'); if(!B) return;
 const ANON={q:'',f:'',items:[],sel:null};
 async function anonLoad(){ const B=$('anonBox'); if(!B) return;
   if(!$('anQ')){ B.innerHTML=`<div id="anSum" class="cmsum"></div>
-    <div class="cmrow"><input id="anQ" type="search" placeholder="Profilname suchen" autocapitalize="off"><select id="anF">${[['','Alle'],['active','Aktiv'],['paid','💰 Zahlend'],['trial','🎁 Testwoche'],['expired','Nicht verlängert'],['bonus','🎁 Mit Bonus']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
+    <div class="cmrow"><input id="anQ" type="search" placeholder="Profilname oder Kauf-Schlüssel" autocapitalize="off"><select id="anF">${[['','Alle'],['active','Aktiv'],['paid','💰 Zahlend'],['trial','🎁 Testwoche'],['expired','Nicht verlängert'],['bonus','🎁 Mit Bonus']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
     <div id="anList" class="cmlist"><p class="muted">Lade …</p></div><div id="anDet"></div>`;
     let t=0; $('anQ').oninput=e=>{ clearTimeout(t); t=setTimeout(()=>{ ANON.q=e.target.value.trim().toLowerCase(); anonRender(); },250); };
     $('anF').onchange=e=>{ ANON.f=e.target.value; anonRender(); }; }
@@ -7556,13 +7556,18 @@ async function anonLoad(){ const B=$('anonBox'); if(!B) return;
 function anonState(r){ const now=Date.now(), u=+r.until||0, b=+r.bonus_until||0, end=Math.max(u,b);
   if(end<=now) return {k:'expired',h:`<span class="acbadge r">nicht verlängert · seit ${cdtEnd(end)}</span>`};
   if(b>u) return {k:'bonus',h:`<span class="acbadge g">🎁 Bonus bis ${cdtEnd(b)}</span>`};
+  if(r.cancel) return {k:'paid',h:`<span class="acbadge w">gekündigt · läuft bis ${cdtEnd(u)}</span>`};
   return r.trial?{k:'trial',h:`<span class="acbadge w">🎁 Testwoche bis ${cdtEnd(u)}</span>`}:{k:'paid',h:`<span class="acbadge g">💰 ${String(r.pid||'').includes('year')?'Jahres-Abo':String(r.pid||'').includes('month')?'Monats-Abo':'12 Monate'} bis ${cdtEnd(u)}</span>`}; }
 function anonRender(){ const L=$('anList'); if(!L) return;
-  const rows=ANON.items.filter(r=>{ const st=anonState(r).k; if(ANON.q&&!String(r.name||'').toLowerCase().includes(ANON.q)) return false;
+  const rows=ANON.items.filter(r=>{ const st=anonState(r).k; if(ANON.q&&!(String(r.name||'')+' '+r.own).toLowerCase().includes(ANON.q)) return false;
     if(!ANON.f) return true; if(ANON.f==='active') return st!=='expired'; if(ANON.f==='bonus') return +r.bonus_until>Date.now(); return st===ANON.f; });
-  L.innerHTML=rows.map(r=>`<button data-own="${esc(r.own)}"><b>${esc(r.name||'(ohne Namen)')}</b>${r.env==='Sandbox'?' <small class="muted">Test</small>':''}<div>${anonState(r).h}${r.renewals?` <span class="acbadge">${r.renewals}× verlängert</span>`:''}</div><small>seit ${cdt(r.first)} · zuletzt gesehen ${cdt(r.last)}${r.country?' · '+esc(r.country):''}${r.note?' · 📝 '+esc(r.note):''}</small></button>`).join('')||'<p class="muted">Noch keine Abo-Kunden ohne Konto.</p>';
+  L.innerHTML=rows.map(r=>`<button data-own="${esc(r.own)}"><b>${esc(r.name||'(ohne Namen)')}</b>${r.env==='Sandbox'?' <small class="muted">Test</small>':''}<div>${anonState(r).h}${r.renewals?` <span class="acbadge">${r.renewals}× verlängert</span>`:''}</div><small>seit ${cdt(r.first)} · ${r.web?esc(r.own):'zuletzt gesehen '+cdt(r.last)}${r.country?' · '+esc(r.country):''}${r.note?' · 📝 '+esc(r.note):''}</small></button>`).join('')||'<p class="muted">Noch keine Abo-Kunden ohne Konto.</p>';
   L.onclick=e=>{ const b=e.target.closest('[data-own]'); if(b) anonDetail(b.dataset.own); }; }
 function anonDetail(own){ const r=ANON.items.find(x=>x.own===own), D=$('anDet'); if(!r||!D) return;
+  if(r.web){ D.innerHTML=`<div class="cmdet"><b>🤖 Android-Kunde</b><div>${anonState(r).h}</div>
+    <table><tr><td>Produkt</td><td>${r.pid==='web.year'?'Jahres-Abo':'Monats-Abo'}</td></tr><tr><td>Gekauft</td><td>${cdt(r.first)}</td></tr><tr><td>Läuft bis</td><td>${cdtEnd(r.until)}</td></tr><tr><td>Kauf-Schlüssel</td><td style="user-select:all;-webkit-user-select:all">${esc(r.own)}</td></tr></table>
+    <p class="muted" style="font-size:12px">Hat der Kunde keinen Zugriff mehr, schick ihm den Kauf-Schlüssel. Name, E-Mail, Rechnung und Erstattung findest du bei Stripe.</p>
+    <a class="savebtn sec2" style="text-decoration:none" href="https://dashboard.stripe.com/subscriptions/${encodeURIComponent(r.sub)}" target="_blank" rel="noopener">Bei Stripe ansehen</a></div>`; D.scrollIntoView({behavior:'smooth',block:'nearest'}); return; }
   D.innerHTML=`<div class="cmdet"><b>${esc(r.name||'(ohne Namen)')}</b> <small class="muted">${esc(r.own)}</small><div>${anonState(r).h}</div>
     <table><tr><td>Produkt</td><td>${esc(r.pid||'–')}</td></tr><tr><td>Apple bis</td><td>${cdtEnd(r.until)}</td></tr><tr><td>Bonus bis</td><td>${r.bonus_until?cdtEnd(r.bonus_until):'–'}</td></tr><tr><td>Erster Kauf</td><td>${cdt(r.first)}</td></tr><tr><td>Zuletzt gesehen</td><td>${cdt(r.last)}</td></tr><tr><td>Verlängert</td><td>${r.renewals||0}×</td></tr></table>
     <div class="cmrow"><select id="anMon">${[1,2,3,6,12].map(m=>`<option value="${m}">${m} Monat${m>1?'e':''}</option>`).join('')}</select><button class="savebtn" style="margin:0;flex:1" id="anGrant">🎁 Bonus gutschreiben</button></div>

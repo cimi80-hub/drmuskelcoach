@@ -1,6 +1,6 @@
 /* Echte Stripe-Testumgebung: Nimmt Stripe unsere Kasse an? Sind Managed Payments freigeschaltet?
    Und liest paidUntil() ein echtes Abo richtig? Räumt das Test-Abo wieder weg. Gibt nie den Schlüssel aus. */
-import { handlePay, paidUntil, PLANS } from '../worker/stripe-pay.js';
+import { handlePay, paidUntil, payCron, PLANS } from '../worker/stripe-pay.js';
 const key = (process.env.STRIPE_KEY_TEST || '').replace(/\s/g, '');
 if (!key) { console.log('⏸ STRIPE_SECRET_KEY_TEST ist noch nicht eingetragen'); process.exit(0); }
 if (!/^[sr]k_test_/.test(key)) { const art = (key.match(/^(pk|sk|rk|mk|whsec)_(live|test)?/) || ['unbekannt'])[0]; console.log('❌ Das ist kein geheimer Testschlüssel (muss mit sk_test_ oder rk_test_ beginnen). Art: ' + art); process.exit(1); }
@@ -19,6 +19,10 @@ for (const plan of Object.keys(PLANS)) {
 // Letzte Käufe über die Testkasse, ohne persönliche Angaben (das Protokoll ist öffentlich)
 const L = await api('checkout/sessions?limit=20&expand[]=data.subscription');
 for (const x of (L.data || []).filter(x => x.status === 'complete')) console.log('ℹ️ Testkauf', new Date(x.created * 1000).toISOString().slice(0, 16), x.amount_total, x.currency, x.payment_status, 'Abo:', x.subscription && x.subscription.status, 'gekündigt:', !!(x.subscription && (x.subscription.cancel_at_period_end || x.subscription.cancel_at)));
+// payCron gegen den echten Testbereich: findet die Testkäufe der letzten zwei Tage (Datenbank nur im Speicher, keine Mail)
+{ const { DatabaseSync } = await import('node:sqlite'); const sql = new DatabaseSync(':memory:');
+  const DB = { prepare(q) { let a = []; const s = { bind(...x) { a = x; return s; }, async run() { return { meta: sql.prepare(q).run(...a) }; }, async all() { return { results: sql.prepare(q).all(...a) }; } }; return s; } };
+  const r = await payCron({ DB, STRIPE_KEY_TEST: key }, async () => ok('keine Mail für Testkäufe', false), false).catch((e) => ({ err: e.message })); ok('Käufe ohne Rückkehr finden', !r.err, JSON.stringify(r)); }
 const c = await api('customers', { payment_method: 'pm_card_visa', 'invoice_settings[default_payment_method]': 'pm_card_visa', description: 'Automatischer Test' });
 const p = await api('products', { name: 'Automatischer Test' });
 const s = await api('subscriptions', { customer: c.id, 'items[0][price_data][currency]': 'eur', 'items[0][price_data][unit_amount]': '1299', 'items[0][price_data][product]': p.id, 'items[0][price_data][recurring][interval]': 'month' });
