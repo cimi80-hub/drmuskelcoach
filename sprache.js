@@ -16,7 +16,7 @@ window.MC_SPRACHE=function(P){
   for(const k in P.d){ const f=flat(k);
     if(!/\{\d*\}/.test(k)){ D.set(f,P.d[k]); continue; }
     const lit=f.split(/\{\d*\}/), letters=lit.join('').replace(/[^A-Za-z]/g,'').length;
-    pats.push({re:new RegExp('^'+lit.map(x=>x.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&')).join('([\\s\\S]*?)')+'$'),key:lit.slice().sort((a,b)=>b.length-a.length)[0],t:P.d[k],n:letters}); }
+    pats.push({re:new RegExp('^'+lit.map(x=>x.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&')).join('([\\s\\S]*?)')+'$'),key:lit.slice().sort((a,b)=>b.length-a.length)[0],t:P.d[k],n:letters,v:/version \{/i.test(k)}); }
   pats.sort((a,b)=>b.n-a.n);
   base();
   const num=s=>s.replace(/(<[^>]*>|https?:\S+)|(^|[^\d.,\w])(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?(?![\d]|[.,]\d)/g,(m,skip,p,a,b)=>skip||p+a.replace(/,/g,'.')+(b?b.replace('.',','):''));
@@ -31,7 +31,8 @@ window.MC_SPRACHE=function(P){
     m=c.match(/^([^A-Za-zÀ-ɏ\d<{]+)([\s\S]+)$/); if(m&&(r=m[2].length<3&&low.has(m[2].toLowerCase())?m[2]:look(m[2],nm))!==null) return m[1]+r;
     m=c.match(/^([\s\S]+?)(["'”’»)]+[.!]?)$/); if(m&&(r=D.get(m[1]))!==undefined) return r+m[2];
     for(const p of pats){ if(!c.includes(p.key)||!(m=c.match(p.re))) continue;
-      let ok=true, i=0; const g=m.slice(1).map(x=>{ if(!HAS.test(x)||/^[\d.,\s]+(k?g|ml|cl|l|kcal)$/.test(x)) return nm?num(x):x; const f=flat(x), y=f?look(f,nm):x; if(y===null){ if(p.n<6) ok=false; return x; } return x.replace(x.trim(),()=>y); });
+      let ok=true, i=0;
+      const g=m.slice(1).map(x=>{ if(!HAS.test(x)||/^[\d.,\s]+(k?g|ml|cl|l|kcal)$/.test(x)) return nm&&!p.v?num(x):x; /* Versionsnummern behalten den Punkt */ const f=flat(x), y=f?look(f,nm):x; if(y===null){ if(p.n<6) ok=false; return x; } return x.replace(x.trim(),()=>y); });
       if(ok) return p.t.replace(/\{(\d*)\}/g,(x,k)=>g[k?k-1:i++]||''); }
     if(/<[a-z/]/i.test(c)) return parts(c,/(<[^>]*>)/,nm);
     for(const d of [' · ',' • ']) if(c.includes(d)) return parts(c,new RegExp('('+d+')'),nm);
@@ -67,7 +68,7 @@ window.MC_SPRACHE=function(P){
     for(const [a,b] of P.q) t=t.replace(a,b);
     return t.replace(/\s+/g,' ').trim(); }
   X.miss=miss; if(P.nur) return X; /* nur ein Wörterbuch, z. B. ernaehrung-en.js */
-  window.MC_X=X; window.MC_QEN=qen; X.lang=P.lang; X.num=num; X.loc=P.loc; X.done=s=>out.has(flat(s));
+  window.MC_X=X; window.MC_QEN=qen; X.lang=P.lang; X.num=num; X.loc=P.loc; X.done=s=>{ const f=flat(s); return out.has(f)||out.has(f.replace(/^[^A-Za-zÀ-ɏ<]+/,'')); };
   X.say=t=>P.say.reduce((a,[x,y])=>a.replace(x,y),t);
   qen.food=q=>{ let t=fold(q); for(const [a,b] of P.food) t=t.replace(a,b); return t.replace(/\s+/g,' ').trim()||q; }; };
 /* Seite laufend übersetzen (für Seiten ohne eigene Übersetzungsschicht) */
