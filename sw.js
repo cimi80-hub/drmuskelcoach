@@ -1,7 +1,7 @@
 const CACHE='muskel-coach-v265';
 const CORE=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-app-192.png','icon-512.png','ernaehrung.html','laufen.html','supplements.html','food-engine.js?v=4','coach-anatomy.js','datenschutz.html','umzug.js','ki-zustimmung.js','fonts/inter.woff','fonts/oswald.woff'];
 /* Sprachdateien (Spanisch, Türkisch) sind groß: nur mitnehmen, wenn sie schon benutzt werden */
-const SPRACHEN=c=>Promise.all(['sprache.js','sprache-es.js','sprache-tr.js'].map(f=>caches.match(f).then(r=>r&&c.add(f)).catch(()=>{})));
+const SPRACHEN=c=>Promise.all(['sprache.js','ernaehrung-en.js','sprache-es.js','sprache-tr.js'].map(f=>caches.match(f).then(r=>r&&c.add(f)).catch(()=>{})));
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE).then(()=>SPRACHEN(c))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k.startsWith('muskel-coach-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

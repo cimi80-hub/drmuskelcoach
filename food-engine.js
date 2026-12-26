@@ -863,7 +863,7 @@
   /* Antworttexte: Deutsch oder Englisch; Spanisch/Türkisch übersetzt MC_X (sprache.js) aus dem Englischen */
   const T = (de, en) => api.lang !== 'en' ? de : typeof window !== 'undefined' && window.MC_X ? window.MC_X(en, true) : en;
   const W = (w) => T(w[2], ({ kcal: 'calories', p: 'protein', c: 'carbs', sug: 'sugar', fib: 'fibre', sat: 'saturated fat', f: 'fat', salt: 'salt' })[w[1]] || w[2]);
-  const disp = (f) => (f.src === 'tr' ? f.tr : (api.lang === 'en' && f.en || f.n).split(/,\s/)[0]) + (f.src === 'chain' && f.brand ? T(' von ', ' – ') + f.brand : '');
+  const disp = (f) => (f.src === 'tr' ? f.tr : (api.lang === 'en' && f.en ? T('', f.en.split(/,\s/)[0]) : f.n.split(/,\s/)[0])) + (f.src === 'chain' && f.brand ? T(' von ', ' – ') + f.brand : '');
   const qualNote = (f) => f.q === 'est' ? T(' (Schätzwert)', ' (estimate)') : (f.src === 'off' || f.src === 'com' || f.src === 'chain') ? T(' (Herstellerangabe)', ' (manufacturer data)') : '';
 
   async function daySummaryText() {
@@ -902,8 +902,9 @@
 
   async function answer(text) {
     await init();
-    const n = norm(text).replace(/[?!.]+$/, '').trim();
+    let n = norm(text).replace(/[?!.]+$/, '').trim();
     if (!n) return null;
+    if (api.lang === 'en') n = n.replace(/^how many (calories|kcal).* left.*$/, 'how much left').replace(/^(which|what) has more (\w+),? (.+) or (.+)$/, 'was hat mehr $2 $3 oder $4').replace(/^what (should|can) i eat.*$/, 'was soll ich noch essen').replace(/^(?:i )?(?:drank|had) (?:a |(\d+) )?glass(?:es)? of water$/, (m, k) => (k || 1) + ' glas wasser');
     // Bestätigung offener Einträge
     if (pending) {
       if (/^(ja|jo|jep|jap|ok|okay|passt|genau|richtig|speicher|speichern|eintragen|trag ein|mach|klar|yes|sure|bestaetigen)\b/.test(n)) {

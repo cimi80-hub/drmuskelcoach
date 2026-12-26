@@ -4574,7 +4574,7 @@ async function coFoodAns(q){ const o=q; q=coQ(q); const t=vcNorm(q), F0=window.D
   if(!pend&&!CO_FOODQ.test(t)) return null;
   if(!pend&&coNutritionGuide(await coLoadKB(),t)) return null;
   const E=await coLoadFood(); if(!E) return null;
-  const r=await E.answer(XL===LANG?q:MC_QEN.food(o)); if(!r||!['confirm','saved','cancel','nutr','compare','summary','water'].includes(r.kind)) return null;
+  const r=await E.answer(XL===LANG?q:MC_QEN.food(o.replace(/,(?!\d)/g,' und '))); if(!r||!['confirm','saved','cancel','nutr','compare','summary','water'].includes(r.kind)) return null;
   if(r.kind==='confirm') CO.pendHtml=`<div class="cofood"><button type="button" class="cofrow" data-fq="ja"><i>✅</i><span><small>${LX('Speichern','Save')}</small><b>${LX('Ja, eintragen','Yes, log it')}</b></span></button><button type="button" class="cofrow" data-fq="nein"><i>✖️</i><span><small>${LX('Verwerfen','Discard')}</small><b>${LX('Nein','No')}</b></span></button><a class="cofrow" href="ernaehrung.html#coach" style="text-decoration:none;color:inherit"><i>✏️</i><span><small>${LX('Mengen ändern','Change amounts')}</small><b>${LX('Im Ernährungstracker prüfen','Review in nutrition tracker')}</b></span></a></div>`;
   else if(r.kind==='saved'||r.kind==='water'||r.kind==='summary') CO.pendHtml=`<div class="cofood"><a class="cofrow" href="ernaehrung.html" style="text-decoration:none;color:inherit"><i>🍽️</i><span><small>${LX('Ernährung','Nutrition')}</small><b>${LX('Tagebuch öffnen','Open food diary')}</b></span></a></div>`;
   return LX(r.text,r.text); }

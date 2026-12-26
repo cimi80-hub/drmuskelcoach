@@ -28,21 +28,21 @@ window.MC_SPRACHE=function(P){
     if(a!==b&&(r=D.get(b+c.slice(1)))!==undefined) return (b===b.toLowerCase()?r[0].toLocaleUpperCase(P.lang):r[0].toLocaleLowerCase(P.lang))+r.slice(1);
     if(low.has(c.toLowerCase())) return c;
     let m=c.match(/^([\s\S]*?[^\s:!?….,])(\s*[:!?….,]+)$/); if(m&&(r=D.get(m[1]))!==undefined) return r+m[2];
-    m=c.match(/^([^A-Za-zÀ-ɏ\d<{]+)([\s\S]+)$/); if(m&&(r=look(m[2],nm))!==null) return m[1]+r;
+    m=c.match(/^([^A-Za-zÀ-ɏ\d<{]+)([\s\S]+)$/); if(m&&(r=m[2].length<3&&low.has(m[2].toLowerCase())?m[2]:look(m[2],nm))!==null) return m[1]+r;
     m=c.match(/^([\s\S]+?)(["'”’»)]+[.!]?)$/); if(m&&(r=D.get(m[1]))!==undefined) return r+m[2];
     for(const p of pats){ if(!c.includes(p.key)||!(m=c.match(p.re))) continue;
-      let ok=true, i=0; const g=m.slice(1).map(x=>{ if(!HAS.test(x)) return nm?num(x):x; const f=flat(x), y=f?look(f,nm):x; if(y===null){ if(p.n<6) ok=false; return x; } return x.replace(x.trim(),()=>y); });
+      let ok=true, i=0; const g=m.slice(1).map(x=>{ if(!HAS.test(x)||/^[\d.,\s]+(k?g|ml|cl|l|kcal)$/.test(x)) return nm?num(x):x; const f=flat(x), y=f?look(f,nm):x; if(y===null){ if(p.n<6) ok=false; return x; } return x.replace(x.trim(),()=>y); });
       if(ok) return p.t.replace(/\{(\d*)\}/g,(x,k)=>g[k?k-1:i++]||''); }
     if(/<[a-z/]/i.test(c)) return parts(c,/(<[^>]*>)/,nm);
     for(const d of [' · ',' • ']) if(c.includes(d)) return parts(c,new RegExp('('+d+')'),nm);
     m=c.match(/^(\d+[.)]\s+)([\s\S]+)$/); if(m) return (r=look(m[2],nm))===null?null:m[1]+r;
     if(/[.!?…:]["”)]?\s+\S/.test(c)&&(r=parts(c,/([.!?…:]["”)]?\s+)/,nm))!==null) return r;
-    for(const d of [' – ',' — ',' / ',', ',' + ',' (']) if(c.includes(d)&&(r=parts(c,new RegExp('('+d.replace(/[+(]/,'\\$&')+')'),nm))!==null) return r;
+    for(const d of P.nur?[]:[' – ',' — ',' / ',', ',' + ',' (']) if(c.includes(d)&&(r=parts(c,new RegExp('('+d.replace(/[+(]/,'\\$&')+')'),nm))!==null) return r;
     return null; }
   /* an Trennern zerlegen: ganze Teile suchen, Satzzeichen des Trenners dürfen zum Text gehören („Done!“) */
   function parts(c,re,nm){ let hit=false; const a=c.split(re);
     for(let i=0;i<a.length;i+=2){ const x=a[i]; if(!x||!HAS.test(x)){ if(nm&&x) a[i]=num(x); continue; }
-      const f=flat(x), sep=(a[i+1]||'').match(/^[.!?…:]["”)]?/); let r=sep?D.get(f+sep[0]):undefined;
+      const f=flat(x); if(f.length<3&&low.has(f.toLowerCase())) continue; const sep=(a[i+1]||'').match(/^[.!?…:]["”)]?/); let r=sep?D.get(f+sep[0]):undefined;
       if(r!==undefined){ a[i]=x.replace(x.trim(),()=>r); a[i+1]=a[i+1].slice(sep[0].length); hit=true; continue; }
       r=look(f,nm); if(r===null){ bad=true; if(nm) a[i]=num(x); } else { a[i]=x.replace(x.trim(),()=>r); hit=true; } }
     return hit?a.join(''):null; }
@@ -66,14 +66,15 @@ window.MC_SPRACHE=function(P){
     let t=' '+f+' '; for(const [a,b] of words||[]) if(t.includes(' '+a+' ')) t=t.replace(' '+a+' ',' '+b.toLowerCase()+' ');
     for(const [a,b] of P.q) t=t.replace(a,b);
     return t.replace(/\s+/g,' ').trim(); }
-  window.MC_X=X; window.MC_QEN=qen; X.lang=P.lang; X.miss=miss; X.num=num; X.loc=P.loc; X.done=s=>out.has(flat(s));
+  X.miss=miss; if(P.nur) return X; /* nur ein Wörterbuch, z. B. ernaehrung-en.js */
+  window.MC_X=X; window.MC_QEN=qen; X.lang=P.lang; X.num=num; X.loc=P.loc; X.done=s=>out.has(flat(s));
   X.say=t=>P.say.reduce((a,[x,y])=>a.replace(x,y),t);
   qen.food=q=>{ let t=fold(q); for(const [a,b] of P.food) t=t.replace(a,b); return t.replace(/\s+/g,' ').trim()||q; }; };
 /* Seite laufend übersetzen (für Seiten ohne eigene Übersetzungsschicht) */
 window.MC_XPAGE=function(f){ const T=f||(s=>MC_X(s)), A=['placeholder','title','aria-label','alt'], S={SCRIPT:1,STYLE:1,TEXTAREA:1};
   const text=n=>{ const p=n.parentNode; if(!p||S[p.nodeName]||(p.closest&&p.closest('[translate="no"]'))) return; const t=T(n.data); if(t!==n.data) n.data=t; };
-  const el=e=>{ for(const a of A){ const v=e.getAttribute(a); if(v){ const t=T(v); if(t!==v) e.setAttribute(a,t); } } };
-  const walk=r=>{ if(r.nodeType===3) return text(r); if(r.nodeType!==1||S[r.nodeName]) return; el(r); const w=document.createTreeWalker(r,5); let n; while(n=w.nextNode()) n.nodeType===3?text(n):S[n.nodeName]||el(n); };
+  const el=e=>{ if(e.closest('[translate="no"]')) return; for(const a of A){ const v=e.getAttribute(a); if(v){ const t=T(v); if(t!==v) e.setAttribute(a,t); } } };
+  const walk=r=>{ if(r.nodeType===3) return text(r); if(r.nodeType!==1||S[r.nodeName]) return; el(r); const w=document.createTreeWalker(r,5); let n; while(n=w.nextNode()) n.nodeType===3?text(n):S[n.nodeName]&&n.nodeName!=='TEXTAREA'||el(n); };
   walk(document.documentElement); document.title=T(document.title);
   new MutationObserver(ms=>{ for(const m of ms) m.type==='characterData'?text(m.target):m.type==='attributes'?el(m.target):m.addedNodes.forEach(walk); }).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:A});
   for(const k of ['confirm','alert']){ const o=window[k].bind(window); window[k]=m=>o(T(String(m))); } };
