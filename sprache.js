@@ -1,13 +1,15 @@
 /* =====================================================================
-   WEITERE SPRACHEN (Spanisch, Türkisch, Französisch, Italienisch) – Übersetzer
+   WEITERE SPRACHEN (Spanisch, Türkisch, Französisch, Italienisch, Polnisch, Russisch) – Übersetzer
    Die App ist deutsch geschrieben und bringt Englisch mit. Für jede weitere
    Sprache gibt es eine Datei sprache-<kürzel>.js mit „English“ → Übersetzung.
    Wird nur geladen, wenn die Sprache eingestellt ist. Fehlt ein Text,
    bleibt er englisch. {} = Platzhalter, {1} {2} = Platzhalter in anderer Reihenfolge.
+   „{} [krok/kroki/kroków]“ = Mehrzahl nach der Zahl davor (1, 2–4, ab 5; vierte Form für Kommazahlen).
    MC_X(text)      übersetzt Englisch (auch HTML und Listen)
    MC_X(text,true) wandelt zusätzlich englische Zahlen um (1,234.5 → 1.234,5; anderes Tausenderzeichen: tsd)
    MC_X.done(text) true = ist schon übersetzt
    MC_QEN(frage)   macht aus einer Frage in der Sprache eine englische (für den Coach ohne Internet)
+   fin: letzter Schliff an fertigen Texten (Einheiten, zusammengesetzte Zeilen)
    cmd: Sprachbefehle, die so auch auf einem Knopf stehen könnten (haben Vorrang)
    MC_QEN.food(q)  dasselbe für die Lebensmittelsuche (Suchwörter der Datenbank sind deutsch)
    ===================================================================== */
@@ -20,7 +22,13 @@ window.MC_SPRACHE=function(P){
     pats.push({re:new RegExp('^'+lit.map(x=>x.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&')).join('([\\s\\S]*?)')+'$'),key:lit.slice().sort((a,b)=>b.length-a.length)[0],t:P.d[k],n:letters,v:/version \{/i.test(k)}); }
   pats.sort((a,b)=>b.n-a.n);
   base();
-  const num=s=>s.replace(/(<[^>]*>|https?:\S+)|(^|[^\d.,\w])(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?(?![\d]|[.,]\d)/g,(m,skip,p,a,b)=>skip||p+a.replace(/,/g,P.tsd||'.')+(b?b.replace('.',','):''));
+  /* Tausender- und Dezimalzeichen; Tag und Datum („Mo, 28.12.“) bleiben */
+  const num=s=>s.replace(/(<[^>]*>|https?:\S+|[A-Za-zÀ-ɏЀ-ӿ]{2,3}\.?, \d{1,2}\.\d{1,2}\.|^\s*\d{1,2}\.\d{1,2}\.:?\s*$)|(^|[^\d.,\w])(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?(?![\d]|[.,]\d)/g,(m,skip,p,a,b)=>skip||p+a.replace(/,/g,P.tsd||'.')+(b?b.replace('.',','):''));
+  /* Mehrzahl in Polnisch und Russisch: die Form richtet sich nach der Zahl davor */
+  const form=(z,f)=>{ z=z.replace(/[\s\u202f\u00a0]/g,''); if(/[.,]\d/.test(z)) return f[3]||f[1]; const n=parseInt(z,10), e=n%10, h=n%100;
+    return P.lang==='pl'?(n===1?f[0]:e>1&&e<5&&(h<12||h>14)?f[1]:f[2]):e===1&&h!==11?f[0]:e>1&&e<5&&(h<12||h>14)?f[1]:f[2]; };
+  const mehr=t=>t.includes('[')?t.replace(/(\d(?:[\d.,\s\u202f\u00a0]*\d)?)((?:<[^>]*>|[^\d\[\]<])*?)\[([^\[\]\/]+(?:\/[^\[\]\/]+){2,3})\]/g,(m,z,x,f)=>z+x+form(z,f.split('/')))
+    .replace(/([½¼¾]?)([^\[\]½¼¾]*)\[([^\[\]\/]+(?:\/[^\[\]\/]+){2,3})\]/g,(m,z,x,f)=>(f=f.split('/'),z+x+(z?f[3]||f[1]:f[2]))):t;
   const miss=new Set(); let bad=false;
   function look(c,nm){
     let r=D.get(c); if(r!==undefined) return r;
@@ -34,7 +42,7 @@ window.MC_SPRACHE=function(P){
     for(const p of pats){ if(!c.includes(p.key)||!(m=c.match(p.re))) continue;
       let ok=true, i=0;
       const g=m.slice(1).map(x=>{ if(!HAS.test(x)||/^[\d.,\s]+(k?g|ml|cl|l|kcal)$/.test(x)) return nm&&!p.v?num(x):x; /* Versionsnummern behalten den Punkt */ const f=flat(x), y=f?look(f,nm):x; if(y===null){ if(p.n<6) ok=false; return x; } return y===f?x:x.replace(x.trim(),()=>y); });
-      if(ok) return p.t.replace(/\{(\d*)\}/g,(x,k)=>g[k?k-1:i++]||''); }
+      if(ok) return mehr(p.t.replace(/\{(\d*)\}/g,(x,k)=>g[k?k-1:i++]||'').replace(/,, /g,', ')); }
     if(/<[a-z/]/i.test(c)) return parts(c,/(<[^>]*>)/,nm);
     for(const d of [' · ',' • ']) if(c.includes(d)) return parts(c,new RegExp('('+d+')'),nm);
     m=c.match(/^(\d+[.)]\s+)([\s\S]+)$/); if(m) return (r=look(m[2],nm))===null?null:m[1]+r;
@@ -58,19 +66,22 @@ window.MC_SPRACHE=function(P){
     if(r===null&&m[2].includes('\n')){ const l=m[2].split('\n').map(x=>X(x,nm)).join('\n'); if(l!==m[2]) r=l; }
     if(r===c) r=m[2]; /* schon übersetzt: Apostrophe und geschützte Leerzeichen behalten */
     if(r===null||bad) miss.add(c); /* zum Nachschauen: was fehlt noch? */
-    const o=r===null?(nm?num(s):s):m[1]+r+m[3];
+    let o=r===null?(nm?num(s):s):m[1]+r+m[3]; if(P.fin) o=P.fin(o);
     if(r!==null){ mark(flat(o)); if(o.includes('<')) for(const x of o.split(/<[^>]*>/)) if(HAS.test(x)) mark(flat(x)); if(o.includes('\n')) for(const x of o.split('\n')) if(HAS.test(x)) mark(flat(x)); if(o.length<120) rev.set(fold(o),c); }
     if(cache.size>8000) cache.clear(); cache.set(k,o); return o; }
-  const fold=s=>s.toLocaleLowerCase(P.lang).replace(/ı/g,'i').replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9%,.+]+/g,' ').replace(/([.,])(?!\d)/g,' ').replace(/\s+/g,' ').trim();
+  /* Kyrillisch in lateinischen Buchstaben: so sind auch die Muster in sprache-ru.js geschrieben */
+  const KY={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ы:'y',э:'e',ю:'yu',я:'ya',ь:'',ъ:''};
+  const fold=s=>s.toLocaleLowerCase(P.lang).replace(/ı/g,'i').replace(/œ/g,'oe').replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[а-я]/g,x=>KY[x]).replace(/[^a-z0-9%,.+]+/g,' ').replace(/([.,])(?!\d)/g,' ').replace(/\s+/g,' ').trim();
   let words=null, wordsOf=null;
   /* names: weitere englische Namen (Übungen, Muskeln, Gerichte), die in der Frage in der Landessprache vorkommen können */
   function qen(q,names){ const f=fold(String(q||'')); if(!f) return q; if(P.cmd&&P.cmd[f]) return P.cmd[f]; if(rev.has(f)) return rev.get(f);
     if(names&&names!==wordsOf&&names.length){ wordsOf=names; words=names.map(n=>[fold(X(n).replace(/\(.*?\)/g,'')),n]).filter(x=>x[0].length>3).sort((a,b)=>b[0].length-a[0].length); }
-    let t=' '+f+' '; for(const [a,b] of words||[]) if(t.includes(' '+a+' ')) t=t.replace(' '+a+' ',' '+b.toLowerCase()+' ');
+    let t=' '+f+' '; const da=[]; /* Gefundenes erst merken, damit es nicht noch einmal ersetzt wird (жим лёжа → bench press, пресс → abs) */
+    for(const [a,b] of words||[]) if(t.includes(' '+a+' ')) t=t.replace(' '+a+' ',' \u0001'+da.push(b.toLowerCase())+' '); t=t.replace(/\u0001(\d+)/g,(m,i)=>da[i-1]);
     for(const [a,b] of P.q) t=t.replace(a,b);
     return t.replace(/\s+/g,' ').trim(); }
   X.miss=miss; if(P.nur) return X; /* nur ein Wörterbuch, z. B. ernaehrung-en.js */
-  window.MC_X=X; window.MC_QEN=qen; X.lang=P.lang; X.num=num; X.loc=P.loc; X.done=s=>{ const f=flat(s); return out.has(f)||out.has(f.replace(/^[^A-Za-zÀ-ɏ<]+/,'')); };
+  window.MC_X=X; window.MC_QEN=qen; X.lang=P.lang; X.num=num; X.loc=P.loc; X.fin=P.fin; X.done=s=>{ const f=flat(s); return out.has(f)||out.has(f.replace(/^[^A-Za-zÀ-ɏ<]+/,'')); };
   X.say=t=>P.say.reduce((a,[x,y])=>a.replace(x,y),t);
   qen.food=q=>{ let t=fold(q); for(const [a,b] of P.food) t=t.replace(a,b); t=t.replace(/\s+/g,' ').trim();
     /* „200 g Hähnchen“, „hat Reis“: das übliche Lebensmittel nehmen, nicht Hähnchenherz oder Reisgericht */

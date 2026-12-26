@@ -410,7 +410,7 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
     </div>
     <div class="card">
       <h3>Sprache / Language</h3>
-      <select id="lang" style="margin-top:8px"><option value="de">Deutsch</option><option value="en">English</option><option value="es">Español</option><option value="tr">Türkçe</option><option value="fr">Français</option><option value="it">Italiano</option></select>
+      <select id="lang" style="margin-top:8px"><option value="de">Deutsch</option><option value="en">English</option><option value="es">Español</option><option value="tr">Türkçe</option><option value="fr">Français</option><option value="it">Italiano</option><option value="pl">Polski</option><option value="ru">Русский</option></select>
     </div>
     <div class="card">
       <h3 data-t="data">Daten & Quellen</h3>
@@ -435,8 +435,8 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 
 <script>/* Lite-Version: Ernährung gehört zur Vollversion → zurück zur App mit Hinweis */
 try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_upsell','nutrition'); location.replace('index.html'); } }catch(e){}</script>
-<script>/* Weitere Sprachen (es, tr, fr, it): Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js). ernaehrung-en.js: Englisch für Texte, die hier nur auf Deutsch stehen */
-try{ const l=(localStorage.getItem('mc_lang')||'').replace(/"/g,''); if(l&&l!=='de') document.write('<script src="sprache.js"><\/script><script src="ernaehrung-en.js"><\/script>'); if(/^(es|tr|fr|it)$/.test(l)) document.write('<script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
+<script>/* Weitere Sprachen (es, tr, fr, it, pl, ru): Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js). ernaehrung-en.js: Englisch für Texte, die hier nur auf Deutsch stehen */
+try{ const l=(localStorage.getItem('mc_lang')||'').replace(/"/g,''); if(l&&l!=='de') document.write('<script src="sprache.js"><\/script><script src="ernaehrung-en.js"><\/script>'); if(/^(es|tr|fr|it|pl|ru)$/.test(l)) document.write('<script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
 <script src="ki-zustimmung.js"></script>
 <script src="food-engine.js?v=4"></script>
 <script src="foodscan/foodscan-core.js" defer></script>
@@ -464,13 +464,13 @@ const T = {
  de:{back:'‹ Training',title:'Ernährung',eaten:'gegessen',goal:'Ziel',protein:'Eiweiß',carbs:'Kohlenhydrate',fat:'Fett',water:'Wasser',copyDay:'Ganzen Vortag kopieren',addTo:'Hinzufügen zu:',scan:'Barcode',online:'Online',own:'Eigenes',recipe:'Rezept',coachTitle:'Ernährungs-Coach',coachHint:'Sag oder schreib, was du gegessen hast – oder frag nach Nährwerten.',week:'Woche',month:'Monat',kcalChart:'Kalorien pro Tag',weight:'Gewichtsverlauf',save:'Speichern',goals:'Tagesziele',calc:'Ziele berechnen',data:'Daten & Quellen',xfer:'Daten exportieren & importieren',xferHint:'Der Export sichert dein Tagebuch, Wasser, Gewicht und eigene Lebensmittel in einer Datei. Beim Import kommt nur dazu, was hier noch fehlt.',exp:'⬇︎ Exportieren',imp:'⬆︎ Importieren',impShot:'🖼️ Aus Screenshot übernehmen',today:'Heute',search:'Suchen',history:'Verlauf',goalsTab:'Ziele',recipesTab:'Rezepte',left:'kcal übrig',over:'kcal zu viel',add:'+ Hinzufügen',yesterday:'Vom Vortag',all:'Alle',favs:'Favoriten',recent:'Zuletzt',frequent:'Häufig',mine:'Eigene'},
  en:{back:'‹ Training',title:'Nutrition',eaten:'eaten',goal:'goal',protein:'Protein',carbs:'Carbs',fat:'Fat',water:'Water',copyDay:'Copy previous day',addTo:'Add to:',scan:'Barcode',online:'Online',own:'Custom',recipe:'Recipe',coachTitle:'Nutrition coach',coachHint:'Say or type what you ate – or ask about nutrients (German works best).',week:'Week',month:'Month',kcalChart:'Calories per day',weight:'Body weight',save:'Save',goals:'Daily goals',calc:'Calculate goals',data:'Data & sources',xfer:'Export & import data',xferHint:'The export saves your diary, water, weight and own foods in one file. An import only adds what is missing here.',exp:'⬇︎ Export',imp:'⬆︎ Import',impShot:'🖼️ Import from screenshot',today:'Today',search:'Search',history:'History',goalsTab:'Goals',recipesTab:'Recipes',left:'kcal left',over:'kcal over',add:'+ Add',yesterday:'From yesterday',all:'All',favs:'Favourites',recent:'Recent',frequent:'Frequent',mine:'Custom'}};
 const t = (k) => (T[F.lang]||T.de)[k] || T.de[k] || k;
-/* F.lang bleibt bei weiteren Sprachen (es, tr, fr, it) 'en'; XL = Sprache auf dem Bildschirm */
+/* F.lang bleibt bei weiteren Sprachen (es, tr, fr, it, pl, ru) 'en'; XL = Sprache auf dem Bildschirm */
 const XL = () => F.lang==='en'&&window.MC_X ? MC_X.lang : F.lang, X = (s) => window.MC_X ? MC_X(s,true) : s;
-const LOC = () => ({de:'de-DE',en:'en-GB',es:'es-ES',tr:'tr-TR',fr:'fr-FR',it:'it-IT'})[XL()], SPL = () => XL()==='en' ? 'en-US' : LOC();
+const LOC = () => ({de:'de-DE',en:'en-GB',es:'es-ES',tr:'tr-TR',fr:'fr-FR',it:'it-IT',pl:'pl-PL',ru:'ru-RU'})[XL()], SPL = () => XL()==='en' ? 'en-US' : LOC();
 /* Texte, die nur auf Deutsch dastehen, in die eingestellte Sprache bringen (Wörterbuch ernaehrung-en.js) */
 const PT = (s) => { if(F.lang==='de'||window.MC_X&&MC_X.done(s)) return s; if(window.MC_DEEN) s=MC_DEEN(s); return window.MC_X?MC_X(s):s; };
 const mealName = (m) => F.lang==='en'?X(F.MEAL_EN[m]):F.MEAL_DE[m];
-const MK = () => ({en:['P','F','C'],es:['P','G','C'],tr:['P','Y','K'],fr:['P','L','G'],it:['P','G','C']})[XL()] || ['E','F','K']; // Kürzel Eiweiß, Fett, Kohlenhydrate
+const MK = () => ({en:['P','F','C'],es:['P','G','C'],tr:['P','Y','K'],fr:['P','L','G'],it:['P','G','C'],pl:['B','T','W'],ru:['Б','Ж','У']})[XL()] || ['E','F','K']; // Kürzel Eiweiß, Fett, Kohlenhydrate
 const fname = (f) => (F.lang==='en' && f.en) ? f.en : f.n;
 function applyLang(){ $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t)); document.documentElement.lang=XL(); $('#lang').value=XL(); }
 
@@ -584,7 +584,7 @@ async function renderDay(){
   // Wochenleiste
   const [yy,mm,dd]=day.split('-').map(Number); const wd=(new Date(yy,mm-1,dd).getDay()+6)%7; const mon=F.addDays(day,-wd), sun=F.addDays(mon,6);
   let hasE=new Set(); try{ hasE=new Set((await F.getRange(mon,sun)).map(e=>e.date)); }catch(e){}
-  const WD=({es:['L','M','X','J','V','S','D'],tr:['P','S','Ç','P','C','C','P'],fr:['L','M','M','J','V','S','D'],it:['L','M','M','G','V','S','D']})[XL()]||(F.lang==='en'?['M','T','W','T','F','S','S']:['M','D','M','D','F','S','S']);
+  const WD=({es:['L','M','X','J','V','S','D'],tr:['P','S','Ç','P','C','C','P'],fr:['L','M','M','J','V','S','D'],it:['L','M','M','G','V','S','D'],pl:['P','W','Ś','C','P','S','N'],ru:['П','В','С','Ч','П','С','В']})[XL()]||(F.lang==='en'?['M','T','W','T','F','S','S']:['M','D','M','D','F','S','S']);
   $('#wk').innerHTML=Array.from({length:7},(_,i)=>{ const d=F.addDays(mon,i); return `<button data-day="${d}" class="${d===day?'on':''}${d===F.today()?' td':''}"><small>${WD[i]}</small><b>${+d.slice(8)}</b>${hasE.has(d)?'<i>✓</i>':''}</button>`; }).join('');
   $$('#wk [data-day]').forEach(b=>b.onclick=()=>{ day=b.dataset.day; renderDay(); });
   // Rest & Makro-Leiste

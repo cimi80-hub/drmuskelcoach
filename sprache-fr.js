@@ -644,6 +644,7 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Breakfast":"Petit-déjeuner",
 "Lunch":"Déjeuner",
 "Dinner":"Dîner",
+"Snack":"En-cas",
 "Snacks":"En-cas",
 "Dessert":"Dessert",
 "Sides":"Accompagnements",
