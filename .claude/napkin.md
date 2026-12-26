@@ -12,8 +12,8 @@
 2. **[2026-12-23] The worker can run in Node**
    Do instead: import worker/muskel-worker.js with a resolve hook for `cloudflare:` and a node:sqlite stand-in for D1.
 
-3. **[2026-12-26] New app texts need Spanish and Turkish too**
-   Do instead: write texts as German + English as before, then add the English text as one line to both `sprache-es.js` and `sprache-tr.js` (German-only texts in ernaehrung.html first to `ernaehrung-en.js`). `LANG` stays `'en'` for es/tr, the screen language is `XL`. Missing texts show English; `MC_X.miss` in the console lists them. Run `node --test tests/sprachen.test.mjs`.
+3. **[2026-12-26] New app texts need Spanish, Turkish, French and Italian too**
+   Do instead: write texts as German + English as before, then add the English text as one line to `sprache-es.js`, `sprache-tr.js`, `sprache-fr.js` and `sprache-it.js` (German-only texts in ernaehrung.html first to `ernaehrung-en.js`). `LANG` stays `'en'` for es/tr/fr/it, the screen language is `XL`. Missing texts show English; `MC_X.miss` in the console lists them. Run `node --test tests/sprachen.test.mjs`.
 
 ## Shell & Command Reliability
 
