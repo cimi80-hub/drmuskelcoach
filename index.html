@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <script>
 /* Wer im Browser drmuskelcoach.com öffnet, sieht zuerst die Auswahl iOS oder Android (wahl.html, die Adresse bleibt drmuskelcoach.com). Direkt in die App kommen: die iPhone-App (?app=ios),
-   „Im Browser starten“ (?start=de|en|es|tr|fr|it), index.html, Links mit # oder Mail-Aktionen und die installierte Web-App. */
+   „Im Browser starten“ (?start=de|en|es|tr|fr|it|pl|ru), index.html, Links mit # oder Mail-Aktionen und die installierte Web-App. */
 window.mcHist=window.history; /* weiter unten heißt eine eigene Funktion „history“ und verdeckt die des Browsers */
 (function(){ try{
   var q=new URLSearchParams(location.search), st=q.get('start');
-  if(st){ if(/^(de|en|es|tr|fr|it)$/.test(st)&&!localStorage.getItem('mc_lang')) localStorage.setItem('mc_lang',st); return; }
+  if(st){ if(/^(de|en|es|tr|fr|it|pl|ru)$/.test(st)&&!localStorage.getItem('mc_lang')) localStorage.setItem('mc_lang',st); return; }
   if(location.pathname!=='/'||location.hash||window.Capacitor||navigator.standalone||matchMedia('(display-mode: standalone)').matches) return;
   if(['app','verify','reset','install'].some(function(k){ return q.has(k); })) return;
   location.replace('/wahl.html'+location.search);
@@ -29,6 +29,9 @@ window.mcHist=window.history; /* weiter unten heißt eine eigene Funktion „his
 <link rel="preload" href="fonts/inter.woff" as="font" type="font/woff" crossorigin>
 <style>@font-face{font-family:'Inter';src:url(fonts/inter.woff) format('woff');font-weight:400 600;font-style:normal;font-display:swap}
 @font-face{font-family:'Oswald';src:url(fonts/oswald.woff) format('woff');font-weight:500 700;font-style:normal;font-display:swap}
+/* Kyrillisch (Russisch): lädt der Browser nur, wenn solche Buchstaben vorkommen */
+@font-face{font-family:'Inter';src:url(fonts/inter-cyr.woff2) format('woff2');font-weight:400 600;font-style:normal;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Oswald';src:url(fonts/oswald-cyr.woff2) format('woff2');font-weight:500 700;font-style:normal;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
   /* ===== Premium-Startseite: kompakt, wichtigste Wege zuerst ===== */
   .vh.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .qgrid.qg3{grid-template-columns:repeat(3,1fr);margin-top:12px;gap:8px}
@@ -1189,15 +1192,15 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 </div>
 
 <script defer src="coach-anatomy.js"></script>
-<script>/* Weitere Sprachen (es, tr, fr, it): Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js) */
-try{ const l=localStorage.getItem('mc_lang'); if(/^(es|tr|fr|it)$/.test(l)) document.write('<script src="sprache.js"><\/script><script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
+<script>/* Weitere Sprachen (es, tr, fr, it, pl, ru): Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js) */
+try{ const l=localStorage.getItem('mc_lang'); if(/^(es|tr|fr|it|pl|ru)$/.test(l)) document.write('<script src="sprache.js"><\/script><script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
 <script>
 /* =====================================================================
    SPRACHE / LANGUAGE – Deutsch & Englisch
    Die App ist auf Deutsch geschrieben; im englischen Modus übersetzt diese
    Schicht jeden angezeigten Text automatisch (Wörterbuch + Muster).
    Neue Texte: unten in I18N_D ergänzen  ('Deutsch':'English').
-   Weitere Sprachen (es, tr, fr, it) setzen auf dem Englischen auf: LANG bleibt 'en',
+   Weitere Sprachen (es, tr, fr, it, pl, ru) setzen auf dem Englischen auf: LANG bleibt 'en',
    MC_X (sprache.js) übersetzt das Englische weiter. XL = Sprache auf dem
    Bildschirm, LOC = Schreibweise für Datum und Zahlen.
    ===================================================================== */
@@ -4259,7 +4262,7 @@ function vcLocalVoice(lang){ const ss=window.speechSynthesis; if(!ss) return nul
     if(/\b(anna|helena|petra|markus|yannick|viktor|martin|katja|conrad|amala|samantha|ava|allison|daniel|serena|karen|moira|tom|evan|zoe|nicky)\b/i.test(n)) sc+=20;
     if(g==='w'&&VC_FEM.test(n)) sc+=30; if(g==='m'&&VC_MAL.test(n)) sc+=30; if(g==='w'&&VC_MAL.test(n)) sc-=30; if(g==='m'&&VC_FEM.test(n)) sc-=30;
     if(/eloquence|grandma|grandpa|oma|opa|rocko|shelley|sandy|reed|\bflo\b|eddy|albert|fred|junior|ralph|kathy|zarvox|whisper|wobble|trinoids|superstar|organ|jester|cellos|bubbles|boing|bells|bahh|bad news|good news/i.test(n)) sc-=200;
-    if(v.lang.toLowerCase().replace('_','-')===({de:'de-de',en:'en-us',es:'es-es',tr:'tr-tr',fr:'fr-fr',it:'it-it'}[L])) sc+=6; if(v.localService) sc+=2; if(sc>bs){ bs=sc; best=v; } }
+    if(v.lang.toLowerCase().replace('_','-')===({de:'de-de',en:'en-us',es:'es-es',tr:'tr-tr',fr:'fr-fr',it:'it-it',pl:'pl-pl',ru:'ru-ru'}[L])) sc+=6; if(v.localService) sc+=2; if(sc>bs){ bs=sc; best=v; } }
   return best; }
 const VC_LMOOD={info:[1,1],start:[1.03,1.02],confirm:[1.08,1],pr:[1.05,1.06],rest:[0.92,0.98],finish:[1.02,1.03],error:[0.95,0.99],food:[0.98,1]};
 function vcLocalSpeak(txt,lang,mood){
@@ -4461,7 +4464,7 @@ function coPersonal(t){
     CO.ctx={type:'topic',id:'bmi_info'}; return LX(`Dein BMI liegt bei ${fmt(b,1)}, das zählt als ${cat}. Achtung: Bei viel Muskelmasse ist der BMI oft zu hoch – Bauchumfang und Spiegel sagen mehr.`,`Your BMI is ${fmt(b,1).replace(',','.')}, which counts as ${cat}. Note: with lots of muscle BMI is often too high – waist size and the mirror tell you more.`); }
   if(/grundumsatz|\bbmr\b|ruheumsatz|basal/.test(t)&&(my||!/was ist|what is|unterschied/.test(t))){ const r=coCalc(); if(!r) return CO_NOPROF(); CO.ctx={type:'topic',id:'grundumsatz_info'};
     return LX(`Dein Grundumsatz liegt bei etwa ${r.bmr.toLocaleString('de-DE')} kcal – so viel verbrauchst du in völliger Ruhe. Mit Alltag, Schritten und Training kommst du auf rund ${r.tdee.toLocaleString('de-DE')} kcal Gesamtumsatz.`,`Your BMR is about ${r.bmr.toLocaleString('en-GB')} kcal – what you burn at complete rest. With daily life, steps and training your total is about ${r.tdee.toLocaleString('en-GB')} kcal.`); }
-  if(/(kalorien|kcal|kalorienbedarf|gesamtumsatz|tdee|calories)/.test(t)&&(my||/brauch|need|bedarf/.test(t))&&!/zaehl|track|count/.test(t)){ const r=coCalc(); if(!r) return CO_NOPROF(); CO.ctx={type:'topic',id:'abnehmen'};
+  if(/(kalorien|kcal|kalorienbedarf|gesamtumsatz|tdee|calories?)/.test(t)&&(my||/brauch|need|bedarf/.test(t))&&!/zaehl|track|count/.test(t)){ const r=coCalc(); if(!r) return CO_NOPROF(); CO.ctx={type:'topic',id:'abnehmen'};
     return LX(`Dein Gesamtumsatz liegt bei etwa ${r.tdee.toLocaleString('de-DE')} kcal. Für dein Ziel empfiehlt die App ${r.kcal.toLocaleString('de-DE')} kcal am Tag mit ${r.prot} g Eiweiß, ${r.carbs} g Kohlenhydraten und ${r.fat} g Fett.`,`Your total daily burn is about ${r.tdee.toLocaleString('en-GB')} kcal. For your goal the app recommends ${r.kcal.toLocaleString('en-GB')} kcal a day with ${r.prot} g protein, ${r.carbs} g carbs and ${r.fat} g fat.`); }
   if(/rekord|bestleistung|record|personal best|\bpr\b|am meisten|schwerste/.test(t)){ const id=vcFindEx(t)||(CO.ctx&&CO.ctx.type==='ex'?CO.ctx.id:null);
     if(!id){ let all=[]; try{ all=allRecords(); }catch(e){} if(!all.length) return LX('Du hast noch keine Rekorde. Trag beim Training deine Kilo ein, dann merke ich mir alles.','You have no records yet. Log your weights during training and I\'ll remember everything.');
@@ -4681,7 +4684,7 @@ function coOpenSheet(){ if(!MC.pro){ upsell(LX('Personal Trainer','Personal trai
   coRender(); }
 function coClose(){ if(CO.vm){ CO.vm=false; try{ coVMState(); }catch(e){} } const sh=$('coSheet'); if(sh) sh.classList.remove('open'); if(!document.querySelector('.sheet.open')) document.body.style.overflow=''; try{ vcStopSpeak(); vcRecKill(); }catch(e){} }
 function coTtsBtn(){ const b=$('coTts'); if(b) b.textContent=vcTTSon()?'🔊':'🔇'; }
-function coPush(who,txt,silent,html){ if(who==='a'&&XL==='fr') txt=String(txt).replace(/([^\s\d:\/])([:?!])(?=\s)/g,'$1\u00a0$2'); /* Französisch: Abstand vor : ? ! */
+function coPush(who,txt,silent,html){ if(who==='a'&&window.MC_X&&MC_X.fin) txt=MC_X.fin(String(txt)); if(who==='a'&&XL==='fr') txt=String(txt).replace(/([^\s\d:\/])([:?!])(?=\s)/g,'$1\u00a0$2'); /* Französisch: Abstand vor : ? ! */
   CO.hist.push({who,txt,html:html||''}); if(CO.hist.length>60) CO.hist.splice(0,CO.hist.length-60); if(who==='a'&&!silent) coSpeak(txt); }
 function coSpeak(txt){ if(!vcTTSon()) return; vcTTS(txt); }
 function coRender(){ const m=$('coMsgs'); if(!m) return; if(!m.dataset.rd){ m.dataset.rd=1; m.addEventListener('click',e=>{ const d=e.target.closest('.comsg.a[data-i]'); if(!d||e.target.closest('a,button')) return; const x=CO.hist[+d.dataset.i]; if(!x) return;
@@ -6000,7 +6003,7 @@ function renderSettings(){
   const bak=localStorage.getItem('mc_bak');
   box.innerHTML=`
   <h3 class="vh">🌐 Sprache · Language</h3>
-  <div class="pcard"><div class="langsw"><button data-lang="de" class="${LANG==='de'?'on':''}">🇩🇪 Deutsch</button><button data-lang="en" class="${XL==='en'?'on':''}">🇬🇧 English</button><button data-lang="es" class="${XL==='es'?'on':''}">🇪🇸 Español</button><button data-lang="tr" class="${XL==='tr'?'on':''}">🇹🇷 Türkçe</button><button data-lang="fr" class="${XL==='fr'?'on':''}">🇫🇷 Français</button><button data-lang="it" class="${XL==='it'?'on':''}">🇮🇹 Italiano</button></div></div>
+  <div class="pcard"><div class="langsw"><button data-lang="de" class="${LANG==='de'?'on':''}">🇩🇪 Deutsch</button><button data-lang="en" class="${XL==='en'?'on':''}">🇬🇧 English</button><button data-lang="es" class="${XL==='es'?'on':''}">🇪🇸 Español</button><button data-lang="tr" class="${XL==='tr'?'on':''}">🇹🇷 Türkçe</button><button data-lang="fr" class="${XL==='fr'?'on':''}">🇫🇷 Français</button><button data-lang="it" class="${XL==='it'?'on':''}">🇮🇹 Italiano</button><button data-lang="pl" class="${XL==='pl'?'on':''}">🇵🇱 Polski</button><button data-lang="ru" class="${XL==='ru'?'on':''}">🇷🇺 Русский</button></div></div>
   ${mcHealthOk()?`<h3 class="vh">❤️ Apple Health</h3>
   <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setHealth" ${localStorage.getItem('mc_health')==='0'?'':'checked'} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Trainings, Läufe und Radtouren in Apple Health speichern – füllt auch die Aktivitätsringe deiner Apple Watch','Save workouts, runs and rides to Apple Health – also fills your Apple Watch Activity rings')}</label></div>`:''}
   ${WB()?`<h3 class="vh">⌚ Apple Watch</h3>
@@ -8245,6 +8248,7 @@ setTimeout(renderTodayFood,300); document.addEventListener('visibilitychange',()
 /* ===== Profil: Reiter + aufklappbare Bereiche ===== */
 .ptabs{display:flex;gap:6px;margin:0 0 12px;position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:5;background:var(--bg);padding:6px 0}
 .ptabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-weight:700;font-size:13.5px;padding:0 4px;white-space:nowrap}
+:lang(ru) .ptabs button{font-size:12px}
 .ptabs button.on{background:var(--acc);color:#111;border-color:var(--acc)}
 .ptab[hidden]{display:none!important}
 .acc-h{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-tap-highlight-color:transparent;min-height:44px;margin-bottom:0!important}
@@ -8605,7 +8609,7 @@ const ACCT=(function(){
       <button type="button" class="rwgo" id="rwReg">👤 ${LX('Jetzt kostenlos registrieren','Sign up free now')}</button>
       <button type="button" class="rwgo rwsec" id="rwLogin">${LX('Ich habe schon ein Konto','I already have an account')}</button>
       <small>${LX('Dein Konto sichert nur deine Lizenz. Trainings- und Ernährungsdaten bleiben auf diesem Gerät gespeichert und werden nicht übertragen.','Your account only stores your license. Training and nutrition data stay on this device and are not transferred.')}</small>
-      <div class="rwlang"><button type="button" data-l="de" class="${lg==='de'?'on':''}">🇩🇪 Deutsch</button><button type="button" data-l="en" class="${lg==='en'?'on':''}">🇬🇧 English</button><button type="button" data-l="es" class="${lg==='es'?'on':''}">🇪🇸 Español</button><button type="button" data-l="tr" class="${lg==='tr'?'on':''}">🇹🇷 Türkçe</button><button type="button" data-l="fr" class="${lg==='fr'?'on':''}">🇫🇷 Français</button><button type="button" data-l="it" class="${lg==='it'?'on':''}">🇮🇹 Italiano</button></div>
+      <div class="rwlang"><button type="button" data-l="de" class="${lg==='de'?'on':''}">🇩🇪 Deutsch</button><button type="button" data-l="en" class="${lg==='en'?'on':''}">🇬🇧 English</button><button type="button" data-l="es" class="${lg==='es'?'on':''}">🇪🇸 Español</button><button type="button" data-l="tr" class="${lg==='tr'?'on':''}">🇹🇷 Türkçe</button><button type="button" data-l="fr" class="${lg==='fr'?'on':''}">🇫🇷 Français</button><button type="button" data-l="it" class="${lg==='it'?'on':''}">🇮🇹 Italiano</button><button type="button" data-l="pl" class="${lg==='pl'?'on':''}">🇵🇱 Polski</button><button type="button" data-l="ru" class="${lg==='ru'?'on':''}">🇷🇺 Русский</button></div>
     </div>`;
     document.body.appendChild(w); document.body.style.overflow='hidden';
     if(!pv) funnel('wl');

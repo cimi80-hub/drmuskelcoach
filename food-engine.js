@@ -13,8 +13,10 @@
   const NUTR = ['kcal', 'kj', 'p', 'c', 'f', 'sat', 'sug', 'fib', 'salt'];
 
   // ---------------- Hilfsfunktionen ----------------
+  /* Kyrillisch und ł in lateinischen Buchstaben, sonst gingen eigene Lebensmittel mit russischem Namen leer aus (gleiche Umschrift wie sprache.js) */
+  const KY = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ы: 'y', э: 'e', ю: 'yu', я: 'ya', ь: '', ъ: '', ł: 'l' };
   const norm = (s) => String(s || '').replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase().replace(/ı/g, 'i')
-    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[а-яёł]/g, (c) => KY[c])
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9,.%\s-]/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
   const stem = (t) => {
