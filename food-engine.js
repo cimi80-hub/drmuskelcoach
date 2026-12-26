@@ -27,7 +27,7 @@
   function dateKey(d) { const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
   function addDays(key, n) { const [y, m, d] = key.split('-').map(Number); const dt = new Date(y, m - 1, d); dt.setDate(dt.getDate() + n); return dateKey(dt); }
   const round = (v, d = 0) => (v == null || isNaN(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
-  const fmt = (v, d = 0) => v == null ? '–' : Number(round(v, d)).toLocaleString(api.lang === 'en' ? 'en-GB' : 'de-DE', { maximumFractionDigits: d });
+  const fmt = (v, d = 0) => v == null ? '–' : Number(round(v, d)).toLocaleString(api.lang !== 'en' ? 'de-DE' : typeof window !== 'undefined' && window.MC_X ? window.MC_X.loc : 'en-GB', { maximumFractionDigits: d });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   function lev(a, b, max) {
@@ -224,7 +224,7 @@
     initP = (async () => {
       pubDB = await openDB('dmc-food-public', { files: {}, offcache: { keyPath: 'id' } });
       perDB = await openDB('dmc-food-personal', { entries: { keyPath: 'id', idx: ['date'] }, custom: { keyPath: 'id' }, kv: {} });
-      api.lang = opts.lang || (await kvGet('lang', null)) || detectLang();
+      api.lang = opts.lang || (typeof window !== 'undefined' && window.MC_X ? 'en' : await kvGet('lang', null)) || detectLang();
       await cachedFetch('lebensmittel-bls.json', loadBLS);
       await cachedFetch('gerichte-schaetzwerte.json', loadEst, true);
       await cachedFetch('restaurants.json', loadRest, true);
@@ -242,7 +242,7 @@
   }
   function detectLang() {
     try {
-      const ml = localStorage.getItem('mc_lang'); if (ml === 'de' || ml === 'en') return ml;
+      const ml = localStorage.getItem('mc_lang'); if (ml === 'de' || ml === 'en') return ml; if (ml) return 'en'; /* Spanisch, Türkisch setzen auf dem Englischen auf */
       for (const k of ['lang', 'language', 'dmc_lang', 'appLang', 'sprache']) { const v = localStorage.getItem(k); if (v && /^(de|en)/i.test(v.replace(/"/g, ''))) return v.replace(/"/g, '').slice(0, 2).toLowerCase(); }
     } catch (e) { /* ignore */ }
     return 'de';
@@ -322,7 +322,7 @@
     [/\bmoehren?\b|\bkarotten?\b/g, 'karotte'],
     [/\bwein\b/g, 'rotwein'],
   ];
-  function expandQuery(q) { let n = norm(q); for (const [re, rep] of SYN) n = n.replace(re, rep); return n.trim(); }
+  function expandQuery(q) { let n = norm(typeof window !== 'undefined' && window.MC_QEN ? window.MC_QEN.food(q) : q); for (const [re, rep] of SYN) n = n.replace(re, rep); return n.trim(); }
 
   const STOP = new Set(['bei', 'beim', 'mit', 'und', 'von', 'vom', 'der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen', 'einem', 'einer', 'zum', 'zur', 'im', 'in', 'am', 'auf', 'aus', 'fuer', 'stueck', 'portion', 'the', 'a', 'of', 'oder']);
 
@@ -860,18 +860,20 @@
     [/salz|salt/, 'salt', 'Salz', 'g'],
   ];
   const nutrOf = (n) => { for (const w of NUT_WORDS) if (w[0].test(n)) return w; return null; };
-  const disp = (f) => (f.src === 'tr' ? f.tr : f.n.split(/,\s/)[0]) + (f.src === 'chain' && f.brand ? ' von ' + f.brand : '');
-  const qualNote = (f) => f.q === 'est' ? ' (Schätzwert)' : (f.src === 'off' || f.src === 'com' || f.src === 'chain') ? ' (Herstellerangabe)' : '';
+  /* Antworttexte: Deutsch oder Englisch; Spanisch/Türkisch übersetzt MC_X (sprache.js) aus dem Englischen */
+  const T = (de, en) => api.lang !== 'en' ? de : typeof window !== 'undefined' && window.MC_X ? window.MC_X(en, true) : en;
+  const W = (w) => T(w[2], ({ kcal: 'calories', p: 'protein', c: 'carbs', sug: 'sugar', fib: 'fibre', sat: 'saturated fat', f: 'fat', salt: 'salt' })[w[1]] || w[2]);
+  const disp = (f) => (f.src === 'tr' ? f.tr : (api.lang === 'en' && f.en || f.n).split(/,\s/)[0]) + (f.src === 'chain' && f.brand ? T(' von ', ' – ') + f.brand : '');
+  const qualNote = (f) => f.q === 'est' ? T(' (Schätzwert)', ' (estimate)') : (f.src === 'off' || f.src === 'com' || f.src === 'chain') ? T(' (Herstellerangabe)', ' (manufacturer data)') : '';
 
   async function daySummaryText() {
     const list = await getDay(today()); const t = sumEntries(list); const g = await getGoals(); const w = await getWater();
-    if (!list.length) return `Heute ist noch nichts eingetragen. Dein Ziel sind ${fmt(g.kcal)} Kalorien und ${fmt(g.p)} Gramm Eiweiß.`;
+    if (!list.length) return T(`Heute ist noch nichts eingetragen. Dein Ziel sind ${fmt(g.kcal)} Kalorien und ${fmt(g.p)} Gramm Eiweiß.`, `Nothing logged today yet. Your goal is ${fmt(g.kcal)} calories and ${fmt(g.p)} grams of protein.`);
     const rest = g.kcal - t.kcal; const pr = g.p - t.p;
-    let s = `Heute hast du ${fmt(t.kcal)} von ${fmt(g.kcal)} Kalorien. `;
-    s += rest >= 0 ? `Du hast noch ${fmt(rest)} übrig. ` : `Du liegst ${fmt(-rest)} drüber. `;
-    s += `Eiweiß: ${fmt(t.p)} von ${fmt(g.p)} Gramm`;
-    s += pr > 5 ? `, es fehlen noch ${fmt(pr)}. ` : ', Ziel erreicht – stark! ';
-    s += `Kohlenhydrate ${fmt(t.c)} Gramm, Fett ${fmt(t.f)} Gramm. Wasser: ${fmt(w / 1000, 1)} Liter.`;
+    let s = T(`Heute hast du ${fmt(t.kcal)} von ${fmt(g.kcal)} Kalorien. `, `Today you've had ${fmt(t.kcal)} of ${fmt(g.kcal)} calories. `);
+    s += rest >= 0 ? T(`Du hast noch ${fmt(rest)} übrig. `, `You have ${fmt(rest)} left. `) : T(`Du liegst ${fmt(-rest)} drüber. `, `You're ${fmt(-rest)} over. `);
+    s += pr > 5 ? T(`Eiweiß: ${fmt(t.p)} von ${fmt(g.p)} Gramm, es fehlen noch ${fmt(pr)}. `, `Protein: ${fmt(t.p)} of ${fmt(g.p)} grams, ${fmt(pr)} to go. `) : T(`Eiweiß: ${fmt(t.p)} von ${fmt(g.p)} Gramm, Ziel erreicht – stark! `, `Protein: ${fmt(t.p)} of ${fmt(g.p)} grams, goal reached – great! `);
+    s += T(`Kohlenhydrate ${fmt(t.c)} Gramm, Fett ${fmt(t.f)} Gramm. Wasser: ${fmt(w / 1000, 1)} Liter.`, `Carbs ${fmt(t.c)} grams, fat ${fmt(t.f)} grams. Water: ${fmt(w / 1000, 1)} litres.`);
     return s;
   }
   // gute, alltagstaugliche Eiweißquellen aus der echten Datenbank auswählen
@@ -883,9 +885,9 @@
       .map((f) => { const p = defaultPortion(f); const nu = nutrients(f, p.g); return { f, p, nu, ratio: nu.p / Math.max(1, nu.kcal) }; })
       .filter((x) => need === 'any' || restK <= 0 || x.nu.kcal <= Math.max(150, restK))
       .sort((a, b) => b.ratio - a.ratio).slice(0, 4);
-    if (!picks.length) return 'Ich habe gerade keine passende Empfehlung.';
-    let s = restP > 5 ? `Dir fehlen noch ${fmt(restP)} Gramm Eiweiß bei ${fmt(Math.max(0, restK))} Kalorien übrig. Gute Optionen: ` : 'Eiweißreiche Optionen: ';
-    s += picks.map((x) => `${disp(x.f).split(',')[0]} (${x.p.label.replace(/^1 /, '')}, ${fmt(x.p.g)} g) mit ${fmt(x.nu.p)} g Eiweiß und ${fmt(x.nu.kcal)} kcal`).join('; ') + '.';
+    if (!picks.length) return T('Ich habe gerade keine passende Empfehlung.', 'I have no matching suggestion right now.');
+    let s = restP > 5 ? T(`Dir fehlen noch ${fmt(restP)} Gramm Eiweiß bei ${fmt(Math.max(0, restK))} Kalorien übrig. Gute Optionen: `, `You still need ${fmt(restP)} grams of protein with ${fmt(Math.max(0, restK))} calories left. Good options: `) : T('Eiweißreiche Optionen: ', 'High-protein options: ');
+    s += picks.map((x) => `${disp(x.f).split(',')[0]} (${T(x.p.label.replace(/^1 /, '') + ', ', '')}${fmt(x.p.g)} g) ${T('mit', '–')} ${fmt(x.nu.p)} g ${T('Eiweiß und', 'protein')}${T('', ',')} ${fmt(x.nu.kcal)} kcal`).join('; ') + '.';
     return s;
   }
 
@@ -907,9 +909,9 @@
       if (/^(ja|jo|jep|jap|ok|okay|passt|genau|richtig|speicher|speichern|eintragen|trag ein|mach|klar|yes|sure|bestaetigen)\b/.test(n)) {
         const p = pending; pending = null; let c = 0;
         for (const it of p.items) { if (it.water) { await addWater(it.grams); c++; } else if (it.food && it.grams) { await addEntry({ food: it.food, grams: it.grams, meal: p.meal, date: p.date, label: it.label }); c++; } }
-        return { kind: 'saved', text: `Erledigt, ${c} ${c === 1 ? 'Eintrag' : 'Einträge'} gespeichert. ` + await daySummaryText() };
+        return { kind: 'saved', text: T(`Erledigt, ${c} ${c === 1 ? 'Eintrag' : 'Einträge'} gespeichert. `, `Done, ${c} ${c === 1 ? 'entry' : 'entries'} saved. `) + await daySummaryText() };
       }
-      if (/^(nein|ne|nee|abbrechen|stopp|stop|falsch|no|cancel|vergiss)\b/.test(n)) { pending = null; return { kind: 'cancel', text: 'Okay, nichts eingetragen. Sag es mir einfach nochmal anders oder korrigiere es in der Ernährungsseite.' }; }
+      if (/^(nein|ne|nee|abbrechen|stopp|stop|falsch|no|cancel|vergiss)\b/.test(n)) { pending = null; return { kind: 'cancel', text: T('Okay, nichts eingetragen. Sag es mir einfach nochmal anders oder korrigiere es in der Ernährungsseite.', 'Okay, nothing logged. Just tell me again in other words or correct it on the nutrition page.') }; }
     }
     // Wasser
     const wm = n.match(/(\d+(?:[.,]\d+)?|ein|eine|zwei|drei|vier|fuenf|halbe?n?)\s*(ml|l|liter|glas|glaeser|flaschen?)\s*(?:wasser|water)/) || (/(wasser|water) getrunken|getrunken.*wasser/.test(n) ? [null, '1', 'glas'] : null);
@@ -917,13 +919,13 @@
       const q = NUMW[wm[1]] != null ? NUMW[wm[1]] : parseFloat(wm[1].replace(',', '.'));
       const ml = /^l|liter/.test(wm[2]) ? q * 1000 : wm[2] === 'ml' ? q : /flasche/.test(wm[2]) ? q * 500 : q * 250;
       const tot = await addWater(ml); const g = await getGoals();
-      return { kind: 'water', text: `${fmt(ml)} Milliliter Wasser eingetragen. Heute: ${fmt(tot / 1000, 1)} von ${fmt(g.water / 1000, 1)} Litern.` };
+      return { kind: 'water', text: T(`${fmt(ml)} Milliliter Wasser eingetragen. Heute: ${fmt(tot / 1000, 1)} von ${fmt(g.water / 1000, 1)} Litern.`, `${fmt(ml)} millilitres of water logged. Today: ${fmt(tot / 1000, 1)} of ${fmt(g.water / 1000, 1)} litres.`) };
     }
     // Gewicht
     const gm = n.match(/(?:ich wiege|mein gewicht (?:ist|betraegt)|gewicht|i weigh)\s*(?:heute\s*)?(\d{2,3}(?:[.,]\d)?)\s*(?:kg|kilo)?/);
     if (gm) {
       const kg = parseFloat(gm[1].replace(',', '.')); const ws = await addWeight(kg); const prev = ws.length > 1 ? ws[ws.length - 2] : null;
-      let s = `Gewicht ${fmt(kg, 1)} Kilo gespeichert.`; if (prev) { const d = kg - prev.kg; s += d === 0 ? ' Gleich wie beim letzten Mal.' : ` Das sind ${fmt(Math.abs(d), 1)} Kilo ${d < 0 ? 'weniger' : 'mehr'} als am ${prev.date.split('-').reverse().join('.')}.`; }
+      let s = T(`Gewicht ${fmt(kg, 1)} Kilo gespeichert.`, `Weight of ${fmt(kg, 1)} kilos saved.`); if (prev) { const d = kg - prev.kg; s += d === 0 ? T(' Gleich wie beim letzten Mal.', ' Same as last time.') : T(` Das sind ${fmt(Math.abs(d), 1)} Kilo ${d < 0 ? 'weniger' : 'mehr'} als am ${prev.date.split('-').reverse().join('.')}.`, d < 0 ? ` That's ${fmt(Math.abs(d), 1)} kilos less than last time.` : ` That's ${fmt(Math.abs(d), 1)} kilos more than last time.`); }
       return { kind: 'weight', text: s };
     }
     // Tagesbilanz
@@ -936,29 +938,30 @@
       const w = nutrOf(cm[1]) || NUT_WORDS[1]; const a = search(cm[2], { limit: 1 })[0]; const b = search(cm[3], { limit: 1 })[0];
       if (a && b) {
         const va = a[w[1]]; const vb = b[w[1]];
-        if (va == null || vb == null) return { kind: 'compare', text: `Für eines der beiden ist ${w[2]} unbekannt.` };
+        if (va == null || vb == null) return { kind: 'compare', text: T(`Für eines der beiden ist ${w[2]} unbekannt.`, `The value for ${W(w)} is unknown for one of the two.`) };
         const win = va === vb ? null : va > vb ? a : b;
-        return { kind: 'compare', text: `Pro 100 Gramm: ${disp(a)} hat ${fmt(va, 1)} ${w[3]} ${w[2]}, ${disp(b)} hat ${fmt(vb, 1)} ${w[3]}. ` + (win ? `Mehr hat also ${disp(win).split(',')[0]}.` : 'Beide gleich.') };
+        return { kind: 'compare', text: T(`Pro 100 Gramm: ${disp(a)} hat ${fmt(va, 1)} ${w[3]} ${w[2]}, ${disp(b)} hat ${fmt(vb, 1)} ${w[3]}. `, `Per 100 grams (${W(w)}): ${disp(a)} ${fmt(va, 1)} ${w[3]}, ${disp(b)} ${fmt(vb, 1)} ${w[3]}. `) + (win ? T(`Mehr hat also ${disp(win).split(',')[0]}.`, `So ${disp(win).split(',')[0]} has more.`) : T('Beide gleich.', 'Both the same.')) };
       }
     }
     // Nährwertfrage
     const nq = parseNutrQuestion(n);
     if (nq) {
       const parsed = parseMeal(nq.item); const it = parsed.items.find((i) => i.food);
-      if (!it) return { kind: 'unknown', text: `Dazu finde ich in der Offline-Datenbank nichts. Probier die Online-Suche oder den Barcode-Scanner in der Ernährungsseite.` };
+      if (!it) return { kind: 'unknown', text: T('Dazu finde ich in der Offline-Datenbank nichts. Probier die Online-Suche oder den Barcode-Scanner in der Ernährungsseite.', 'I can’t find that in the offline database. Try the online search or the barcode scanner on the nutrition page.') };
       const f = it.food; const hasAmount = !!(it.unit || it.size || (it.qty != null && it.qty !== 1)); const grams = it.grams;
       const nu = nutrients(f, grams); const w = nq.w;
-      const per100 = f[w[1]]; const unitW = f.unit === 'ml' ? 'Milliliter' : 'Gramm';
-      if (per100 == null && w[1] !== 'kcal') return { kind: 'nutr', text: `Für ${disp(f)} ist der Wert für ${w[2]} unbekannt.` };
+      const per100 = f[w[1]]; const unitW = f.unit === 'ml' ? T('Milliliter', 'ml') : T('Gramm', 'g');
+      const val = (v) => w[3] === 'kcal' ? T(`${fmt(v)} Kalorien`, `${fmt(v)} calories`) : T(`${fmt(v, 1)} Gramm ${w[2]}`, `${fmt(v, 1)} g ${W(w)}`), macros = (v) => T(` Dazu ${fmt(v.p)} g Eiweiß, ${fmt(v.c)} g Kohlenhydrate und ${fmt(v.f)} g Fett.`, ` Plus ${fmt(v.p)} g protein, ${fmt(v.c)} g carbs and ${fmt(v.f)} g fat.`);
+      if (per100 == null && w[1] !== 'kcal') return { kind: 'nutr', text: T(`Für ${disp(f)} ist der Wert für ${w[2]} unbekannt.`, `The value for ${W(w)} is unknown for ${disp(f)}.`) };
       if (f.unit === 'portion') {
         const v = nutrients(f, grams);
-        let t = `${disp(f)} (Herstellerangabe): ${fmt(v[w[1]], w[1] === 'kcal' ? 0 : 1)} ${w[3] === 'kcal' ? 'Kalorien' : 'Gramm ' + w[2]}${grams !== 100 ? ' bei ' + fmt(grams / 100, 1) + ' Portionen' : ' pro Portion'}.`;
-        if (nq.all || w[1] === 'kcal') t += ` Dazu ${fmt(v.p)} g Eiweiß, ${fmt(v.c)} g Kohlenhydrate und ${fmt(v.f)} g Fett.`;
+        let t = `${disp(f)}${T(' (Herstellerangabe)', ' (manufacturer data)')}: ${val(v[w[1]])}${grams !== 100 ? T(` bei ${fmt(grams / 100, 1)} Portionen`, ` (${fmt(grams / 100, 1)} servings)`) : T(' pro Portion', ' per serving')}.`;
+        if (nq.all || w[1] === 'kcal') t += macros(v);
         return { kind: 'nutr', text: t, food: f };
       }
-      let s = `${disp(f)}${qualNote(f)}: ${fmt(per100, w[1] === 'kcal' ? 0 : 1)} ${w[3] === 'kcal' ? 'Kalorien' : 'Gramm ' + w[2]} pro 100 ${unitW}. `;
-      s += `${hasAmount ? 'Bei deiner Menge' : 'Bei ' + (it.label || '1 Portion').replace(/^1 /, '1 ')} (${fmt(grams)} ${f.unit === 'ml' ? 'ml' : 'g'}) sind das ${fmt(nu[w[1]], w[1] === 'kcal' ? 0 : 1)} ${w[3] === 'kcal' ? 'Kalorien' : 'Gramm'}.`;
-      if (nq.all || w[1] === 'kcal') s += ` Dazu ${fmt(nu.p)} g Eiweiß, ${fmt(nu.c)} g Kohlenhydrate und ${fmt(nu.f)} g Fett.`;
+      let s = `${disp(f)}${qualNote(f)}: ${val(per100)} ${T('pro 100', '/ 100')} ${unitW}. `;
+      s += api.lang === 'en' ? `${fmt(grams)} ${f.unit === 'ml' ? 'ml' : 'g'}: ${val(nu[w[1]])}.` : `${hasAmount ? 'Bei deiner Menge' : 'Bei ' + (it.label || '1 Portion').replace(/^1 /, '1 ')} (${fmt(grams)} ${f.unit === 'ml' ? 'ml' : 'g'}) sind das ${fmt(nu[w[1]], w[1] === 'kcal' ? 0 : 1)} ${w[3] === 'kcal' ? 'Kalorien' : 'Gramm'}.`;
+      if (nq.all || w[1] === 'kcal') s += macros(nu);
       return { kind: 'nutr', text: s, food: f };
     }
     // Empfehlungen
@@ -967,15 +970,15 @@
     // Mahlzeit eintragen
     if ((/\b(gegessen|getrunken|hatte|trage|trag|eintragen|notier\w*|ate|had|drank|log)\b/.test(n) && !/^(was|wie|welche\w*|wann|soll|kann|what|how|which)\b/.test(n)) || /^\d+\s*(g|gramm|ml)\b/.test(n)) {
       const r = parseMeal(text); const items = r.items.filter((i) => i.food || i.water);
-      if (!items.length) return { kind: 'unknown', text: 'Ich konnte keine Lebensmittel erkennen. Sag zum Beispiel: 250 Gramm gekochter Reis und 200 Gramm Putenbrust.' };
+      if (!items.length) return { kind: 'unknown', text: T('Ich konnte keine Lebensmittel erkennen. Sag zum Beispiel: 250 Gramm gekochter Reis und 200 Gramm Putenbrust.', 'I couldn’t recognise any food. Say for example: 250 grams of cooked rice and 200 grams of turkey breast.') };
       pending = { meal: r.meal, date: r.date, items };
       const tot = items.filter((i) => i.food).reduce((a, i) => { const nu = nutrients(i.food, i.grams); a.k += nu.kcal || 0; a.p += nu.p || 0; return a; }, { k: 0, p: 0 });
-      const parts = items.map((i) => i.water ? `${fmt(i.grams)} ml Wasser` : `${disp(i.food)} (${i.label || fmt(i.grams) + ' g'}${i.est ? ', geschätzte Menge' : ''})`);
+      const parts = items.map((i) => i.water ? T(`${fmt(i.grams)} ml Wasser`, `${fmt(i.grams)} ml water`) : `${disp(i.food)} (${T(i.label, '') || fmt(i.grams) + ' g'}${i.est ? T(', geschätzte Menge', ', estimated') : ''})`);
       const missed = r.items.filter((i) => !i.food && !i.water).map((i) => i.query);
-      let s = `Ich habe erkannt: ${parts.join(', ')}. Zusammen etwa ${fmt(tot.k)} Kalorien und ${fmt(tot.p)} Gramm Eiweiß. `;
-      if (missed.length) s += `Nicht gefunden: ${missed.join(', ')}. `;
-      if (items.some((i) => i.flags && i.flags.includes('rohgekocht'))) s += 'Achtung, prüf kurz ob roh oder gekocht gemeint ist. ';
-      s += `Soll ich das als ${(api.lang === 'en' ? MEAL_EN : MEAL_DE)[r.meal]} eintragen?`;
+      let s = T('Ich habe erkannt: ', 'I recognised: ') + parts.join(', ') + '. ' + T(`Zusammen etwa ${fmt(tot.k)} Kalorien und ${fmt(tot.p)} Gramm Eiweiß. `, `About ${fmt(tot.k)} calories and ${fmt(tot.p)} grams of protein in total. `);
+      if (missed.length) s += T('Nicht gefunden: ', 'Not found: ') + missed.join(', ') + '. ';
+      if (items.some((i) => i.flags && i.flags.includes('rohgekocht'))) s += T('Achtung, prüf kurz ob roh oder gekocht gemeint ist. ', 'Please check whether raw or cooked is meant. ');
+      s += T(`Soll ich das als ${MEAL_DE[r.meal]} eintragen?`, `Shall I log this as ${String(MEAL_EN[r.meal]).toLowerCase()}?`);
       return { kind: 'confirm', text: s, pending };
     }
     return null; // nicht zuständig → bestehender Coach antwortet

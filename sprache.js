@@ -1,0 +1,79 @@
+/* =====================================================================
+   WEITERE SPRACHEN (Spanisch, Türkisch) – Übersetzer
+   Die App ist deutsch geschrieben und bringt Englisch mit. Für jede weitere
+   Sprache gibt es eine Datei sprache-<kürzel>.js mit „English“ → Übersetzung.
+   Wird nur geladen, wenn die Sprache eingestellt ist. Fehlt ein Text,
+   bleibt er englisch. {} = Platzhalter, {1} {2} = Platzhalter in anderer Reihenfolge.
+   MC_X(text)      übersetzt Englisch (auch HTML und Listen)
+   MC_X(text,true) wandelt zusätzlich englische Zahlen um (1,234.5 → 1.234,5)
+   MC_X.done(text) true = ist schon übersetzt
+   MC_QEN(frage)   macht aus einer Frage in der Sprache eine englische (für den Coach ohne Internet)
+   MC_QEN.food(q)  dasselbe für die Lebensmittelsuche (Suchwörter der Datenbank sind deutsch)
+   ===================================================================== */
+window.MC_SPRACHE=function(P){
+  const HAS=/[A-Za-zÀ-ɏ]/, flat=s=>s.replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim();
+  const D=new Map(), out=new Set(), low=new Set(), mark=f=>{ if(out.size>30000){ out.clear(); low.clear(); base(); } if(!D.has(f)) out.add(f); low.add(f.toLowerCase()); }, base=()=>{ for(const v of D.values()) mark(flat(v)); }, rev=new Map(), pats=[], cache=new Map();
+  for(const k in P.d){ const f=flat(k);
+    if(!/\{\d*\}/.test(k)){ D.set(f,P.d[k]); continue; }
+    const lit=f.split(/\{\d*\}/), letters=lit.join('').replace(/[^A-Za-z]/g,'').length;
+    pats.push({re:new RegExp('^'+lit.map(x=>x.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&')).join('([\\s\\S]*?)')+'$'),key:lit.slice().sort((a,b)=>b.length-a.length)[0],t:P.d[k],n:letters}); }
+  pats.sort((a,b)=>b.n-a.n);
+  base();
+  const num=s=>s.replace(/(<[^>]*>|https?:\S+)|(^|[^\d.,\w])(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?(?![\d]|[.,]\d)/g,(m,skip,p,a,b)=>skip||p+a.replace(/,/g,'.')+(b?b.replace('.',','):''));
+  const miss=new Set(); let bad=false;
+  function look(c,nm){
+    let r=D.get(c); if(r!==undefined) return r;
+    if(out.has(c)) return c;
+    const a=c[0], b=a===a.toLowerCase()?a.toUpperCase():a.toLowerCase();
+    if(a!==b&&(r=D.get(b+c.slice(1)))!==undefined) return (b===b.toLowerCase()?r[0].toLocaleUpperCase(P.lang):r[0].toLocaleLowerCase(P.lang))+r.slice(1);
+    if(low.has(c.toLowerCase())) return c;
+    let m=c.match(/^([\s\S]*?[^\s:!?….,])(\s*[:!?….,]+)$/); if(m&&(r=D.get(m[1]))!==undefined) return r+m[2];
+    m=c.match(/^([^A-Za-zÀ-ɏ\d<{]+)([\s\S]+)$/); if(m&&(r=look(m[2],nm))!==null) return m[1]+r;
+    m=c.match(/^([\s\S]+?)(["'”’»)]+[.!]?)$/); if(m&&(r=D.get(m[1]))!==undefined) return r+m[2];
+    for(const p of pats){ if(!c.includes(p.key)||!(m=c.match(p.re))) continue;
+      let ok=true, i=0; const g=m.slice(1).map(x=>{ if(!HAS.test(x)) return nm?num(x):x; const f=flat(x), y=f?look(f,nm):x; if(y===null){ if(p.n<6) ok=false; return x; } return x.replace(x.trim(),()=>y); });
+      if(ok) return p.t.replace(/\{(\d*)\}/g,(x,k)=>g[k?k-1:i++]||''); }
+    if(/<[a-z/]/i.test(c)) return parts(c,/(<[^>]*>)/,nm);
+    for(const d of [' · ',' • ']) if(c.includes(d)) return parts(c,new RegExp('('+d+')'),nm);
+    m=c.match(/^(\d+[.)]\s+)([\s\S]+)$/); if(m) return (r=look(m[2],nm))===null?null:m[1]+r;
+    if(/[.!?…:]["”)]?\s+\S/.test(c)&&(r=parts(c,/([.!?…:]["”)]?\s+)/,nm))!==null) return r;
+    for(const d of [' – ',' — ',' / ',', ',' + ',' (']) if(c.includes(d)&&(r=parts(c,new RegExp('('+d.replace(/[+(]/,'\\$&')+')'),nm))!==null) return r;
+    return null; }
+  /* an Trennern zerlegen: ganze Teile suchen, Satzzeichen des Trenners dürfen zum Text gehören („Done!“) */
+  function parts(c,re,nm){ let hit=false; const a=c.split(re);
+    for(let i=0;i<a.length;i+=2){ const x=a[i]; if(!x||!HAS.test(x)){ if(nm&&x) a[i]=num(x); continue; }
+      const f=flat(x), sep=(a[i+1]||'').match(/^[.!?…:]["”)]?/); let r=sep?D.get(f+sep[0]):undefined;
+      if(r!==undefined){ a[i]=x.replace(x.trim(),()=>r); a[i+1]=a[i+1].slice(sep[0].length); hit=true; continue; }
+      r=look(f,nm); if(r===null){ bad=true; if(nm) a[i]=num(x); } else { a[i]=x.replace(x.trim(),()=>r); hit=true; } }
+    return hit?a.join(''):null; }
+  function X(s,nm){
+    if(Array.isArray(s)) return s.map(x=>X(x,nm));
+    if(s&&typeof s==='object'){ const o={}; for(const k in s) o[k]=X(s[k],nm); return o; }
+    if(typeof s!=='string'||!s) return s;
+    if(!HAS.test(s)) return nm?num(s):s;
+    const k=(nm?'1':'0')+s; if(cache.has(k)) return cache.get(k);
+    const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/), c=flat(m[2]); bad=false; let r=look(c,nm);
+    if(r===null&&m[2].includes('\n')){ const l=m[2].split('\n').map(x=>X(x,nm)).join('\n'); if(l!==m[2]) r=l; }
+    if(r===null||bad) miss.add(c); /* zum Nachschauen: was fehlt noch? */
+    const o=r===null?(nm?num(s):s):m[1]+r+m[3];
+    if(r!==null){ mark(flat(o)); if(o.includes('<')) for(const x of o.split(/<[^>]*>/)) if(HAS.test(x)) mark(flat(x)); if(o.includes('\n')) for(const x of o.split('\n')) if(HAS.test(x)) mark(flat(x)); if(o.length<120) rev.set(fold(o),c); }
+    if(cache.size>8000) cache.clear(); cache.set(k,o); return o; }
+  const fold=s=>s.toLocaleLowerCase(P.lang).replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9%,.+]+/g,' ').replace(/([.,])(?!\d)/g,' ').replace(/\s+/g,' ').trim();
+  let words=null, wordsOf=null;
+  /* names: weitere englische Namen (Übungen, Muskeln, Gerichte), die in der Frage in der Landessprache vorkommen können */
+  function qen(q,names){ const f=fold(String(q||'')); if(!f) return q; if(rev.has(f)) return rev.get(f);
+    if(names&&names!==wordsOf&&names.length){ wordsOf=names; words=names.map(n=>[fold(X(n).replace(/\(.*?\)/g,'')),n]).filter(x=>x[0].length>3).sort((a,b)=>b[0].length-a[0].length); }
+    let t=' '+f+' '; for(const [a,b] of words||[]) if(t.includes(' '+a+' ')) t=t.replace(' '+a+' ',' '+b.toLowerCase()+' ');
+    for(const [a,b] of P.q) t=t.replace(a,b);
+    return t.replace(/\s+/g,' ').trim(); }
+  window.MC_X=X; window.MC_QEN=qen; X.lang=P.lang; X.miss=miss; X.num=num; X.loc=P.loc; X.done=s=>out.has(flat(s));
+  X.say=t=>P.say.reduce((a,[x,y])=>a.replace(x,y),t);
+  qen.food=q=>{ let t=fold(q); for(const [a,b] of P.food) t=t.replace(a,b); return t.replace(/\s+/g,' ').trim()||q; }; };
+/* Seite laufend übersetzen (für Seiten ohne eigene Übersetzungsschicht) */
+window.MC_XPAGE=function(f){ const T=f||(s=>MC_X(s)), A=['placeholder','title','aria-label','alt'], S={SCRIPT:1,STYLE:1,TEXTAREA:1};
+  const text=n=>{ const p=n.parentNode; if(!p||S[p.nodeName]||(p.closest&&p.closest('[translate="no"]'))) return; const t=T(n.data); if(t!==n.data) n.data=t; };
+  const el=e=>{ for(const a of A){ const v=e.getAttribute(a); if(v){ const t=T(v); if(t!==v) e.setAttribute(a,t); } } };
+  const walk=r=>{ if(r.nodeType===3) return text(r); if(r.nodeType!==1||S[r.nodeName]) return; el(r); const w=document.createTreeWalker(r,5); let n; while(n=w.nextNode()) n.nodeType===3?text(n):S[n.nodeName]||el(n); };
+  walk(document.documentElement); document.title=T(document.title);
+  new MutationObserver(ms=>{ for(const m of ms) m.type==='characterData'?text(m.target):m.type==='attributes'?el(m.target):m.addedNodes.forEach(walk); }).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:A});
+  for(const k of ['confirm','alert']){ const o=window[k].bind(window); window[k]=m=>o(T(String(m))); } };

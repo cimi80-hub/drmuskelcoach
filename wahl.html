@@ -97,7 +97,7 @@ footer a{margin:0 8px}
     h.textContent=''; t.t.forEach(function(z){ var s=document.createElement('span'); s.textContent=z; h.appendChild(s); });
     document.querySelectorAll('[data-t]').forEach(function(e){ e.textContent=t[e.dataset.t]; });
     document.querySelectorAll('[data-ziel=ios]').forEach(function(a){ a.href=t.s; });
-    document.querySelectorAll('[data-ziel=android]').forEach(function(a){ a.href='/?start='+(l==='de'?'de':'en'); });
+    document.querySelectorAll('[data-ziel=android]').forEach(function(a){ a.href='/?start='+(/^(de|es|tr)$/.test(l)?l:'en'); });
     if(besuche){ $('besuche').textContent=t.v+': '+besuche.toLocaleString(l)+(ich?' ✓':''); $('besuche').hidden=false; }
     $('mehr').textContent=t.m+' ↓';
     var vu='/homepage/alle-funktionen-'+(l==='de'?'de':'en'), v=$('video');

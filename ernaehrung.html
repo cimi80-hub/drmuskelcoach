@@ -410,7 +410,7 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
     </div>
     <div class="card">
       <h3>Sprache / Language</h3>
-      <select id="lang" style="margin-top:8px"><option value="de">Deutsch</option><option value="en">English</option></select>
+      <select id="lang" style="margin-top:8px"><option value="de">Deutsch</option><option value="en">English</option><option value="es">Español</option><option value="tr">Türkçe</option></select>
     </div>
     <div class="card">
       <h3 data-t="data">Daten & Quellen</h3>
@@ -435,8 +435,10 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 
 <script>/* Lite-Version: Ernährung gehört zur Vollversion → zurück zur App mit Hinweis */
 try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_upsell','nutrition'); location.replace('index.html'); } }catch(e){}</script>
+<script>/* Spanisch, Türkisch: Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js) */
+try{ const l=(localStorage.getItem('mc_lang')||'').replace(/"/g,''); if(l&&l!=='de') document.write('<script src="sprache.js"><\/script>'); if(l==='es'||l==='tr') document.write('<script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
 <script src="ki-zustimmung.js"></script>
-<script src="food-engine.js?v=3"></script>
+<script src="food-engine.js?v=4"></script>
 <script src="foodscan/foodscan-core.js" defer></script>
 <script src="foodscan/foodscan.js" defer></script>
 <script src="foodscan/drink-vision.js?v=1" defer></script>
@@ -462,9 +464,12 @@ const T = {
  de:{back:'‹ Training',title:'Ernährung',eaten:'gegessen',goal:'Ziel',protein:'Eiweiß',carbs:'Kohlenhydrate',fat:'Fett',water:'Wasser',copyDay:'Ganzen Vortag kopieren',addTo:'Hinzufügen zu:',scan:'Barcode',online:'Online',own:'Eigenes',recipe:'Rezept',coachTitle:'Ernährungs-Coach',coachHint:'Sag oder schreib, was du gegessen hast – oder frag nach Nährwerten.',week:'Woche',month:'Monat',kcalChart:'Kalorien pro Tag',weight:'Gewichtsverlauf',save:'Speichern',goals:'Tagesziele',calc:'Ziele berechnen',data:'Daten & Quellen',xfer:'Daten exportieren & importieren',xferHint:'Der Export sichert dein Tagebuch, Wasser, Gewicht und eigene Lebensmittel in einer Datei. Beim Import kommt nur dazu, was hier noch fehlt.',exp:'⬇︎ Exportieren',imp:'⬆︎ Importieren',impShot:'🖼️ Aus Screenshot übernehmen',today:'Heute',search:'Suchen',history:'Verlauf',goalsTab:'Ziele',recipesTab:'Rezepte',left:'kcal übrig',over:'kcal zu viel',add:'+ Hinzufügen',yesterday:'Vom Vortag',all:'Alle',favs:'Favoriten',recent:'Zuletzt',frequent:'Häufig',mine:'Eigene'},
  en:{back:'‹ Training',title:'Nutrition',eaten:'eaten',goal:'goal',protein:'Protein',carbs:'Carbs',fat:'Fat',water:'Water',copyDay:'Copy previous day',addTo:'Add to:',scan:'Barcode',online:'Online',own:'Custom',recipe:'Recipe',coachTitle:'Nutrition coach',coachHint:'Say or type what you ate – or ask about nutrients (German works best).',week:'Week',month:'Month',kcalChart:'Calories per day',weight:'Body weight',save:'Save',goals:'Daily goals',calc:'Calculate goals',data:'Data & sources',xfer:'Export & import data',xferHint:'The export saves your diary, water, weight and own foods in one file. An import only adds what is missing here.',exp:'⬇︎ Export',imp:'⬆︎ Import',impShot:'🖼️ Import from screenshot',today:'Today',search:'Search',history:'History',goalsTab:'Goals',recipesTab:'Recipes',left:'kcal left',over:'kcal over',add:'+ Add',yesterday:'From yesterday',all:'All',favs:'Favourites',recent:'Recent',frequent:'Frequent',mine:'Custom'}};
 const t = (k) => (T[F.lang]||T.de)[k] || T.de[k] || k;
-const mealName = (m) => (F.lang==='en'?F.MEAL_EN:F.MEAL_DE)[m];
+/* F.lang bleibt bei Spanisch/Türkisch 'en'; XL = Sprache auf dem Bildschirm */
+const XL = () => F.lang==='en'&&window.MC_X ? MC_X.lang : F.lang, X = (s) => window.MC_X ? MC_X(s,true) : s;
+const LOC = () => ({de:'de-DE',en:'en-GB',es:'es-ES',tr:'tr-TR'})[XL()], SPL = () => XL()==='en' ? 'en-US' : LOC();
+const mealName = (m) => F.lang==='en'?X(F.MEAL_EN[m]):F.MEAL_DE[m];
 const fname = (f) => (F.lang==='en' && f.en) ? f.en : f.n;
-function applyLang(){ $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t)); document.documentElement.lang=F.lang; }
+function applyLang(){ $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t)); document.documentElement.lang=XL(); $('#lang').value=XL(); }
 
 function toast(msg){ const el=$('#toast'); el.textContent=msg; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2200); }
 function qBadge(f){ if(f.src==='usda') return '<span class="badge ref">USDA-Referenz</span>'; const m={ref:['ref','BLS-Referenzwert'],mfr:['mfr','Herstellerangabe'],est:['est','Schätzwert'],user:['user','Eigenes'],recipe:['user','Rezept']}; const b=m[f.q]||m.ref; return `<span class="badge ${b[0]}">${b[1]}</span>`; }
@@ -480,12 +485,12 @@ function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheetBg').classLi
 $('#sheetBg').onclick=closeSheet;
 
 // ---------- HEUTE ----------
-function dayLabel(d){ if(d===F.today()) return t('today'); if(d===F.addDays(F.today(),-1)) return F.lang==='en'?'Yesterday':'Gestern'; const [y,m,dd]=d.split('-'); return new Date(y,m-1,dd).toLocaleDateString(F.lang==='en'?'en-GB':'de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}); }
+function dayLabel(d){ if(d===F.today()) return t('today'); if(d===F.addDays(F.today(),-1)) return F.lang==='en'?'Yesterday':'Gestern'; const [y,m,dd]=d.split('-'); return new Date(y,m-1,dd).toLocaleDateString(LOC(),{weekday:'short',day:'2-digit',month:'2-digit'}); }
 $('#dPrev').onclick=()=>{day=F.addDays(day,-1);renderDay();};
 $('#dNext').onclick=()=>{day=F.addDays(day,1);renderDay();};
 
 /* Vor jeder Übertragung an Google Gemini: Zustimmung (ki-zustimmung.js) */
-const aiAllowed=again=>window.AIConsent?AIConsent.ask(F.lang,again):Promise.resolve(false), aiMinor=()=>!!window.AIConsent&&AIConsent.minor();
+const aiAllowed=again=>window.AIConsent?AIConsent.ask(XL(),again):Promise.resolve(false), aiMinor=()=>!!window.AIConsent&&AIConsent.minor();
 /* ===== KI-Vollbild: Kamera · Stimme · Text ===== */
 let aivStream=null, aivRec=null;
 function aivClose(){ try{ aivStream&&aivStream.getTracks().forEach(t=>t.stop()); }catch(e){} aivStream=null; try{ aivRec&&aivRec.abort(); }catch(e){} aivRec=null; const v=$('#aiv'); if(v) v.remove(); document.body.style.overflow=''; }
@@ -517,7 +522,7 @@ function aiVoice(m){ $('#addMeal').value=m; const L=F.lang==='en';
   mic.onclick=()=>{ if(!SR){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); return; }
     if(on){ try{ aivRec.stop(); }catch(e){} return; }
     try{ aivRec=new SR(); }catch(e){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); return; }
-    aivRec.lang=L?'en-US':'de-DE'; aivRec.interimResults=true; aivRec.continuous=true; base=T.value?T.value.trim()+' ':''; let fin='';
+    aivRec.lang=SPL(); aivRec.interimResults=true; aivRec.continuous=true; base=T.value?T.value.trim()+' ':''; let fin='';
     aivRec.onresult=e=>{ let tmp=''; for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal) fin+=e.results[i][0].transcript+' '; else tmp+=e.results[i][0].transcript; } T.value=(base+fin+tmp).trim(); upd(); };
     aivRec.onerror=e=>{ if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')) kb(L?'Microphone not allowed – use 🎙️ on the keyboard':'Mikrofon nicht erlaubt – nutze 🎙️ auf der Tastatur'); };
     aivRec.onend=()=>{ on=false; mic.classList.remove('rec'); if(lbl.textContent===(L?'Stop recording':'Aufnahme beenden')) lbl.textContent=T.value.trim()?(L?'Record more':'Weiter aufnehmen'):(L?'Start recording':'Aufnahme starten'); upd(); };
@@ -559,7 +564,7 @@ async function mealMenu(m){
   $('#mmTo').onclick=()=>dateMealPicker(`📤 ${mealName(m)} ${L?'copy to':'kopieren nach'}`,L?'Copy':'Kopieren',F.addDays(day,1),m,async(d,mm)=>{ const n=await copyEntries(es,d,mm); closeSheet(); toast(`✓ ${n} ${L?'entries copied':'Einträge kopiert'}`); renderDay(); });
   $('#mmFrom').onclick=()=>dateMealPicker(`📥 ${L?'Copy into':'Kopieren in'} ${mealName(m)}`,L?'Copy here':'Hierher kopieren',F.addDays(day,-1),m,async(d,mm)=>{ const src=(await F.getDay(d)).filter(e=>e.meal===mm); if(!src.length){ toast(L?'Nothing there':'Dort ist nichts eingetragen'); return; } const n=await copyEntries(src,day,m); closeSheet(); toast(`✓ ${n} ${L?'entries copied':'Einträge kopiert'}`); renderDay(); });
   $('#mmSave').onclick=()=>{ openSheet(`<h2>💾 ${L?'Save as meal':'Als Mahlzeit sichern'}</h2><p class="small mut">${L?'Saved meals appear under “Own” in the search and can be added with one tap.':'Gespeicherte Mahlzeiten findest du in der Suche unter „Eigene“ und trägst sie mit einem Tipp ein.'}</p>
-      <label>Name</label><input id="svN" value="${esc(mealName(m)+' '+new Date().toLocaleDateString('de-DE'))}"><button class="pri mp-big" id="svGo" style="margin-top:14px">${L?'Save':'Speichern'}</button>`);
+      <label>Name</label><input id="svN" value="${esc(mealName(m)+' '+new Date().toLocaleDateString(LOC()))}"><button class="pri mp-big" id="svGo" style="margin-top:14px">${L?'Save':'Speichern'}</button>`);
     $('#svGo').onclick=async()=>{ const n=$('#svN').value.trim(); if(!n) return; const ings=es.map(e=>({food:Object.assign({id:e.fid||nid(),n:e.name},e.n100),grams:e.grams})); const r=F.buildRecipe(n,ings,1); r.portion={g:Math.round(ings.reduce((a,i)=>a+i.grams,0)),label:'1 Mahlzeit'}; await F.saveCustom(r); closeSheet(); toast('✓ '+(L?'Saved':'Gesichert')+': '+n); }; };
   $('#mmShare').onclick=async()=>{ const s=F.sumEntries(es); const txt=`${mealName(m)} – ${dayLabel(day)}\n`+es.map(e=>`• ${e.name}: ${amt(e,e.grams)} (${fmt(F.entryNutr(e).kcal)} kcal)`).join('\n')+`\n= ${fmt(s.kcal)} kcal · E ${fmt(s.p)} g · F ${fmt(s.f)} g · K ${fmt(s.c)} g\n— Dr. Muskel Coach`;
     try{ if(navigator.share){ await navigator.share({text:txt}); closeSheet(); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
@@ -935,7 +940,7 @@ async function mealAnalyze({img,text,hint,diary}){
   const msgs=diary?(L?['Reading the screenshot …','Collecting the entries …']:['Lese den Screenshot …','Sammle die Einträge …']):img?(L?['Recognising the dish …','Estimating the grams …','Splitting into ingredients …','Checking the database …']:['Erkenne das Gericht …','Schätze die Gramm …','Zerlege in Zutaten …','Prüfe die Datenbank …']):(L?['Understanding your text …','Estimating amounts …','Checking the database …']:['Verstehe deine Beschreibung …','Schätze die Mengen …','Prüfe die Datenbank …']);
   const tick=()=>{ if(done||!$('#anaP')) return; const p=Math.min(96,Math.round(96*(1-Math.exp(-(Date.now()-t0)/5500)))); $('#anaP').textContent=p+'%'; $('#anaArc').setAttribute('stroke-dasharray',`${p/100*C} ${C}`); if(img) $('#anaSt').textContent=msgs[Math.min(msgs.length-1,Math.floor((Date.now()-t0)/2600))]; requestAnimationFrame(tick); }; tick();
   const body=img?{img:img.split(',')[1],mime:'image/jpeg',hint:hint||''}:{text:hint?text+' – '+hint:text};
-  const send=async body=>{ try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,lang:L?'en':'de',ai18:true}),signal:AbortSignal.timeout(60000)}); return await r.json().catch(()=>null); }catch(e){ return {ok:false,error:'net'}; } };
+  const send=async body=>{ try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,lang:XL(),ai18:true}),signal:AbortSignal.timeout(60000)}); return await r.json().catch(()=>null); }catch(e){ return {ok:false,error:'net'}; } };
   let j=null, pics=[]; if(diary){ const all=await Promise.all(diary.map(x=>send({img:x.split(',')[1],mime:'image/jpeg',diary:true,today:F.today()}))); pics=all.filter(x=>x&&x.ok&&x.diary); j=pics[0]||all.find(x=>x&&!x.ok)||null; if(j&&j.ok&&!j.diary) j=null; } else j=await send(body);
   done=true; if(!$('#aiv')) return; // abgebrochen
   if(j&&j.ok){ try{ $('#anaP').textContent='100%'; $('#anaArc').setAttribute('stroke-dasharray',`${C} ${C}`); }catch(e){} await new Promise(r=>setTimeout(r,250)); }
@@ -1945,7 +1950,7 @@ function captureSheet(pre,why){
     go.disabled=true;
     if(!await aiAllowed(true)){ ocrRun(pics.table.file,pre); return; }   // ohne Zustimmung oder unter 18: Texterkennung auf dem Gerät
     st.textContent=L?'Reading the package …':'Lese die Packung …';
-    let j=null; try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:[pics.table,pics.front].filter(Boolean).map(x=>x.img.split(',')[1]),mime:'image/jpeg',lang:L?'en':'de',ai18:true}),signal:AbortSignal.timeout(60000)}); j=await r.json(); }catch(e){}
+    let j=null; try{ const r=await fetch(MP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:[pics.table,pics.front].filter(Boolean).map(x=>x.img.split(',')[1]),mime:'image/jpeg',lang:XL(),ai18:true}),signal:AbortSignal.timeout(60000)}); j=await r.json(); }catch(e){}
     if(!go.isConnected||!$('#sheet').classList.contains('on')) return;
     if(!j?.ok){ ocrRun(pics.table.file,pre); return; }
     const x=j.label; if(!x||x.kcal==null){ go.disabled=false; st.textContent=L?'The table was not readable. Photograph it closer and straight.':'Die Tabelle war nicht lesbar. Fotografiere sie näher und gerade.'; return; }
@@ -1991,7 +1996,7 @@ async function foodAI(q){ const L=F.lang==='en';
   if(!await aiAllowed()) return null;
   if(foodAIUsed()>=FOOD_AI_MAX) return L?'You have used today\'s 25 AI questions. Tomorrow I can look things up online again – until then I answer from the offline database.':'Du hast heute schon 25 KI-Fragen gestellt. Morgen kann ich wieder online nachschauen – bis dahin antworte ich aus der Offline-Datenbank.';
   const wait=bubble(L?'💭 Thinking …':'💭 Ich überlege …','co');
-  try{ const r=await fetch(FOOD_AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:q.slice(0,500),lang:L?'en':'de',mode:'food',hist:foodHist.slice(-6),ctx:await foodAICtx(),ai18:true}),signal:AbortSignal.timeout(30000)});
+  try{ const r=await fetch(FOOD_AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:q.slice(0,500),lang:XL(),mode:'food',hist:foodHist.slice(-6),ctx:await foodAICtx(),ai18:true}),signal:AbortSignal.timeout(30000)});
     const j=await r.json().catch(()=>({})); wait.remove();
     if(j.ok&&j.a){ foodAICount(); foodHist.push({r:'u',t:q},{r:'a',t:j.a}); return j.a; }
     if(j.error==='limit_food'){ try{ localStorage.setItem('dmc_food_ai',JSON.stringify({d:new Date().toDateString(),n:FOOD_AI_MAX})); }catch(e){} return L?'Today\'s 25 AI questions are used up – tomorrow it works again.':'Die 25 KI-Fragen für heute sind aufgebraucht – morgen geht es wieder.'; }
@@ -2032,7 +2037,7 @@ async function micNative(S){ if(nRec){ nRec(); return; }
   nRec=fin; btn.classList.add('rec'); if(!inp.dataset.ph) inp.dataset.ph=inp.placeholder; inp.placeholder=F.lang==='en'?'Listening … (tap again = done)':'Ich höre zu … (nochmal tippen = fertig)';
   try{ lst.push(await S.addListener('partialResults',d=>{ const m=((d&&d.matches&&d.matches[0])||'').trim(); if(!m) return; if(!heard) T(fin,11000); heard=m; inp.value=m; clearTimeout(sil); sil=T(fin,2500); })); }catch(e){}
   T(()=>{ if(!heard) fin(); },7000);
-  try{ await S.start({language:F.lang==='en'?'en-US':'de-DE',maxResults:1,partialResults:true,popup:false}); }catch(e){ fin(); } }
+  try{ await S.start({language:SPL(),maxResults:1,partialResults:true,popup:false}); }catch(e){ fin(); } }
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function micKb(msg){ const i=$('#cIn'); try{ i.focus({preventScroll:true}); }catch(e){ i.focus(); } toast(msg||'Tippe auf der Tastatur unten auf 🎙️ (Diktieren), sprich und dann ➤'); }
 $('#micBtn').onclick=()=>{
@@ -2045,7 +2050,7 @@ $('#micBtn').onclick=()=>{
   try{ speechSynthesis && speechSynthesis.cancel(); }catch(e){} try{ ttsEl&&ttsEl.pause(); ttsSeq++; }catch(e){}
   let final='', got=false, err='', tm=0;
   try{ rec=new SR(); }catch(e){ micKb(); return; }
-  rec.lang=F.lang==='en'?'en-US':'de-DE'; rec.interimResults=true; rec.continuous=false;
+  rec.lang=SPL(); rec.interimResults=true; rec.continuous=false;
   const stopUi=()=>{ recOn=false; clearTimeout(tm); $('#micBtn').classList.remove('rec'); $('#cIn').placeholder=$('#cIn').dataset.ph||$('#cIn').placeholder; };
   rec.onresult=(e)=>{ got=true; let tmp=''; for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal) final+=e.results[i][0].transcript; else tmp+=e.results[i][0].transcript; } $('#cIn').value=(final+' '+tmp).trim(); };
   rec.onerror=(e)=>{ err=(e&&e.error)||'error'; };
@@ -2065,7 +2070,7 @@ $('#micBtn').onclick=()=>{
 (()=>{ const m=$('#micBtn'); let t=0; m.addEventListener('touchstart',()=>{ t=setTimeout(()=>{ m._force=true; localStorage.removeItem('dmc_food_micfail'); toast('Direkte Spracherkennung – tippe jetzt auf 🎙️'); },1500); },{passive:true}); ['touchend','touchcancel','touchmove'].forEach(ev=>m.addEventListener(ev,()=>clearTimeout(t),{passive:true})); })();
 $('#ttsBtn').onclick=()=>{tts=!tts;localStorage.setItem('dmc_food_tts',tts?'1':'0');$('#ttsBtn').textContent=tts?'🔊':'🔇';toast(tts?'Sprachausgabe an':'Sprachausgabe aus'); if(tts) speak(F.lang==='en'?'Voice output is on.':'Sprachausgabe ist an.'); else { try{ ttsEl&&ttsEl.pause(); speechSynthesis.cancel(); }catch(e){} } };
 $('#ttsBtn').textContent=tts?'🔊':'🔇';
-function bestVoice(){ const vs=speechSynthesis.getVoices(), L=F.lang==='en'?'en':'de'; const c=vs.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(L));
+function bestVoice(){ const vs=speechSynthesis.getVoices(), L=XL(); const c=vs.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(L));
   return c.find(v=>/premium|enhanced|neural|natural/i.test(v.name))||c.find(v=>/anna|helena|petra|markus|google deutsch|katja|conrad|daniel|serena|samantha/i.test(v.name))||c[0]; }
 /* Sprachausgabe: Coach-Stimme vom Server (Mia/Luna/Leon/Alex wie im Training) – läuft auch im Lautlos-Modus;
    Ersatz: Handy-Stimme. iPhone braucht einmal einen Fingertipp, damit Ton abgespielt werden darf. */
@@ -2081,12 +2086,12 @@ function fStopBtn(on){ let b=document.getElementById('fStopBtn'); if(!b){ if(!on
   b.textContent=F.lang==='en'?'⏹ Stop reading':'⏹ Vorlesen stoppen'; b.style.display=on?'block':'none'; }
 function ttsStop(){ ttsSeq++; try{ fStopBtn(false); }catch(e){} try{ ttsEl&&ttsEl.pause(); }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} try{ const N=nPlug('TextToSpeech'); if(N) N.stop().catch(()=>{}); }catch(e){} }
 function speakLocal(txt){
-  if(!window.speechSynthesis) return; try{ speechSynthesis.cancel(); setTimeout(()=>{ try{ speechSynthesis.resume(); const u=new SpeechSynthesisUtterance(txt.replace(/kcal/g,'Kalorien').replace(/ g /g,' Gramm ')); const v=bestVoice(); if(v){ u.voice=v; u.lang=v.lang; } else u.lang=F.lang==='en'?'en-GB':'de-DE'; u.rate=1.02; speechSynthesis.speak(u); }catch(e){} },120); }catch(e){} }
-async function speak(txt){ if(!tts||!txt) return; const my=++ttsSeq; const say=String(txt).replace(/[*_#•✓✔︎✅⚠️ⓘ]/g,' ').replace(/\s+/g,' ').trim().slice(0,600); if(!say) return;
+  if(!window.speechSynthesis) return; try{ speechSynthesis.cancel(); setTimeout(()=>{ try{ speechSynthesis.resume(); const u=new SpeechSynthesisUtterance(txt.replace(/kcal/g,'Kalorien').replace(/ g /g,' Gramm ')); const v=bestVoice(); if(v){ u.voice=v; u.lang=v.lang; } else u.lang=LOC(); u.rate=1.02; speechSynthesis.speak(u); }catch(e){} },120); }catch(e){} }
+async function speak(txt){ if(!tts||!txt) return; txt=X(txt); const my=++ttsSeq; const say=String(txt).replace(/[*_#•✓✔︎✅⚠️ⓘ]/g,' ').replace(/\s+/g,' ').trim().slice(0,600); if(!say) return;
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
   if(Date.now()>ttsSrvFail){ const ac=new AbortController(), to=setTimeout(()=>ac.abort(),9000);
     try{ let voice='mia'; try{ const v=localStorage.getItem('mc_vc_persona'); if(['mia','luna','leon','alex'].includes(v)) voice=v; }catch(e){}
-      const r=await fetch(TTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:say,voice,lang:F.lang==='en'?'en':'de',mood:'info',rate:1}),signal:ac.signal});
+      const r=await fetch(TTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:say,voice,lang:XL(),mood:'info',rate:1}),signal:ac.signal});
       if(!r.ok) throw new Error('tts '+r.status); const blob=await r.blob(); if(!blob.size) throw new Error('leer'); if(my!==ttsSeq) return;
       if(!ttsEl){ ttsEl=new Audio(); ttsEl.setAttribute('playsinline',''); } if(!ttsEl._sb){ ttsEl._sb=1; ttsEl.addEventListener('playing',()=>{ if(ttsEl.duration>0.3) fStopBtn(true); }); ['pause','ended','emptied'].forEach(ev=>ttsEl.addEventListener(ev,()=>fStopBtn(false))); } const url=URL.createObjectURL(blob); try{ if(ttsEl._url) URL.revokeObjectURL(ttsEl._url); }catch(e){} ttsEl._url=url; ttsEl.src=url;
       await ttsEl.play(); return; }
@@ -2124,7 +2129,7 @@ async function renderGoals(){
   $('#lic').innerHTML=`<b>Quellen & Lizenzen</b><br>Bundeslebensmittelschlüssel (BLS) 4.0 © Max Rubner-Institut 2025 – frei nutzbar, auch für Apps.<br>Markenprodukte: Open Food Facts, Open Database License (ODbL) – © Open Food Facts contributors, openfoodfacts.org.<br>Online-Suche: Open Food Facts (ODbL, © Open Food Facts contributors, live über unseren Server) und USDA FoodData Central (gemeinfrei, CC0) – nur bei englischen Suchbegriffen.<br>Türkische Küche: rezeptbasierte Schätzungen aus BLS-Zutaten (kein TürKomp).<br>Restaurantketten: offizielle Nährwertangaben von KFC Deutschland (10/2026), Subway Deutschland (03/2026) und McDonald's Deutschland (10/2026). Marken gehören den jeweiligen Inhabern.<br>Schätzwerte (≈) wurden aus BLS-Zutaten berechnet und sind als solche markiert.<br>Deine Einträge bleiben nur auf diesem Gerät.<br>Engine v${F.VERSION}`;
 }
 $('#setBtn').onclick=()=>show('ziele');
-$('#lang').onchange=async(e)=>{await F.setLang(e.target.value);applyLang();$('#addMeal').innerHTML=F.MEALS.map(m=>`<option value="${m}">${mealName(m)}</option>`).join('');renderFilters();renderGoals();};
+$('#lang').onchange=async(e)=>{const l=e.target.value; try{ localStorage.setItem('mc_lang',l); }catch(x){} await F.setLang(l==='de'?'de':'en'); if(l!=='de'||window.MC_XPAGE){ location.reload(); return; } applyLang();$('#addMeal').innerHTML=F.MEALS.map(m=>`<option value="${m}">${mealName(m)}</option>`).join('');renderFilters();renderGoals();};
 /* In der iPhone-App gibt es keine Downloads, Speichern geht dort nur über das Teilen-Menü. Es braucht einen frischen Tipp, daher erst die Datei bauen, dann der Knopf. */
 $('#exp').onclick=async()=>{ const L=F.lang==='en', name=`dr-muskel-coach-ernaehrung-${F.today()}.json`; let file, n;
   try{ const d=await F.exportData(); n=d.entries.length; file=new File([JSON.stringify(d)],name,{type:'application/json'}); }catch(e){ toast((L?'Export failed: ':'Export hat nicht geklappt: ')+e.message); return; }
