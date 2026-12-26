@@ -73,21 +73,23 @@ h2{font-family:Oswald,sans-serif;font-size:20px;letter-spacing:.4px;text-transfo
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
 <script>try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_upsell','supplements'); location.replace('index.html'); } }catch(e){}</script>
+<script>/* Spanisch, Türkisch: Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js) */
+try{ const l=(localStorage.getItem('mc_lang')||'').replace(/"/g,'');  if(l==='es'||l==='tr') document.write('<script src="sprache.js"><\/script><script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
 <script>
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
-let lang='de'; try{ lang=(localStorage.getItem('mc_lang')||'').replace(/"/g,'')==='en'?'en':'de'; }catch(e){}
-const L=(de,en)=>lang==='en'?en:de;
-document.documentElement.lang=lang;
+let lang='de'; try{ lang=(localStorage.getItem('mc_lang')||'').replace(/"/g,'')||'de'; if(lang!=='de') lang='en'; }catch(e){}
+const L=(de,en)=>lang==='en'?(window.MC_X?MC_X(en,true):en):de; /* Spanisch/Türkisch setzen auf dem Englischen auf */
+document.documentElement.lang=window.MC_X?MC_X.lang:lang; if(window.MC_X) MC_XPAGE(s=>MC_X(s,true));
 $('tStart').textContent=L('Start','Home');
 const qs=new URLSearchParams(location.search); if(qs.get('app')==='ios'||localStorage.getItem('mc_ios_app')==='1') $('back').href='index.html?app=ios';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const wdOf=d=>(d.getDay()+6)%7; /* Mo=0 … So=6 */
-const WD=lang==='en'?['Mo','Tu','We','Th','Fr','Sa','Su']:['Mo','Di','Mi','Do','Fr','Sa','So'];
+const WD=window.MC_X&&MC_X.lang==='es'?['Lu','Ma','Mi','Ju','Vi','Sá','Do']:window.MC_X?['Pt','Sa','Ça','Pe','Cu','Ct','Pz']:lang==='en'?['Mo','Tu','We','Th','Fr','Sa','Su']:['Mo','Di','Mi','Do','Fr','Sa','So'];
 function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2200); }
 
 /* Vorlagen: nur Name und Symbol – die Menge trägt jeder selbst ein (keine Dosierungsempfehlung) */

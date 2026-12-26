@@ -17,7 +17,7 @@
     if(allowed()) return Promise.resolve(true);
     if(!again&&(minor()||get()==='0')) return Promise.resolve(false);
     if(open) return open;
-    const L=(de,en)=>lang==='en'?en:de, young=minor(), needAge=!age();
+    const L=(de,en)=>lang==='de'?de:window.MC_X?MC_X(en,true):en, young=minor(), needAge=!age();
     open=new Promise(done=>{
       const d=document.createElement('div'); d.id='aiConsent'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-labelledby','aiCoT'); d.setAttribute('translate','no');
       d.style.cssText='position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto';
