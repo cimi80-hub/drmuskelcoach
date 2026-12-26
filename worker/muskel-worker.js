@@ -1199,6 +1199,10 @@ export default {
         if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
         return await postFeedback(req, env);
       }
+      if (url.pathname === '/e' && req.method === 'GET') { // Besuchszahl nur lesen, ohne zu zählen
+        const r = await env.DB.prepare("SELECT v FROM counters WHERE k = 'web-open'").first();
+        return json(req, env, { ok: true, v: { 'web-open': (r && r.v) || 0 } });
+      }
       if (url.pathname === '/e' && req.method === 'POST') {
         const o = req.headers.get('Origin');
         if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
