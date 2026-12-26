@@ -164,6 +164,7 @@ function dateOk(s) { // nur gestern/heute/morgen (Zeitzonen-Spielraum) – alte 
 function keyOk(k) {
   if (typeof k !== 'string' || k.length > 24) return false;
   if (/^(users|inst|ios|pro-users|unlocks|(um|uc|bad|reuse)-all)$/.test(k)) return true;
+  if (k === 'web-open') return true;                                  // Besuche der Startseite (wahl.html)
   let m;
   if ((m = k.match(/^(d|di|dios|iosn|n|um|uc|bad|reuse)-(\d{8})$/))) return dateOk(m[2]);
   if (/^cc-[A-Z]{2}$/.test(k)) return true;
