@@ -695,7 +695,7 @@ const foodJson = (req, env, d) => new Response(JSON.stringify(d), { headers: { '
  * An Microsoft geht nur der vorzulesende Text – keine Nutzer-ID, keine IP des Nutzers.
  */
 /* Weitere App-Sprachen setzen auf dem Englischen auf: englische Anweisung + „antworte auf …“, mehrsprachige Stimmen mit passendem xml:lang */
-const MORE_LANGS = { es: { n: 'Spanish (Spain, informal tú)', loc: 'es-ES' }, tr: { n: 'Turkish (informal sen)', loc: 'tr-TR' } };
+const MORE_LANGS = { es: { n: 'Spanish (Spain, informal tú)', loc: 'es-ES' }, tr: { n: 'Turkish (informal sen)', loc: 'tr-TR' }, fr: { n: 'French (France, informal tu)', loc: 'fr-FR' }, it: { n: 'Italian (informal tu)', loc: 'it-IT' } };
 const baseLang = (l) => l === 'en' || Object.hasOwn(MORE_LANGS, String(l)) ? 'en' : 'de';
 const TTS_VOICES = {
   de: { mia: 'de-DE-SeraphinaMultilingualNeural', luna: 'de-DE-AmalaNeural', leon: 'de-DE-FlorianMultilingualNeural', alex: 'de-DE-ConradNeural' },

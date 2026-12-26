@@ -242,7 +242,7 @@
   }
   function detectLang() {
     try {
-      const ml = localStorage.getItem('mc_lang'); if (ml === 'de' || ml === 'en') return ml; if (ml) return 'en'; /* Spanisch, Türkisch setzen auf dem Englischen auf */
+      const ml = localStorage.getItem('mc_lang'); if (ml === 'de' || ml === 'en') return ml; if (ml) return 'en'; /* weitere Sprachen setzen auf dem Englischen auf */
       for (const k of ['lang', 'language', 'dmc_lang', 'appLang', 'sprache']) { const v = localStorage.getItem(k); if (v && /^(de|en)/i.test(v.replace(/"/g, ''))) return v.replace(/"/g, '').slice(0, 2).toLowerCase(); }
     } catch (e) { /* ignore */ }
     return 'de';
@@ -860,7 +860,7 @@
     [/salz|salt/, 'salt', 'Salz', 'g'],
   ];
   const nutrOf = (n) => { for (const w of NUT_WORDS) if (w[0].test(n)) return w; return null; };
-  /* Antworttexte: Deutsch oder Englisch; Spanisch/Türkisch übersetzt MC_X (sprache.js) aus dem Englischen */
+  /* Antworttexte: Deutsch oder Englisch; weitere Sprachen übersetzt MC_X (sprache.js) aus dem Englischen */
   const T = (de, en) => api.lang !== 'en' ? de : typeof window !== 'undefined' && window.MC_X ? window.MC_X(en, true) : en;
   const W = (w) => T(w[2], ({ kcal: 'calories', p: 'protein', c: 'carbs', sug: 'sugar', fib: 'fibre', sat: 'saturated fat', f: 'fat', salt: 'salt' })[w[1]] || w[2]);
   const disp = (f) => (f.src === 'tr' ? f.tr : (api.lang === 'en' && f.en ? T('', f.en.split(/,\s/)[0]) : f.n.split(/,\s/)[0])) + (f.src === 'chain' && f.brand ? T(' von ', ' – ') + f.brand : '');

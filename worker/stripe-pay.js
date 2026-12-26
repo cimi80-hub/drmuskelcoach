@@ -81,7 +81,7 @@ async function start(env, b, J) {
   const back = (env.APP_URL || 'https://drmuskelcoach.com/') + '?start=' + lang + (live ? '' : '&paytest=1') + '&paid=';
   const L = 'line_items[0]', D = L + '[price_data]';
   const s = await stripe(env, live, 'checkout/sessions', {
-    mode: 'subscription', locale: b.lang === 'es' || b.lang === 'tr' ? b.lang : lang, [L + '[quantity]']: '1',
+    mode: 'subscription', locale: ['es', 'tr', 'fr', 'it'].includes(b.lang) ? b.lang : lang, [L + '[quantity]']: '1',
     [D + '[currency]']: 'eur', [D + '[unit_amount]']: String(p.cents), [D + '[tax_behavior]']: 'inclusive', [D + '[recurring][interval]']: b.plan,
     [D + '[product_data][name]']: 'Dr. Muskel Coach – ' + p[lang], [D + '[product_data][tax_code]']: 'txcd_10103000', // Software, private Nutzung
     'managed_payments[enabled]': 'true',
