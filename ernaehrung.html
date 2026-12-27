@@ -1011,7 +1011,7 @@ async function mealAnalyze({img,text,hint,diary}){
   if(!j||!j.ok){ aivClose(); const why={limit:'Du hast gerade viele Fotos gescannt – bitte warte etwas.',daily:'Das Tageskontingent der Foto-KI ist aufgebraucht – morgen geht es wieder.',off:'Die Foto-KI ist gerade nicht eingerichtet.',net:'Keine Verbindung – bitte Internet prüfen.',img:'Das Foto konnte nicht verarbeitet werden.'}[j&&j.error]||'Die Foto-KI antwortet gerade nicht. Versuch es gleich noch einmal.';
     openSheet(`<div class="mp-hero"><div class="mp-ic">😕</div><h2>Hat nicht geklappt</h2><p>${why}</p></div><button class="pri mp-big" id="mpAgain">${diary?'🖼️':'📷'} Nochmal versuchen</button><button class="mp-sec" id="mpManual">🔍 Lebensmittel suchen</button>`);
     $('#mpAgain').onclick=()=>diary?shotSheet():aiCamera($('#addMeal').value); $('#mpManual').onclick=()=>{ closeSheet(); show('suche'); setTimeout(()=>$('#q').focus(),60); }; return; }
-  if(diary) await shotReview(pics,diary.length-pics.length); else mealPhotoReview(img,j,text);
+  if(diary) await shotReview(pics,diary.length-pics.length); else mealPhotoReview(img,j,text,hint?'':text);
 }
 /* ===== Screenshot einer anderen Ernährungs-App → Einträge prüfen → ins Tagebuch ===== */
 function shotSheet(){ const L=F.lang==='en';
@@ -1058,25 +1058,31 @@ async function shotReview(pics,failed){ const L=F.lang==='en', items=shotMerge(p
     for(const x of sel) await F.addEntry({food:x.food,grams:x.grams,meal:x.meal,date:x.date,label:'🖼️ Screenshot'});
     aivClose(); day=sel[sel.length-1].date; show('heute'); toast(`✓ ${sel.length} ${L?'added':sel.length===1?'Eintrag übernommen':'Einträge übernommen'}`); };
 }
-/* Beispielfoto zum Gericht nach Sprache oder Text (gerichte-bilder.json): Name gleich oder beginnt mit einem Alias, sonst kein Foto */
+/* Beispielfoto zum Gericht nach Sprache oder Text (gerichte-bilder.json). Es passt nur, was mit einem hinterlegten Namen beginnt, und nur an ganzen Wörtern:
+   „Kimchi-Pfannkuchen“ ist kein Kimchi. Zuerst zählt der Name der KI, dann das Gesagte ohne Mengen am Anfang („ein Teller Linsensuppe“). Sonst kein Foto. */
 let dishPics=null;
-async function dishPhoto(name){
-  const key=x=>F.norm(x).replace(/[^\p{L}\p{N}]+/gu,' ').trim(), n=key(name||''); if(!n) return null;
-  dishPics=dishPics||fetch('gerichte-bilder.json').then(r=>r.ok?r.json():null).then(d=>d&&d.rows||[]).catch(()=>{ dishPics=null; return []; });
+const dishKey=x=>F.norm(x).replace(/[^a-z0-9]+/g,' ').trim();
+const DISH_FILL=/^(\d+|g|gr|gramm|grams?|kg|ml|ein|eine|einen|einem|einer|zwei|drei|vier|fuenf|sechs|halbe[rsn]?|grosse[rsn]?|kleine[rsn]?|teller|portion(en)?|schuessel|schale|stueck|stuecke|ich|hatte|habe|esse|heute|mittag|abend|zum|a|an|one|two|three|of|the|i|had|ate|plate|bowl|serving|large|small|big|some)$/;
+function dishMatch(rows,name){ const w=[], ends=new Set();
+  String(name||'').split(/\s+/).forEach(t=>{ const k=dishKey(t); if(k) w.push(...k.split(' ')); ends.add(w.length); });
   let best=null, len=0;
-  for(const r of await dishPics) for(const a of [...Object.values(r.n||{}),...(r.alias||[])]){ const k=key(a);
-    if(k&&k.length>len&&(n===k||n.startsWith(k+' '))){ best=r; len=k.length; } }
-  return best;
+  for(const r of rows) for(const a of [...Object.values(r.n||{}),...(r.alias||[])]){ const k=dishKey(a), n=k.split(' ').length;
+    if(k&&n<=w.length&&ends.has(n)&&k.length>len&&w.slice(0,n).join(' ')===k){ best=r; len=k.length; } }
+  return best; }
+async function dishPhoto(name,said){
+  dishPics=dishPics||fetch('gerichte-bilder.json').then(r=>r.ok?r.json():null).then(d=>d&&d.rows||[]).catch(()=>{ dishPics=null; return []; });
+  const rows=await dishPics, t=String(said||'').split(/\s+/); while(t.length&&(!dishKey(t[0])||DISH_FILL.test(dishKey(t[0])))) t.shift();
+  return dishMatch(rows,name)||dishMatch(rows,t.join(' '));
 }
-async function showDishPhoto(name){
-  const r=await dishPhoto(name), box=$('#rvPic'); if(!r||!box) return;
+async function showDishPhoto(name,said){
+  const r=await dishPhoto(name,said), box=$('#rvPic'); if(!r||!box) return;
   const L=F.lang==='en', im=new Image(), web=u=>/^https:\/\//.test(u||'')?esc(u):'';
   im.alt=L?'Example photo of the dish':'Beispielfoto des Gerichts';
   im.onload=()=>{ const link=(u,t)=>web(u)?`<a href="${web(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);
     box.innerHTML=`<p><span>${L?'Example photo':'Beispielfoto'}</span> · ${link(r.src,r.by||'')} · ${link(r.licUrl,r.lic||'')} · <span>${L?'cropped':'zugeschnitten'}</span></p>`; box.prepend(im); box.hidden=false; };
   im.src=r.img;
 }
-function mealPhotoReview(img,j,text){
+function mealPhotoReview(img,j,text,said){
   const L=F.lang==='en';
   const items=j.items.map((it,i)=>{ const m=mpMatch(it); return {name:it.name,food:m.food,db:m.db,grams:Math.max(1,Math.round(it.grams||0)),on:true,conf:it.conf,col:MP_COL[i%MP_COL.length]}; });
   const meal0=$('#addMeal').value||F.parseMeal('').meal;
@@ -1095,7 +1101,7 @@ function mealPhotoReview(img,j,text){
       <div class="rvrate"><b>${L?'Rate the AI estimate':'Bewerte die KI-Schätzung'}</b><div id="rvStars">${[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}">★</button>`).join('')}</div></div>
     </div></div>
     <div class="rvsave"><select id="rvMeal">${F.MEALS.map(m=>`<option value="${m}" ${m===meal0?'selected':''}>${mealName(m)}</option>`).join('')}</select><button class="pri" id="rvSave">✓ ${L?'Add':'Eintragen'}</button></div>`);
-  if(!img&&items.length) showDishPhoto(j.dish);
+  if(!img&&items.length) showDishPhoto(j.dish,said);
   const tot=()=>items.filter(x=>x.on).reduce((a,x)=>a+x.grams,0);
   const draw=()=>{ let t={kcal:0,p:0,c:0,f:0};
     $('#rvList').innerHTML=items.map((x,i)=>{ const n=F.nutrients(x.food,x.grams); if(x.on) for(const k in t) t[k]+=n[k]||0;
