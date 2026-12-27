@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
 @font-face{font-family:Oswald;src:url(fonts/oswald.woff) format('woff');font-display:swap}
+@font-face{font-family:Oswald;src:url(fonts/oswald-cyr.woff2) format('woff2');font-variation-settings:'wght' 500;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 :root{--bg:#0b0f0a;--card:#151a14;--card2:#1e241c;--line:#2b3328;--txt:#f3f6ef;--mut:#9aa392;--acc:#c6f432;--red:#ff453a;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -95,16 +96,19 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;b
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <script>try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_upsell','run'); location.replace('index.html'); } }catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>/* Weitere Sprachen (es, tr, fr, it, pl, ru): Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js) */
+try{ const l=(localStorage.getItem('mc_lang')||'').replace(/"/g,'');  if(/^(es|tr|fr|it|pl|ru)$/.test(l)) document.write('<script src="sprache.js"><\/script><script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
 <script>
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
-let lang='de'; try{ lang=(localStorage.getItem('mc_lang')||'').replace(/"/g,'')==='en'?'en':'de'; }catch(e){}
+let lang='de'; try{ lang=(localStorage.getItem('mc_lang')||'').replace(/"/g,'')||'de'; if(lang!=='de') lang='en'; }catch(e){}
+const X=s=>window.MC_X?MC_X(s,true):s, LOC=lang==='de'?'de-DE':window.MC_X?MC_X.loc:'en-GB'; /* weitere Sprachen setzen auf dem Englischen auf */
 const EN={'Start':'Home','Laufen':'Running','Gehen':'Walking','Radfahren':'Cycling','GPS wird gesucht …':'Searching for GPS …','Kilometer':'Kilometres','Zeit':'Time','Tempo (min/km)':'Pace (min/km)','Ø Tempo':'Avg pace','Geschwindigkeit (km/h)':'Speed (km/h)','Ø km/h':'Avg km/h','Ansage nach jedem Kilometer':'Announce every kilometre','Deine letzten Strecken':'Your recent routes','Deine Strecken werden nur auf diesem Gerät gespeichert und nicht an uns übertragen. Für die Karte werden Kartenbilder von OpenStreetMap geladen.':'Your routes are stored only on this device and are never sent to us. Map images are loaded from OpenStreetMap.',
  '▶ Start':'▶ Start','⏸ Pause':'⏸ Pause','▶ Weiter':'▶ Resume','■ Beenden':'■ Finish','GPS gut':'GPS good','GPS ungenau':'GPS inaccurate','Kein GPS-Signal':'No GPS signal','Noch keine Strecken – starte deine erste Aufzeichnung!':'No routes yet – start your first recording!','Strecke speichern?':'Save route?','Speichern':'Save','Verwerfen':'Discard','Löschen':'Delete','Schließen':'Close','Abschnitte':'Splits','km':'km','Zeit pro km':'Time per km','Diese Strecke wirklich löschen?':'Really delete this route?','Aufzeichnung beenden?':'Finish recording?','Die Strecke ist sehr kurz. Trotzdem speichern?':'The route is very short. Save anyway?','Standort nicht erlaubt. Bitte erlaube den Standort für Dr. Muskel Coach in den Einstellungen.':'Location not allowed. Please allow location access for Dr. Muskel Coach in Settings.','Einstellungen öffnen':'Open settings','Läuft auch bei gesperrtem Bildschirm weiter.':'Keeps recording with the screen locked.','Lass den Bildschirm während der Aufzeichnung an – im Browser stoppt das GPS, sobald das Handy gesperrt wird. In der iPhone-App läuft die Aufzeichnung auch bei gesperrtem Bildschirm.':'Keep the screen on while recording – in the browser, GPS stops as soon as the phone is locked. In the iPhone app, recording continues with the screen locked.','Dein Browser kann keinen Standort bestimmen.':'Your browser cannot determine your location.','Eine unterbrochene Aufzeichnung wurde wiederhergestellt.':'An interrupted recording has been restored.','Aufzeichnung läuft':'Recording','Dr. Muskel Coach zeichnet deine Strecke auf.':'Dr. Muskel Coach is recording your route.','Gespeichert ✓ – auch im Kalender eingetragen.':'Saved ✓ – also added to your calendar.','Höchstes Tempo':'Best pace','Verlauf':'History'};
-const T=s=>lang==='en'&&EN[s]?EN[s]:s;
-document.documentElement.lang=lang;
+const T=s=>lang==='en'&&EN[s]?X(EN[s]):s;
+document.documentElement.lang=window.MC_X?MC_X.lang:lang; if(window.MC_X) MC_XPAGE(X);
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));
 const qs=new URLSearchParams(location.search); const back=$('back'); if(qs.get('app')==='ios'||localStorage.getItem('mc_ios_app')==='1') back.href='index.html?app=ios';
 
@@ -116,7 +120,7 @@ const C=window.Capacitor; const BG=(()=>{ try{ return C&&C.isPluginAvailable&&C.
 let kind=LS.get('mc_run_kind','run'); if(!KIND[kind]) kind='run';
 let cur=LS.get('mc_run_cur',null); // {kind,start,pts:[[lat,lng,t,acc]],segs:[[startIdx]],paused,pausedAt,pauseMs,dist,splits:[]}
 let watchId=null, bgId=null, tick=null, wake=null, lastFix=null, map, line, meM, dmap;
-const fmtN=(n,d)=>n.toLocaleString(lang==='en'?'en-GB':'de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtN=(n,d)=>n.toLocaleString(LOC,{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmtT=ms=>{ const s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60; return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`; };
 const fmtP=spk=>!isFinite(spk)||spk<=0||spk>3600?'–':`${Math.floor(spk/60)}:${String(Math.round(spk%60)).padStart(2,'0')}`;
 function hav(a,b){ const R=6371000,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r; const x=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(x)); }
@@ -162,8 +166,8 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 /* ---------- Ansage ---------- */
 function announce(k,splitMs,totalMs){ if(!$('voice').checked||!('speechSynthesis' in window)) return;
   const sp=splitMs/1000, mm=Math.floor(sp/60), ss=Math.round(sp%60);
-  const txt=lang==='en'?`${k} kilometre${k>1?'s':''}. Last kilometre ${mm} minutes ${ss} seconds.`:`${k} Kilometer. Letzter Kilometer ${mm} Minuten ${ss} Sekunden.`;
-  try{ const u=new SpeechSynthesisUtterance(txt); u.lang=lang==='en'?'en-GB':'de-DE'; speechSynthesis.speak(u); }catch(e){} }
+  const txt=lang==='en'?X(`${k} kilometre${k>1?'s':''}. Last kilometre ${mm} minutes ${ss} seconds.`):`${k} Kilometer. Letzter Kilometer ${mm} Minuten ${ss} Sekunden.`;
+  try{ const u=new SpeechSynthesisUtterance(txt); u.lang=LOC; speechSynthesis.speak(u); }catch(e){} }
 
 /* ---------- Aufzeichnung ---------- */
 function save(){ if(cur) LS.set('mc_run_cur',cur); else LS.del('mc_run_cur'); }
@@ -174,7 +178,7 @@ async function start(){ cur={kind,start:Date.now(),pts:[],segs:[0],paused:false,
 function watchSend(cmd){ try{ if(!cur||!cur.watch) return; const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; if(!P||!P.send) return; const ms=(cur.paused?cur.pausedAt:Date.now())-cur.start-cur.pauseMs, km=cur.dist/1000;
   const pace=km>0.05?ms/60000/km:0, sp=ms>0?km/(ms/3600000):0, K=KIND[cur.kind]||{};
   const sub=`${km.toFixed(2).replace('.',',')} km · `+(K.pace?(pace?`${Math.floor(pace)}:${String(Math.round((pace%1)*60)).padStart(2,'0')} /km`:'–:– /km'):`${sp.toFixed(1).replace('.',',')} km/h`)+(cur.paused?' · ⏸':'');
-  const o={t:`${K.ic||''} ${T(K.n||'')}`.trim(),s:lang==='en'?sub.replace(/(\d),(\d)/g,'$1.$2'):sub,n:'',d:false,r:0,l:lang};
+  const o={t:`${K.ic||''} ${T(K.n||'')}`.trim(),s:LOC==='en-GB'?sub.replace(/(\d),(\d)/g,'$1.$2'):sub,n:'',d:false,r:0,l:lang};
   let age=0; try{ age=parseInt((JSON.parse(localStorage.getItem('mc_prof')||'{}')||{}).age,10); }catch(e){} if(age>=10&&age<=100) o.mx=220-age;
   if(cmd) o.cmd=cmd; P.send({json:JSON.stringify(o)}).catch(()=>{}); }catch(e){} }
 setInterval(()=>watchSend(),3000);
@@ -221,7 +225,7 @@ function miniSvg(r){ const ps=r.pts; if(ps.length<2) return '<svg viewBox="0 0 6
   const k=Math.cos((a+b)/2*Math.PI/180), w=(d-c)*k||1e-6, h=(b-a)||1e-6, s=52/Math.max(w,h), ox=(64-w*s)/2, oy=(64-h*s)/2;
   const path=ps.map((p,i)=>(i?'L':'M')+(ox+(p[1]-c)*k*s).toFixed(1)+' '+(oy+(b-p[0])*s).toFixed(1)).join('');
   return `<svg viewBox="0 0 64 64"><path d="${path}" fill="none" stroke="#c6f432" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
-function dateStr(t){ return new Date(t).toLocaleDateString(lang==='en'?'en-GB':'de-DE',{weekday:'short',day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString(lang==='en'?'en-GB':'de-DE',{hour:'2-digit',minute:'2-digit'}); }
+function dateStr(t){ return new Date(t).toLocaleDateString(LOC,{weekday:'short',day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}); }
 function renderList(){ const runs=LS.get('mc_runs',[]); const el=$('list');
   if(!runs.length){ el.innerHTML=`<div class="empty">${T('Noch keine Strecken – starte deine erste Aufzeichnung!')}</div>`; return; }
   el.innerHTML=runs.slice(0,30).map(r=>`<button class="run" data-id="${r.id}">${miniSvg(r)}<div class="rt"><b>${KIND[r.kind].ic} ${fmtN(r.dist/1000,2)} km · ${fmtT(r.ms)}</b><span>${dateStr(r.start)} · ${KIND[r.kind].pace?fmtP(r.ms/1000/(r.dist/1000))+' min/km':fmtN(r.dist/1000/(r.ms/3600000),1)+' km/h'} · ${r.kcal} kcal</span></div></button>`).join('');

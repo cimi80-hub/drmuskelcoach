@@ -164,6 +164,7 @@ function dateOk(s) { // nur gestern/heute/morgen (Zeitzonen-Spielraum) – alte 
 function keyOk(k) {
   if (typeof k !== 'string' || k.length > 24) return false;
   if (/^(users|inst|ios|pro-users|unlocks|(um|uc|bad|reuse)-all)$/.test(k)) return true;
+  if (k === 'web-open') return true;                                  // Besuche der Startseite (wahl.html)
   let m;
   if ((m = k.match(/^(d|di|dios|iosn|n|um|uc|bad|reuse)-(\d{8})$/))) return dateOk(m[2]);
   if (/^cc-[A-Z]{2}$/.test(k)) return true;
@@ -693,6 +694,9 @@ const foodJson = (req, env, d) => new Response(JSON.stringify(d), { headers: { '
  * Kostenkontrolle: Monatsbudget in Zeichen (TTS_MONTH_CHARS, Standard 450.000 < 500.000 frei), Cache 30 Tage, Drossel je Netz.
  * An Microsoft geht nur der vorzulesende Text – keine Nutzer-ID, keine IP des Nutzers.
  */
+/* Weitere App-Sprachen setzen auf dem Englischen auf: englische Anweisung + „antworte auf …“, mehrsprachige Stimmen mit passendem xml:lang */
+const MORE_LANGS = { es: { n: 'Spanish (Spain, informal tú)', loc: 'es-ES' }, tr: { n: 'Turkish (informal sen)', loc: 'tr-TR' }, fr: { n: 'French (France, informal tu)', loc: 'fr-FR' }, it: { n: 'Italian (informal tu)', loc: 'it-IT' }, pl: { n: 'Polish (informal ty)', loc: 'pl-PL' }, ru: { n: 'Russian (informal ты)', loc: 'ru-RU' } };
+const baseLang = (l) => l === 'en' || Object.hasOwn(MORE_LANGS, String(l)) ? 'en' : 'de';
 const TTS_VOICES = {
   de: { mia: 'de-DE-SeraphinaMultilingualNeural', luna: 'de-DE-AmalaNeural', leon: 'de-DE-FlorianMultilingualNeural', alex: 'de-DE-ConradNeural' },
   en: { mia: 'en-US-AvaMultilingualNeural', luna: 'en-US-EmmaMultilingualNeural', leon: 'en-US-AndrewMultilingualNeural', alex: 'en-US-BrianMultilingualNeural' },
@@ -703,12 +707,12 @@ const TTS_MOOD = { info: [0, 0], start: [3, 2], confirm: [8, 0], pr: [6, 5], res
 const ttsIp = new Map();
 function ttsVoices(env) { try { return env.TTS_VOICES ? { ...TTS_VOICES, ...JSON.parse(env.TTS_VOICES) } : TTS_VOICES; } catch (e) { return TTS_VOICES; } }
 const xmlEsc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-function ttsSsml(text, voiceName, lang, persona, mood, rate) {
+function ttsSsml(text, voiceName, loc, persona, mood, rate) {
   const b = TTS_BASE[persona] || [0, 0], m = TTS_MOOD[mood] || TTS_MOOD.info;
   const r = Math.round(b[0] + m[0] + (rate - 1) * 100), p = Math.round(b[1] + m[1]);
   // natürliche Pausen: nach Satzzeichen kurze Atempause
   const body = xmlEsc(text).replace(/([.!?])\s+/g, '$1 <break time="180ms"/>').replace(/:\s+/g, ': <break time="120ms"/>');
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${lang === 'en' ? 'en-US' : 'de-DE'}"><voice name="${voiceName}"><lang xml:lang="${lang === 'en' ? 'en-US' : 'de-DE'}"><prosody rate="${r >= 0 ? '+' : ''}${r}%" pitch="${p >= 0 ? '+' : ''}${p}%">${body}</prosody></lang></voice></speak>`;
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${loc}"><voice name="${voiceName}"><lang xml:lang="${loc}"><prosody rate="${r >= 0 ? '+' : ''}${r}%" pitch="${p >= 0 ? '+' : ''}${p}%">${body}</prosody></lang></voice></speak>`;
 }
 const AZ_REGIONS = ['germanywestcentral', 'germanynorth', 'westeurope', 'northeurope', 'swedencentral', 'francecentral', 'switzerlandnorth', 'uksouth', 'norwayeast', 'italynorth', 'polandcentral', 'eastus', 'eastus2', 'westus', 'westus2', 'westus3', 'centralus'];
 function azRegion(env) { const r = String(env.AZURE_SPEECH_REGION || '').toLowerCase().replace(/[^a-z0-9]/g, ''); return AZ_REGIONS.includes(r) ? r : 'germanywestcentral'; }
@@ -936,7 +940,7 @@ async function askHandler(req, env) {
   let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
   if (b.ai18 !== true) return json(req, env, { ok: false, error: 'age' }, 403);   // App bestätigt: ab 18 und zugestimmt (ki-zustimmung.js)
   const q = clean(b.q, 500); if (!q) return json(req, env, { ok: false, error: 'empty' }, 400);
-  const lang = b.lang === 'en' ? 'en' : 'de';
+  const lang = baseLang(b.lang), xl = Object.hasOwn(MORE_LANGS, String(b.lang)) ? MORE_LANGS[b.lang] : null;
   const db = env.DB, now = Date.now(), k = await clientKey(req, env), cap = aiCap(env);
   const food = b.mode === 'food';   // Ernährungs-Coach: eigenes Tagesbudget je Nutzer
   const [nHour, nDay, nFood, ...used] = await Promise.all([countSince(db, k, 'ai', now - 3600e3), countSince(db, k, 'ai', now - 86400e3),
@@ -955,6 +959,7 @@ async function askHandler(req, env) {
   const reply = async (data, status) => { await Promise.allSettled(writes); return json(req, env, data, status); };
   // Voice-Gespräch: gesprochene, kurze Antworten; anonyme Profilwerte (ohne Namen) für persönliche Tipps
   let sys = food ? AI_FOOD_SYSTEM[lang] : AI_SYSTEM[lang];
+  if (xl) sys += `\nThe app is set to ${xl.n}: ALWAYS answer in ${xl.n}, whatever is said above about the language.`;
   const ctx = clean(b.ctx, food ? 400 : 200).replace(/[^\p{L}\p{N} ,.:;\/()%+-]/gu, '');
   if (ctx) sys += lang === 'en' ? `\nUser profile (anonymous): ${ctx}. Use it for personal numbers.` : `\nProfil des Nutzers (anonym): ${ctx}. Nutze es für persönliche Zahlen.`;
   if (b.voice) sys += lang === 'en'
@@ -1016,7 +1021,7 @@ async function mealPhotoHandler(req, env) {
   if (req.method !== 'POST') return json(req, env, { ok: false, error: 'method' }, 405);
   if (!keys.length) return json(req, env, { ok: false, error: 'off' }, 503);
   let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
-  const lang = b.lang === 'en' ? 'en' : 'de';
+  const lang = baseLang(b.lang), xl = Object.hasOwn(MORE_LANGS, String(b.lang)) ? MORE_LANGS[b.lang] : null;
   if (b.rate) { const n = Math.round(Number(b.rate)); if (n >= 1 && n <= 5) { await env.DB.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('meal-rate-' + n).run(); return json(req, env, { ok: true }); } return json(req, env, { ok: false, error: 'rate' }, 400); }
   if (b.ai18 !== true) return json(req, env, { ok: false, error: 'age' }, 403);   // wie /ask
   const txt = clean(b.text, 600), today = /^\d{4}-\d\d-\d\d$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10);
@@ -1036,6 +1041,7 @@ async function mealPhotoHandler(req, env) {
     const hint = clean(b.hint, 300);
     if (hint) userParts.push({ text: (lang === 'en' ? 'IMPORTANT – correction from the user (treat as true and recalculate dish, ingredients and amounts accordingly): ' : 'WICHTIG – Korrektur des Nutzers (gilt als richtig, berechne Gericht, Zutaten und Mengen danach neu): ') + hint });
   }
+  if (xl && !b.label && !b.diary) sys += `\nWrite "dish", "desc", "note" and the field "en" in ${xl.n}; "name" stays German.`;
   const db = env.DB, now = Date.now(), k = await clientKey(req, env), cap = aiCap(env);
   const kind = txt ? 'mealt' : 'meal', lim = txt ? [30, 100] : [15, 40];
   if (await countSince(db, k, kind, now - 3600e3) >= lim[0] || await countSince(db, k, kind, now - 86400e3) >= lim[1]) return json(req, env, { ok: false, error: 'limit' }, 429);
@@ -1071,12 +1077,13 @@ async function ttsHandler(req, env, ctx) {
   let b; try { b = await req.json(); } catch (e) { return json(req, env, { ok: false, error: 'json' }, 400); }
   const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 600);
   if (!text) return json(req, env, { ok: false, error: 'empty' }, 400);
-  const lang = b.lang === 'en' ? 'en' : 'de';
+  const lang = baseLang(b.lang), xl = Object.hasOwn(MORE_LANGS, String(b.lang)) ? MORE_LANGS[b.lang] : null;
   const persona = ['mia', 'luna', 'leon', 'alex'].includes(b.voice) ? b.voice : 'mia';
   const mood = TTS_MOOD[b.mood] ? b.mood : 'info';
   const rate = Math.min(1.3, Math.max(0.8, Math.round((Number(b.rate) || 1) * 20) / 20));
+  const loc = xl ? xl.loc : lang === 'en' ? 'en-US' : 'de-DE';
   const voiceName = (ttsVoices(env)[lang] || TTS_VOICES[lang])[persona];
-  const key = await sha256(['v1', voiceName, lang, mood, rate, text].join('|'));
+  const key = await sha256(['v1', voiceName, xl ? loc : lang, mood, rate, text].join('|'));
   const ck = new Request('https://tts-cache.local/a/' + key);
   const hit = await caches.default.match(ck);
   if (hit) return new Response(hit.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=2592000', 'X-Cache': 'hit', ...cors(req, env) } });
@@ -1088,7 +1095,7 @@ async function ttsHandler(req, env, ctx) {
   const used = await env.DB.prepare('SELECT v FROM counters WHERE k = ?').bind(mk).first();
   const budget = Number(env.TTS_MONTH_CHARS || 450000);
   if (used && used.v + text.length > budget) return json(req, env, { ok: false, error: 'budget' }, 429);
-  const ssml = ttsSsml(text, voiceName, lang, persona, mood, rate);
+  const ssml = ttsSsml(text, voiceName, loc, persona, mood, rate);
   const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 8000);
   let r; try {
     r = await fetch(`https://${azRegion(env)}.tts.speech.microsoft.com/cognitiveservices/v1`, { method: 'POST', signal: ac.signal,
@@ -1197,6 +1204,10 @@ export default {
         const o = req.headers.get('Origin');
         if (o && !origins(env).includes(o)) return json(req, env, { ok: false, error: 'origin' }, 403);
         return await postFeedback(req, env);
+      }
+      if (url.pathname === '/e' && req.method === 'GET') { // Besuchszahl nur lesen, ohne zu zählen
+        const r = await env.DB.prepare("SELECT v FROM counters WHERE k = 'web-open'").first();
+        return json(req, env, { ok: true, v: { 'web-open': (r && r.v) || 0 } });
       }
       if (url.pathname === '/e' && req.method === 'POST') {
         const o = req.headers.get('Origin');
