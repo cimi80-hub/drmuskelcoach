@@ -5976,5 +5976,12 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Transient tingling is a known dose-dependent side effect. Smaller servings may reduce it.":"Des picotements passagers sont un effet connu lié à la dose. De plus petites portions peuvent les réduire.",
 "approx. {} kcal":"env. {} kcal",
 "ca. {} kcal":"env. {} kcal",
-"Rectus abdominis (lower part)":"Grand droit de l’abdomen (partie basse)"
+"Rectus abdominis (lower part)":"Grand droit de l’abdomen (partie basse)",
+"Edit entry":"Modifier l'entrée",
+"Already logged":"Déjà enregistré",
+"Do you want to edit the existing entry or add a new one?":"Veux-tu modifier l'entrée existante ou en ajouter une nouvelle ?",
+"New entry":"Nouvelle entrée",
+"Together":"Au total",
+"Only new":"Seulement le nouveau",
+"As before":"Comme avant"
 }});}

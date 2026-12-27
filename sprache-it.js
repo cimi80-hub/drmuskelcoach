@@ -5977,5 +5977,12 @@ MC_SPRACHE({lang:'it',loc:'it-IT',cmd:{annulla:'undo'},
 "Transient tingling is a known dose-dependent side effect. Smaller servings may reduce it.":"Un formicolio passeggero è un effetto noto legato alla dose. Porzioni più piccole possono ridurlo.",
 "approx. {} kcal":"circa {} kcal",
 "ca. {} kcal":"ca. {} kcal",
-"Rectus abdominis (lower part)":"Retto addominale (parte bassa)"
+"Rectus abdominis (lower part)":"Retto addominale (parte bassa)",
+"Edit entry":"Modifica voce",
+"Already logged":"Già registrato",
+"Do you want to edit the existing entry or add a new one?":"Vuoi modificare la voce esistente o aggiungerne una nuova?",
+"New entry":"Nuova voce",
+"Together":"In totale",
+"Only new":"Solo il nuovo",
+"As before":"Come prima"
 }});}
