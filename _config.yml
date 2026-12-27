@@ -1,1 +1,3 @@
 include: [".well-known"]
+# Diese Fotos liegen bei Cloudflare (gerichte-fotos.yml), GitHub Pages erlaubt höchstens 1 GB
+exclude: ["gerichte-cloud"]
