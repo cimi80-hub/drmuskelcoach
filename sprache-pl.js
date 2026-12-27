@@ -1621,7 +1621,7 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "No food recognised – add ingredients or describe the meal.":"Nie rozpoznano jedzenia – dodaj składniki lub opisz posiłek.",
 "Add ingredient":"Dodaj składnik",
 "Search ingredient …":"Szukaj składnika …",
-"Image content":"Co jest na zdjęciu",
+"Example photo":"Przykładowe zdjęcie","Example photo of the dish":"Przykładowe zdjęcie potrawy","cropped":"przycięte","Image content":"Co jest na zdjęciu",
 "Rate the AI estimate":"Oceń szacunek AI",
 "Add":"Dodaj",
 "Calories":"Kalorie",

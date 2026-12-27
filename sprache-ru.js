@@ -1623,7 +1623,7 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "No food recognised – add ingredients or describe the meal.":"Еда не распознана – добавь ингредиенты или опиши блюдо.",
 "Add ingredient":"Добавить ингредиент",
 "Search ingredient …":"Найти ингредиент …",
-"Image content":"Что на фото",
+"Example photo":"Пример фото","Example photo of the dish":"Пример фото блюда","cropped":"обрезано","Image content":"Что на фото",
 "Rate the AI estimate":"Оценить расчёт ИИ",
 "Add":"Добавить",
 "Calories":"Калории",

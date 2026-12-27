@@ -1616,7 +1616,7 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "No food recognised – add ingredients or describe the meal.":"Aucun aliment reconnu – ajoute des ingrédients ou décris le repas.",
 "Add ingredient":"Ajouter un ingrédient",
 "Search ingredient …":"Chercher un ingrédient …",
-"Image content":"Contenu de l’image",
+"Example photo":"Photo d'exemple","Example photo of the dish":"Photo d'exemple du plat","cropped":"recadrée","Image content":"Contenu de l’image",
 "Rate the AI estimate":"Noter l’estimation de l’IA",
 "Add":"Ajouter",
 "Calories":"Calories",

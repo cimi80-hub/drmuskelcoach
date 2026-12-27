@@ -306,6 +306,7 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 .anat{position:relative;font-size:21px;margin:14px 0 4px}.anas{position:relative;color:#cfd3da;font-size:15px;margin:0 24px;text-align:center;min-height:22px}
 .rvw{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .rvph img{width:100%;height:42vh;object-fit:cover;display:block}
+.rvph.bsp img{height:auto;aspect-ratio:16/10}.rvph.bsp p{margin:0;padding:6px 16px 28px;font-size:11px;line-height:1.35;color:var(--mut)}.rvph.bsp a{color:inherit}
 .rvb{position:relative;margin-top:-22px;background:#111316;border-radius:24px 24px 0 0;padding:18px 16px 30px}
 .rvname{font-size:20px;font-weight:700;background:linear-gradient(135deg,rgba(212,255,58,.16),rgba(34,211,165,.12));border:1px solid rgba(198,255,61,.3);border-radius:14px;padding:13px 16px}
 .rvfix{margin:8px 2px 14px;font-size:15px;color:#d5d8de}.rvfix button{background:none;border:0;color:#7fb0ff;padding:0;font-size:15px;text-decoration:underline}
@@ -1057,12 +1058,30 @@ async function shotReview(pics,failed){ const L=F.lang==='en', items=shotMerge(p
     for(const x of sel) await F.addEntry({food:x.food,grams:x.grams,meal:x.meal,date:x.date,label:'🖼️ Screenshot'});
     aivClose(); day=sel[sel.length-1].date; show('heute'); toast(`✓ ${sel.length} ${L?'added':sel.length===1?'Eintrag übernommen':'Einträge übernommen'}`); };
 }
+/* Beispielfoto zum Gericht nach Sprache oder Text (gerichte-bilder.json): Name gleich oder beginnt mit einem Alias, sonst kein Foto */
+let dishPics=null;
+async function dishPhoto(name){
+  const key=x=>F.norm(x).replace(/[^\p{L}\p{N}]+/gu,' ').trim(), n=key(name||''); if(!n) return null;
+  dishPics=dishPics||fetch('gerichte-bilder.json').then(r=>r.ok?r.json():null).then(d=>d&&d.rows||[]).catch(()=>{ dishPics=null; return []; });
+  let best=null, len=0;
+  for(const r of await dishPics) for(const a of [...Object.values(r.n||{}),...(r.alias||[])]){ const k=key(a);
+    if(k&&k.length>len&&(n===k||n.startsWith(k+' '))){ best=r; len=k.length; } }
+  return best;
+}
+async function showDishPhoto(name){
+  const r=await dishPhoto(name), box=$('#rvPic'); if(!r||!box) return;
+  const L=F.lang==='en', im=new Image(), web=u=>/^https:\/\//.test(u||'')?esc(u):'';
+  im.alt=L?'Example photo of the dish':'Beispielfoto des Gerichts';
+  im.onload=()=>{ const link=(u,t)=>web(u)?`<a href="${web(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);
+    box.innerHTML=`<p><span>${L?'Example photo':'Beispielfoto'}</span> · ${link(r.src,r.by||'')} · ${link(r.licUrl,r.lic||'')} · <span>${L?'cropped':'zugeschnitten'}</span></p>`; box.prepend(im); box.hidden=false; };
+  im.src=r.img;
+}
 function mealPhotoReview(img,j,text){
   const L=F.lang==='en';
   const items=j.items.map((it,i)=>{ const m=mpMatch(it); return {name:it.name,food:m.food,db:m.db,grams:Math.max(1,Math.round(it.grams||0)),on:true,conf:it.conf,col:MP_COL[i%MP_COL.length]}; });
   const meal0=$('#addMeal').value||F.parseMeal('').meal;
   const desc=(j.desc||[]).filter(Boolean);
-  aivOpen('rev',`<div class="rvw">${img?`<div class="rvph"><img src="${img}" alt=""></div>`:''}
+  aivOpen('rev',`<div class="rvw">${img?`<div class="rvph"><img src="${img}" alt=""></div>`:'<div class="rvph bsp" id="rvPic" hidden></div>'}
     <div class="rvb">
       <input id="rvN" class="rvname" value="${esc(j.dish||(L?'My meal':'Meine Mahlzeit'))}" aria-label="Name">
       <p class="rvfix">✦ ${L?'Not quite right?':'Nicht ganz das Richtige?'} <button type="button" id="rvFix">${L?'Be more specific':'Genauer angeben'}</button></p>
@@ -1076,6 +1095,7 @@ function mealPhotoReview(img,j,text){
       <div class="rvrate"><b>${L?'Rate the AI estimate':'Bewerte die KI-Schätzung'}</b><div id="rvStars">${[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}">★</button>`).join('')}</div></div>
     </div></div>
     <div class="rvsave"><select id="rvMeal">${F.MEALS.map(m=>`<option value="${m}" ${m===meal0?'selected':''}>${mealName(m)}</option>`).join('')}</select><button class="pri" id="rvSave">✓ ${L?'Add':'Eintragen'}</button></div>`);
+  if(!img&&items.length) showDishPhoto(j.dish);
   const tot=()=>items.filter(x=>x.on).reduce((a,x)=>a+x.grams,0);
   const draw=()=>{ let t={kcal:0,p:0,c:0,f:0};
     $('#rvList').innerHTML=items.map((x,i)=>{ const n=F.nutrients(x.food,x.grams); if(x.on) for(const k in t) t[k]+=n[k]||0;
