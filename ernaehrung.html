@@ -1072,7 +1072,7 @@ function mealPhotoReview(img,j,text){
       <div id="rvList"></div>
       <button type="button" class="rvaddb" id="rvAddB">＋ ${L?'Add ingredient':'Zutat hinzufügen'}</button>
       <div class="rvaddbox" id="rvAddBox" hidden><input id="rvAddQ" type="search" placeholder="${L?'Search ingredient …':'Zutat suchen …'}"><div id="rvAddR"></div></div>
-      ${desc.length?`<div class="rvdesc"><b>${L?'Image content':'Bildinhalt'}</b><div id="rvD" class="clamp">${desc.map(x=>'– '+esc(x)).join('<br>')}</div><button type="button" id="rvMore">${L?'More':'Mehr'}</button></div>`:''}
+      ${img&&desc.length?`<div class="rvdesc"><b>${L?'Image content':'Bildinhalt'}</b><div id="rvD" class="clamp">${desc.map(x=>'– '+esc(x)).join('<br>')}</div><button type="button" id="rvMore">${L?'More':'Mehr'}</button></div>`:''}
       <div class="rvrate"><b>${L?'Rate the AI estimate':'Bewerte die KI-Schätzung'}</b><div id="rvStars">${[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}">★</button>`).join('')}</div></div>
     </div></div>
     <div class="rvsave"><select id="rvMeal">${F.MEALS.map(m=>`<option value="${m}" ${m===meal0?'selected':''}>${mealName(m)}</option>`).join('')}</select><button class="pri" id="rvSave">✓ ${L?'Add':'Eintragen'}</button></div>`);
