@@ -5,6 +5,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const { rows } = JSON.parse(readFileSync(new URL('gerichte-bilder.json', root)));
+const CLOUD = 'https://gerichte-fotos.cimi80.workers.dev/';
+/** Neuere Fotos liegen in gerichte-cloud/ und kommen in der App von Cloudflare. */
+const file = (img) => img.replace(CLOUD, 'gerichte-cloud/');
 const key = (s) => s.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /** Breite und Höhe aus dem VP8-Kopf einer WebP-Datei. */
@@ -20,8 +23,8 @@ test('jedes Gericht hat Foto, Fotograf, Lizenz und Quelle', () => {
     assert.match(r.lic, /^(CC0|Public domain|CC BY(-SA)? \d)/, r.id);
     if (r.lic.startsWith('CC BY')) assert.match(r.licUrl, /^https:\/\/creativecommons\.org\//, r.id);
     assert.match(r.src, /^https:\/\/commons\.wikimedia\.org\//, r.id);
-    assert.ok(existsSync(new URL(r.img, root)), `${r.img} fehlt`);
-    const [w, h] = size(readFileSync(new URL(r.img, root)));
+    assert.ok(existsSync(new URL(file(r.img), root)), `${r.img} fehlt`);
+    const [w, h] = size(readFileSync(new URL(file(r.img), root)));
     assert.ok(w >= 1200 && Math.abs(w / h - 1.6) < 0.01, `${r.id}: ${w}x${h}`);
   }
 });
@@ -32,5 +35,6 @@ test('kein Name führt zu zwei Gerichten, keine verwaisten Fotos', () => {
     assert.ok(!seen.has(name), `„${name}“ bei ${seen.get(name)} und ${r.id}`);
     seen.set(name, r.id);
   }
-  assert.deepEqual(readdirSync(new URL('gerichte/', root)).sort(), rows.map((r) => r.img.slice(9)).sort());
+  const photos = ['gerichte/', 'gerichte-cloud/'].flatMap((d) => readdirSync(new URL(d, root)).filter((f) => f.endsWith('.webp')).map((f) => d + f));
+  assert.deepEqual(photos.sort(), rows.map((r) => file(r.img)).sort());
 });
