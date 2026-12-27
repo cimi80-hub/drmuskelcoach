@@ -5966,5 +5966,12 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Transient tingling is a known dose-dependent side effect. Smaller servings may reduce it.":"Geçici karıncalanma, doza bağlı bilinen bir yan etkidir. Daha küçük porsiyonlar bunu azaltabilir.",
 "approx. {} kcal":"yakl. {} kcal",
 "ca. {} kcal":"yakl. {} kcal",
-"Rectus abdominis (lower part)":"Rectus abdominis (alt kısım)"
+"Rectus abdominis (lower part)":"Rectus abdominis (alt kısım)",
+"Edit entry":"Kaydı düzenle",
+"Already logged":"Zaten kayıtlı",
+"Do you want to edit the existing entry or add a new one?":"Mevcut kaydı düzenlemek mi, yoksa yeni bir kayıt eklemek mi istersin?",
+"New entry":"Yeni kayıt",
+"Together":"Toplam",
+"Only new":"Yalnızca yeni",
+"As before":"Önceki gibi"
 }});}

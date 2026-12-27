@@ -5983,5 +5983,12 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Transient tingling is a known dose-dependent side effect. Smaller servings may reduce it.":"Временное покалывание – известный побочный эффект, зависящий от дозы. Меньшие порции могут его уменьшить.",
 "approx. {} kcal":"ок. {} ккал",
 "ca. {} kcal":"ок. {} ккал",
-"Rectus abdominis (lower part)":"Прямая мышца живота (нижняя часть)"
+"Rectus abdominis (lower part)":"Прямая мышца живота (нижняя часть)",
+"Edit entry":"Изменить запись",
+"Already logged":"Уже записано",
+"Do you want to edit the existing entry or add a new one?":"Изменить существующую запись или добавить новую?",
+"New entry":"Новая запись",
+"Together":"Вместе",
+"Only new":"Только новое",
+"As before":"Как раньше"
 }});}

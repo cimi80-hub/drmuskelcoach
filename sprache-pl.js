@@ -5981,5 +5981,12 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Transient tingling is a known dose-dependent side effect. Smaller servings may reduce it.":"Przejściowe mrowienie to znany, zależny od dawki efekt uboczny. Mniejsze porcje mogą je zmniejszyć.",
 "approx. {} kcal":"ok. {} kcal",
 "ca. {} kcal":"ok. {} kcal",
-"Rectus abdominis (lower part)":"Prosty brzucha (dolna część)"
+"Rectus abdominis (lower part)":"Prosty brzucha (dolna część)",
+"Edit entry":"Edytuj wpis",
+"Already logged":"Już zapisane",
+"Do you want to edit the existing entry or add a new one?":"Chcesz edytować istniejący wpis czy dodać nowy?",
+"New entry":"Nowy wpis",
+"Together":"Razem",
+"Only new":"Tylko nowe",
+"As before":"Jak dotąd"
 }});}

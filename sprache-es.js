@@ -5975,5 +5975,12 @@ MC_SPRACHE({lang:'es',loc:'es-ES',
 "Transient tingling is a known dose-dependent side effect. Smaller servings may reduce it.":"El hormigueo pasajero es un efecto secundario conocido que depende de la dosis. Tomas más pequeñas pueden reducirlo.",
 "approx. {} kcal":"aprox. {} kcal",
 "ca. {} kcal":"aprox. {} kcal",
-"Rectus abdominis (lower part)":"Rectus abdominis (parte inferior)"
+"Rectus abdominis (lower part)":"Rectus abdominis (parte inferior)",
+"Edit entry":"Editar registro",
+"Already logged":"Ya registrado",
+"Do you want to edit the existing entry or add a new one?":"¿Quieres editar el registro existente o añadir uno nuevo?",
+"New entry":"Nuevo registro",
+"Together":"En total",
+"Only new":"Solo lo nuevo",
+"As before":"Como antes"
 }});}
