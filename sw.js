@@ -1,4 +1,4 @@
-const CACHE='muskel-coach-v270';
+const CACHE='muskel-coach-v271';
 const CORE=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-app-192.png','icon-512.png','ernaehrung.html','laufen.html','supplements.html','food-engine.js?v=5','coach-anatomy.js','datenschutz.html','umzug.js','ki-zustimmung.js','widget.js','fonts/inter.woff','fonts/oswald.woff'];
 /* Sprachdateien (es, tr, fr, it, pl, ru) sind groß: nur mitnehmen, wenn sie schon benutzt werden */
 const SPRACHEN=c=>Promise.all(['sprache.js','ernaehrung-en.js','sprache-es.js','sprache-tr.js','sprache-fr.js','sprache-it.js','sprache-pl.js','sprache-ru.js','fonts/inter-cyr.woff2','fonts/oswald-cyr.woff2'].map(f=>caches.match(f).then(r=>r&&c.add(f)).catch(()=>{})));
