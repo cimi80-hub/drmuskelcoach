@@ -1,0 +1,41 @@
+name: Gerichtefotos bereitstellen (Cloudflare)
+# Lädt den Ordner gerichte-cloud/ als eigenen Worker nur mit Dateien hoch (kostenloser Tarif, höchstens 20.000 Dateien).
+# Der App-Server (server-deploy.yml) wird davon nicht berührt.
+on:
+  push:
+    branches: [main, claude/project-thread-qm9mh0]
+    paths: ['gerichte-cloud/**', '.github/workflows/gerichte-fotos.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: gerichte-fotos
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: gerichte-cloud
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Fotos hochladen
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Leerzeichen und Anführungszeichen aus kopierten Werten entfernen (bleiben maskiert)
+          export CLOUDFLARE_API_TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]"'"'") CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "$ACCOUNT" | tr -d '[:space:]"'"'")
+          echo "::add-mask::$CLOUDFLARE_API_TOKEN"; echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+          cat > wrangler.toml <<TOML
+          name = "gerichte-fotos"
+          compatibility_date = "2025-09-01"
+          workers_dev = true
+          [assets]
+          directory = "./gerichte-cloud"
+          TOML
+          npx --yes wrangler@4 deploy
+      - name: Prüfen
+        run: |
+          f=$(ls gerichte-cloud | grep -m1 webp); URL="https://gerichte-fotos.cimi80.workers.dev/$f"
+          for i in 1 2 3 4 5 6; do c=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$URL"); [ "$c" = "200 image/webp" ] && break; sleep 10; done
+          echo "$URL → $c"; [ "$c" = "200 image/webp" ]
