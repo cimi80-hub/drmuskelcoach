@@ -690,7 +690,9 @@
           now.eid = null;
           if (e.water && !e.deleted) { await addWater(grams - ((m && m.ml) || 0), e.date); now.ml = grams; now.d = e.date; }
         } else if (grams > 0 && !(m && m.eid && !old)) { // am iPhone gelöschte Einträge bleiben gelöscht
-          const food = byId.get(e.fid) || { id: e.fid, n: e.name, en: e.en, unit: e.unit, src: 'watch', q: 'est', kcal: e.kcal100, p: e.protein100 };
+          /* Mahlzeiten aus der KI stehen nur im Tagebuch: Nährwerte vom letzten gleichen Eintrag nehmen */
+          const same = byId.has(e.fid) ? null : (await getRange(addDays(today(), -60), today())).filter((x) => x.fid === e.fid).pop();
+          const food = byId.get(e.fid) || (same && { ...same.n100, id: same.fid, n: same.name, en: same.en, brand: same.brand, unit: same.unit, src: same.src, q: same.q }) || { id: e.fid, n: e.name, en: e.en, unit: e.unit, src: 'watch', q: 'est', kcal: e.kcal100, p: e.protein100 };
           if (old) await updateEntry(Object.assign(old, { fid: food.id, name: food.n, en: food.en || null, brand: food.brand || null, unit: food.unit || 'g', src: food.src, q: food.q, n100: snapshot(food), grams: Math.round(grams), label: null }));
           else {
             const a = await addEntry({ food, grams, meal: MEALS.includes(e.meal) ? e.meal : 'snack', date: e.date, label: e.estimated ? 'geschätzt' : null });

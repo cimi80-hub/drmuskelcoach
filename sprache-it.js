@@ -5984,5 +5984,16 @@ MC_SPRACHE({lang:'it',loc:'it-IT',cmd:{annulla:'undo'},
 "New entry":"Nuova voce",
 "Together":"In totale",
 "Only new":"Solo il nuovo",
-"As before":"Come prima"
+"As before":"Come prima",
+"Your day":"La tua giornata",
+"Up today":"In programma oggi",
+"Rest day":"Giorno di riposo",
+"g protein":"g di proteine",
+"{} of {} workouts":"{} allenamenti su {}",
+"1 exercise":"1 esercizio",
+"No plan yet":"Ancora nessun piano",
+"Nutrition is part of the full version.":"L'alimentazione fa parte della versione completa.",
+"Coach":"Coach",
+"Foods you eat often show up here.":"Qui appare ciò che mangi spesso.",
+"Undo":"Annulla"
 }});}
