@@ -446,7 +446,8 @@ try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_up
 <script>/* Weitere Sprachen (es, tr, fr, it, pl, ru): Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js). ernaehrung-en.js: Englisch für Texte, die hier nur auf Deutsch stehen */
 try{ const l=(localStorage.getItem('mc_lang')||'').replace(/"/g,''); if(l&&l!=='de') document.write('<script src="sprache.js"><\/script><script src="ernaehrung-en.js"><\/script>'); if(/^(es|tr|fr|it|pl|ru)$/.test(l)) document.write('<script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
 <script src="ki-zustimmung.js"></script>
-<script src="food-engine.js?v=4"></script>
+<script src="widget.js"></script>
+<script src="food-engine.js?v=5"></script>
 <script src="foodscan/foodscan-core.js" defer></script>
 <script src="foodscan/foodscan.js" defer></script>
 <script src="foodscan/drink-vision.js?v=1" defer></script>
@@ -521,7 +522,8 @@ async function aiCamera(m){ $('#addMeal').value=m; const L=F.lang==='en';
     $('#camShot').onclick=()=>{ const w=v.videoWidth, h=v.videoHeight; if(!w) return; const k=Math.min(1,1024/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height); const img=c.toDataURL('image/jpeg',0.82); $('#aiv').classList.add('flash'); setTimeout(()=>{ aivClose(); mealAnalyze({img}); },180); };
   }catch(e){ $('#camH').textContent=L?'Camera not available here – take a photo with the camera app instead.':'Live-Kamera hier nicht verfügbar – nimm das Foto mit der Kamera-App auf.'; $('#camShot').onclick=()=>$('#camNative').click(); }
 }
-function aiVoice(m){ $('#addMeal').value=m; const L=F.lang==='en';
+/* auto (aus dem Widget): sofort zuhören und nach einer Sprechpause gleich auswerten */
+function aiVoice(m,auto){ $('#addMeal').value=m; const L=F.lang==='en';
   aivOpen('voice',`<div class="avm"><textarea id="avT" rows="4" placeholder="${L?'Your words appear here …':'Hier erscheint, was du sagst …'}"></textarea>
     <div class="avex" id="avEx"><p>${L?'Tell me about your meal, e.g.:':'Erzähl von deinem Essen, z. B.:'}</p><ul><li>Käse-Schinken-Sandwich, 20 g Butter, ein Glas Orangensaft</li><li>350 g Tomatensuppe mit Reis</li><li>${L?'A product of a specific brand':'Ein Produkt einer bestimmten Marke'}</li></ul></div>
     <button class="aigo" id="avGo" hidden>✦ ${L?'Check calories':'Kalorien überprüfen'}</button></div>
@@ -530,7 +532,19 @@ function aiVoice(m){ $('#addMeal').value=m; const L=F.lang==='en';
   const upd=()=>{ go.hidden=!T.value.trim(); $('#avEx').hidden=!!T.value.trim(); };
   T.oninput=upd; go.onclick=()=>{ const v=T.value.trim(); if(!v) return; aivClose(); mealAnalyze({text:v}); };
   const kb=msg=>{ lbl.textContent=msg; try{ T.focus(); }catch(e){} };
-  mic.onclick=()=>{ if(!SR){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); return; }
+  /* iPhone-App: Apples Spracherkennung, sie darf auch ohne vorheriges Antippen starten */
+  const NS=nPlug('SpeechRecognition'), stopL=L?'Stop recording':'Aufnahme beenden';
+  const native=async()=>{ if(on){ aivRec&&aivRec.stop(); return; } on=true;
+    let sil=0, sub=null, done=false; base=T.value?T.value.trim()+' ':'';
+    const fin=async(send)=>{ if(done) return; done=true; on=false; clearTimeout(sil); aivRec=null; try{ await S.stop(); }catch(e){} try{ sub&&sub.remove(); }catch(e){}
+      if(!mic.isConnected) return; mic.classList.remove('rec'); lbl.textContent=T.value.trim()?(L?'Record more':'Weiter aufnehmen'):(L?'Start recording':'Aufnahme starten'); upd(); if(send&&T.value.trim()) go.click(); };
+    const S=NS; aivRec={stop:()=>fin(auto),abort:()=>fin(false)};
+    try{ let p=await S.checkPermissions(); if(p.speechRecognition!=='granted') p=await S.requestPermissions(); if(p.speechRecognition!=='granted'){ await fin(false); kb(L?'Microphone not allowed – use 🎙️ on the keyboard':'Mikrofon nicht erlaubt – nutze 🎙️ auf der Tastatur'); return; } }catch(e){}
+    if(done) return; try{ ttsStop(); }catch(e){}
+    try{ sub=await S.addListener('partialResults',d=>{ const x=((d&&d.matches&&d.matches[0])||'').trim(); if(!x||done) return; T.value=base+x; upd(); clearTimeout(sil); sil=setTimeout(()=>fin(auto),auto?2500:8000); }); if(done){ sub.remove(); return; }
+      mic.classList.add('rec'); lbl.textContent=stopL; sil=setTimeout(()=>fin(false),10000);
+      await S.start({language:SPL(),maxResults:1,partialResults:true,popup:false}); if(done) await S.stop(); }catch(e){ await fin(false); if(mic.isConnected) kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); } };
+  mic.onclick=()=>{ if(NS){ native(); return; } if(!SR){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); return; }
     if(on){ try{ aivRec.stop(); }catch(e){} return; }
     try{ aivRec=new SR(); }catch(e){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); return; }
     aivRec.lang=SPL(); aivRec.interimResults=true; aivRec.continuous=true; base=T.value?T.value.trim()+' ':''; let fin='';
@@ -538,6 +552,7 @@ function aiVoice(m){ $('#addMeal').value=m; const L=F.lang==='en';
     aivRec.onerror=e=>{ if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')) kb(L?'Microphone not allowed – use 🎙️ on the keyboard':'Mikrofon nicht erlaubt – nutze 🎙️ auf der Tastatur'); };
     aivRec.onend=()=>{ on=false; mic.classList.remove('rec'); if(lbl.textContent===(L?'Stop recording':'Aufnahme beenden')) lbl.textContent=T.value.trim()?(L?'Record more':'Weiter aufnehmen'):(L?'Start recording':'Aufnahme starten'); upd(); };
     try{ aivRec.start(); on=true; mic.classList.add('rec'); lbl.textContent=L?'Stop recording':'Aufnahme beenden'; try{ ttsEl&&ttsEl.pause(); }catch(e){} }catch(e){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); } };
+  if(auto) mic.click();
 }
 function aiText(m){ $('#addMeal').value=m; const L=F.lang==='en';
   aivOpen('text',`<div class="atm"><label>${L?'Describe your meal':'Beschreibe deine Mahlzeit'}</label><textarea id="atT" rows="5" placeholder="${L?'e.g. tomato soup with rice, a glass of juice, 40 g oats':'z. B. Tomatensuppe mit Reis, ein Glas Saft, 40 Gramm Haferflocken'}"></textarea><button class="aigo" id="atGo">✦ ${L?'Check calories':'Kalorien überprüfen'}</button></div>`);
@@ -589,6 +604,7 @@ async function renderDay(){
   $('#dLabel').textContent=dayLabel(day);
   const [list,g,w]=await Promise.all([F.getDay(day),F.getGoals(),F.getWater(day)]);
   const s=F.sumEntries(list);
+  if(day===F.today()) MC_WIDGET.put({food:{day,kcal:s.kcal||0,p:s.p||0,goalKcal:g.kcal,goalP:g.p}}), widgetQuick();
   // Wochenleiste
   const [yy,mm,dd]=day.split('-').map(Number); const wd=(new Date(yy,mm-1,dd).getDay()+6)%7; const mon=F.addDays(day,-wd), sun=F.addDays(mon,6);
   let hasE=new Set(); try{ hasE=new Set((await F.getRange(mon,sun)).map(e=>e.date)); }catch(e){}
@@ -2206,6 +2222,15 @@ F.init({base:'./'}).then(()=>{
   if(F.lang==='en') $('#addMeal').innerHTML=F.MEALS.map(m=>`<option value="${m}">${mealName(m)}</option>`).join('');
 }).catch(e=>{ $('#loader').innerHTML='Datenbank konnte nicht geladen werden.<br><small>'+esc(e.message)+'</small><br><br>Liegt <b>lebensmittel-bls.json</b> im selben Ordner wie diese Seite?'; });
 if(window.speechSynthesis) speechSynthesis.onvoiceschanged=()=>{};
+/* Aus dem Widget: sprechen, suchen oder das Tagebuch zeigen */
+MC_WIDGET.onLink=async t=>{ if(!MC_WIDGET.isFood(t)) return MC_WIDGET.go(t); await F.init({base:'./'}); aivClose(); closeSheet(); day=F.today(); $('#addMeal').value=F.parseMeal('').meal;
+  if(t==='voice'){ show('heute'); aiVoice($('#addMeal').value,true); } else if(t==='today') show('heute'); else { show('suche'); $('#q').focus(); } };
+{ const t=MC_WIDGET.taken(); if(t) F.init({base:'./'}).then(()=>setTimeout(()=>MC_WIDGET.onLink(t),0)); }
+/* Für das Widget: was in den letzten 30 Tagen am häufigsten gegessen wurde, jeweils mit der letzten Menge */
+async function widgetQuick(){ if(!MC_WIDGET.on) return; try{ const m=new Map();
+  for(const e of (await F.getRange(F.addDays(F.today(),-30),F.today())).sort((a,b)=>a.ts-b.ts)){ const k=e.n100&&e.n100.kcal, name=F.lang==='en'&&e.en?e.en:e.name, key=(name+'|'+(e.brand||'')).toLowerCase(); if(k==null||!(e.grams>0)||/^quick:/.test(e.fid)) continue;
+    const x=m.get(key)||{n:0}; m.set(key,{n:x.n+1,ts:e.ts,q:{fid:e.fid,name,amount:amt(e,e.grams),grams:e.grams,unit:e.unit||'g',kcal100:k,p100:e.n100.p||0}}); }
+  MC_WIDGET.put({quick:[...m.values()].sort((a,b)=>b.n-a.n||b.ts-a.ts).slice(0,4).map(x=>x.q)}); }catch(e){ console.warn('widget',e); } }
 /* Einträge von der Apple Watch übernehmen (iPhone-App ab 1.5) */
 (function(){ let P=null; try{ P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; }catch(e){} if(!P||!P.foodInbox) return; let busy=false;
   const pull=async()=>{ if(busy) return; busy=true; try{ await F.init({base:'./'}); const list=((await P.foodInbox())||{}).entries||[];

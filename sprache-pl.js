@@ -5988,5 +5988,16 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "New entry":"Nowy wpis",
 "Together":"Razem",
 "Only new":"Tylko nowe",
-"As before":"Jak dotąd"
+"As before":"Jak dotąd",
+"Your day":"Twój dzień",
+"Up today":"Dziś w planie",
+"Rest day":"Dzień odpoczynku",
+"g protein":"g białka",
+"{} of {} workouts":"{} z {} treningów",
+"1 exercise":"1 ćwiczenie",
+"No plan yet":"Brak planu",
+"Nutrition is part of the full version.":"Odżywianie jest częścią pełnej wersji.",
+"Coach":"Trener",
+"Foods you eat often show up here.":"Tu pojawi się to, co często jesz.",
+"Undo":"Cofnij"
 }});}

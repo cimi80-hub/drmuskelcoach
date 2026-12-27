@@ -1032,6 +1032,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 </style>
 <script src="umzug.js" defer></script>
 <script src="ki-zustimmung.js"></script>
+<script src="widget.js"></script>
 </head>
 <body>
 <div id="gate"><form class="box" id="gateForm" autocomplete="off">
@@ -4784,9 +4785,24 @@ function watchPlan(){ if(!proOrLite()||!plan||!plan.days.length) return null; co
   } finally { LIVE=keep; }
   if(!days.length) return null; const nx=nextIdx(); return {type:plan.type==='cali'?'cali':'strength',next:days.some(d=>d.i===nx)?nx:days[0].i,days}; }
 let wcLast='';
-function watchCfg(){ const P=WB(); if(!P||!P.foodConfig) return; try{ let tier=null; try{ tier=localStorage.getItem('mc_tier'); }catch(e){}
+function watchCfg(){ widgetTraining(); const P=WB(); if(!P||!P.foodConfig) return; try{ let tier=null; try{ tier=localStorage.getItem('mc_tier'); }catch(e){}
   const pl=watchPlan(), o={allowed:tier==='full',lang:LANG,plan:pl?JSON.stringify(pl):''}, age=parseInt(prof&&prof.age,10); if(age>=10&&age<=100) o.mx=220-age;
   const j=JSON.stringify(o); if(j===wcLast) return; wcLast=j; P.foodConfig(o).catch(()=>{ wcLast=''; }); }catch(e){ console.warn('watchCfg',e); } }
+/* Widget auf dem Homescreen: nächstes Training, Wochenstand und Texte in der Sprache der App (Ernährung: renderTodayFood) */
+function widgetTraining(){ if(!MC_WIDGET.on) return; try{ let tr0=null; const now=new Date(), today=ymd(now), week=ymd(addD(now,-wdOf(now)));
+  if(proOrLite()&&plan&&plan.days.length){ syncSched(); const i=nextIdx(), n=plan.days[i].items.length, goal=SCHED.wd.length, last=LOG.filter(l=>l.date===today).pop();
+    const of=k=>LX(`${k} von ${goal} Trainings`,`${k} of ${goal} workouts`);
+    tr0={name:tr(shortName(i)),info:n===1?LX('1 Übung','1 exercise'):LX(`${n} Übungen`,`${n} exercises`),dates:upcoming(14).map(u=>u.date),week,
+      weekText:of(LOG.filter(l=>l.date>=week&&l.date<=today).length),weekEmpty:of(0),...(last?{doneDay:today,doneName:tr(String(last.name||'').replace(/^Tag\s*\d+\s*[–-]\s*/,''))}:{})}; }
+  MC_WIDGET.put({loc:LOC,training:tr0,t:{day:LX('Dein Tag','Your day'),due:LX('Heute dran','Up today'),today:LX('Heute','Today'),rest:LX('Ruhetag','Rest day'),done:LX('Erledigt','Done'),
+    left:LX('kcal übrig','kcal left'),over:LX('kcal drüber','kcal over'),protein:LX('g Eiweiß','g protein'),noPlan:LX('Noch kein Plan','No plan yet'),foodOff:LX('Ernährung gehört zur Vollversion.','Nutrition is part of the full version.'),
+    go_training:LX('Training','Workout'),go_food:LX('Essen','Food'),go_coach:LX('Coach','Coach'),go_voice:LX('Sprache','Voice'),go_search:LX('Suchen','Search'),undo:LX('Rückgängig','Undo'),quickHint:LX('Was du oft isst, erscheint hier.','Foods you eat often show up here.')}}); }catch(e){ console.warn('widget',e); } }
+/* Im Widget angetippt: erst nach Einrichtung oder Sperre weiter, höchstens eine Minute lang */
+MC_WIDGET.onLink=function(t){ let n=0; (function go(){ const g=$('gate'); if((g&&g.style.display!=='none')||$('onb')){ if(n++<60) setTimeout(go,1000); return; }
+  if(MC_WIDGET.isFood(t)){ const a=document.querySelector('.qgrid a[href="ernaehrung.html"]'); if(a) a.click(); }
+  else if(t==='coach') coOpenSheet();
+  else if(t==='training'){ if($('coSheet')) coClose(); if(cur) closeEx(); if(LIVE) openLive(); else { setView('plan'); window.scrollTo({top:0}); } } })(); };
+if(MC_WIDGET.on) addEventListener('load',()=>setTimeout(()=>{ const t=MC_WIDGET.taken(); if(t) MC_WIDGET.onLink(t); },400));
 /* … und schickt das fertige Training zurück: gleicher Abschluss wie am iPhone (Verlauf, Rekorde, Abzeichen, Zusammenfassung) */
 let wwBusy=false;
 async function watchWorkouts(){ const P=WB(); if(!P||!P.workoutInbox||wwBusy) return; wwBusy=true;
@@ -8110,6 +8126,8 @@ async function renderTodayFood(){ const el=$('todayFood'); if(!el) return;
         try{ if(db.objectStoreNames.contains('entries')){ const d=new Date(), z=x=>String(x).padStart(2,'0'), key=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
           const list=await new Promise((res,rej)=>{ const t=db.transaction('entries','readonly'); const q=t.objectStore('entries').index('date').getAll(IDBKeyRange.only(key)); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); });
           list.forEach(e=>{ const v=e.n100||{}, g=+e.grams||0; const kc=v.kcal!=null?v.kcal:(v.kj!=null?v.kj/4.184:0); kcal+=kc*g/100; pr+=(+v.p||0)*g/100; }); n=list.length; } }finally{ db.close(); } } }
+    if(MC_WIDGET.on){ const o=MC_WIDGET.get().food, g=goal||(o?{kcal:o.goalKcal,p:o.goalP}:{kcal:2200,p:150}); let tier=null; try{ tier=localStorage.getItem('mc_tier'); }catch(e){} /* ohne Profil gelten die Ziele aus dem Food Tracker */
+      MC_WIDGET.put({food:tier==='full'?{day:ymd(new Date()),kcal:kcal,p:pr,goalKcal:+g.kcal,goalP:+g.p||0}:null}); }
     if(!goal&&!n){ el.hidden=true; return; }
     const pc=goal?Math.min(100,Math.round(100*kcal/goal.kcal)):0;
     el.innerHTML=`<i>🍽️</i><div>${n?`<b>${fmt(kcal)}</b>${goal?` / ${fmt(goal.kcal)}`:''} kcal <small>· ${fmt(pr)}${goal?` / ${goal.p}`:''} g ${LX('Eiweiß','protein')}</small>`:`<b>${LX('Heute noch nichts eingetragen','Nothing logged today')}</b>${goal?` <small>· ${LX('Ziel','Goal')} ${fmt(goal.kcal)} kcal</small>`:''}`}<div class="tbar"><em style="width:${pc}%"></em></div></div><span>›</span>`;

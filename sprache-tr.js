@@ -5973,5 +5973,16 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "New entry":"Yeni kayıt",
 "Together":"Toplam",
 "Only new":"Yalnızca yeni",
-"As before":"Önceki gibi"
+"As before":"Önceki gibi",
+"Your day":"Günün",
+"Up today":"Bugün sırada",
+"Rest day":"Dinlenme günü",
+"g protein":"g protein",
+"{} of {} workouts":"{} / {} antrenman",
+"1 exercise":"1 egzersiz",
+"No plan yet":"Henüz plan yok",
+"Nutrition is part of the full version.":"Beslenme tam sürüme dahildir.",
+"Coach":"Koç",
+"Foods you eat often show up here.":"Sık yediklerin burada görünür.",
+"Undo":"Geri al"
 }});}

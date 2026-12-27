@@ -5990,5 +5990,16 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "New entry":"Новая запись",
 "Together":"Вместе",
 "Only new":"Только новое",
-"As before":"Как раньше"
+"As before":"Как раньше",
+"Your day":"Твой день",
+"Up today":"Сегодня по плану",
+"Rest day":"День отдыха",
+"g protein":"г белка",
+"{} of {} workouts":"{} из {} тренировок",
+"1 exercise":"1 упражнение",
+"No plan yet":"Плана пока нет",
+"Nutrition is part of the full version.":"Питание входит в полную версию.",
+"Coach":"Тренер",
+"Foods you eat often show up here.":"Здесь появится то, что ты часто ешь.",
+"Undo":"Отменить"
 }});}

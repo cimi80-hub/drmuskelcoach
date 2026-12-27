@@ -94,6 +94,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;b
   <p class="note" data-t="Deine Strecken werden nur auf diesem Gerät gespeichert und nicht an uns übertragen. Für die Karte werden Kartenbilder von OpenStreetMap geladen.">Deine Strecken werden nur auf diesem Gerät gespeichert und nicht an uns übertragen. Für die Karte werden Kartenbilder von OpenStreetMap geladen.</p>
 </main>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+<script src="widget.js"></script>
 <script>try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_upsell','run'); location.replace('index.html'); } }catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>/* Weitere Sprachen (es, tr, fr, it, pl, ru): Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js) */
@@ -171,6 +172,7 @@ function announce(k,splitMs,totalMs){ if(!$('voice').checked||!('speechSynthesis
 
 /* ---------- Aufzeichnung ---------- */
 function save(){ if(cur) LS.set('mc_run_cur',cur); else LS.del('mc_run_cur'); }
+MC_WIDGET.onLink=t=>{ if(!cur) MC_WIDGET.go(t); }; /* eine laufende Aufzeichnung nicht verlassen */
 async function start(){ cur={kind,start:Date.now(),pts:[],segs:[0],paused:false,pausedAt:0,pauseMs:0,dist:0,splits:[]}; save();
   if(lastFix&&lastFix.acc<=35&&Date.now()-lastFix.t<15000) cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),Date.now(),Math.round(lastFix.acc)]);
   await restartBG(true); await startGPS(true); wakeOn(); runTick(); render();
