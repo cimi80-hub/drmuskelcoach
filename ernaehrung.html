@@ -528,7 +528,7 @@ async function aiCamera(m){ $('#addMeal').value=m; const L=F.lang==='en';
     $('#camShot').onclick=()=>{ const w=v.videoWidth, h=v.videoHeight; if(!w) return; const k=Math.min(1,1024/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height); const img=c.toDataURL('image/jpeg',0.82); $('#aiv').classList.add('flash'); setTimeout(()=>{ aivClose(); mealAnalyze({img}); },180); };
   }catch(e){ $('#camH').textContent=L?'Camera not available here – take a photo with the camera app instead.':'Live-Kamera hier nicht verfügbar – nimm das Foto mit der Kamera-App auf.'; $('#camShot').onclick=()=>$('#camNative').click(); }
 }
-/* auto (aus dem Widget): sofort zuhören und nach einer Sprechpause gleich auswerten */
+/* auto (aus dem Widget oder Direktknopf): sofort zuhören und nach einer Sprechpause gleich auswerten */
 function aiVoice(m,auto){ $('#addMeal').value=m; const L=F.lang==='en';
   aivOpen('voice',`<div class="avm"><textarea id="avT" rows="4" placeholder="${L?'Your words appear here …':'Hier erscheint, was du sagst …'}"></textarea>
     <div class="avex" id="avEx"><p>${L?'Tell me about your meal, e.g.:':'Erzähl von deinem Essen, z. B.:'}</p><ul><li>Käse-Schinken-Sandwich, 20 g Butter, ein Glas Orangensaft</li><li>350 g Tomatensuppe mit Reis</li><li>${L?'A product of a specific brand':'Ein Produkt einer bestimmten Marke'}</li></ul></div>
@@ -553,10 +553,10 @@ function aiVoice(m,auto){ $('#addMeal').value=m; const L=F.lang==='en';
   mic.onclick=()=>{ if(NS){ native(); return; } if(!SR){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); return; }
     if(on){ try{ aivRec.stop(); }catch(e){} return; }
     try{ aivRec=new SR(); }catch(e){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); return; }
-    aivRec.lang=SPL(); aivRec.interimResults=true; aivRec.continuous=true; base=T.value?T.value.trim()+' ':''; let fin='';
+    aivRec.lang=SPL(); aivRec.interimResults=true; aivRec.continuous=!auto; base=T.value?T.value.trim()+' ':''; let fin='';
     aivRec.onresult=e=>{ let tmp=''; for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal) fin+=e.results[i][0].transcript+' '; else tmp+=e.results[i][0].transcript; } T.value=(base+fin+tmp).trim(); upd(); };
     aivRec.onerror=e=>{ if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')) kb(L?'Microphone not allowed – use 🎙️ on the keyboard':'Mikrofon nicht erlaubt – nutze 🎙️ auf der Tastatur'); };
-    aivRec.onend=()=>{ on=false; mic.classList.remove('rec'); if(lbl.textContent===(L?'Stop recording':'Aufnahme beenden')) lbl.textContent=T.value.trim()?(L?'Record more':'Weiter aufnehmen'):(L?'Start recording':'Aufnahme starten'); upd(); };
+    aivRec.onend=()=>{ on=false; mic.classList.remove('rec'); if(lbl.textContent===(L?'Stop recording':'Aufnahme beenden')) lbl.textContent=T.value.trim()?(L?'Record more':'Weiter aufnehmen'):(L?'Start recording':'Aufnahme starten'); upd(); if(auto&&mic.isConnected&&T.value.trim()) go.click(); };
     try{ aivRec.start(); on=true; mic.classList.add('rec'); lbl.textContent=L?'Stop recording':'Aufnahme beenden'; try{ ttsEl&&ttsEl.pause(); }catch(e){} }catch(e){ kb(L?'Tap 🎙️ on the keyboard to dictate':'Tippe auf 🎙️ der Tastatur zum Diktieren'); } };
   if(auto) mic.click();
 }
@@ -2272,9 +2272,9 @@ F.init({base:'./'}).then(()=>{
   if(F.lang==='en') $('#addMeal').innerHTML=F.MEALS.map(m=>`<option value="${m}">${mealName(m)}</option>`).join('');
 }).catch(e=>{ $('#loader').innerHTML='Datenbank konnte nicht geladen werden.<br><small>'+esc(e.message)+'</small><br><br>Liegt <b>lebensmittel-bls.json</b> im selben Ordner wie diese Seite?'; });
 if(window.speechSynthesis) speechSynthesis.onvoiceschanged=()=>{};
-/* Aus dem Widget: sprechen, suchen oder das Tagebuch zeigen */
+/* Aus dem Widget oder Direktknopf (Android): sprechen, scannen, suchen oder das Tagebuch zeigen */
 MC_WIDGET.onLink=async t=>{ if(!MC_WIDGET.isFood(t)) return MC_WIDGET.go(t); await F.init({base:'./'}); aivClose(); closeSheet(); day=F.today(); $('#addMeal').value=F.parseMeal('').meal;
-  if(t==='voice'){ show('heute'); aiVoice($('#addMeal').value,true); } else if(t==='today') show('heute'); else { show('suche'); $('#q').focus(); } };
+  if(t==='voice'){ show('heute'); aiVoice($('#addMeal').value,true); } else if(t==='scan'){ show('heute'); scanSheet(); } else if(t==='today') show('heute'); else { show('suche'); $('#q').focus(); } };
 { const t=MC_WIDGET.taken(); if(t) F.init({base:'./'}).then(()=>setTimeout(()=>MC_WIDGET.onLink(t),0)); }
 /* Für das Widget: was in den letzten 30 Tagen am häufigsten gegessen wurde, jeweils mit der letzten Menge */
 async function widgetQuick(){ if(!MC_WIDGET.on) return; try{ const m=new Map();
