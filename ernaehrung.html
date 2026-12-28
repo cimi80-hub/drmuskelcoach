@@ -215,9 +215,12 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .left{background:linear-gradient(135deg,rgba(198,255,61,.12),rgba(34,211,165,.06)),var(--card);border:1px solid rgba(198,255,61,.25);border-radius:20px;padding:14px 16px;margin:14px 0}
 .left .lh{display:flex;align-items:baseline;justify-content:space-between}.left .lh b{font-size:18px}.left .lh span{color:var(--mut);font-size:13px}
 .left .lv{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:15.5px;color:var(--mut)}.left .lv b{color:var(--txt);font-size:18px}.left .lv .neg b{color:#ff6b6b}
-.mbar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:29;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:10px 14px 8px;background:rgba(20,23,29,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);border-radius:18px 18px 0 0;max-width:640px;margin:0 auto}
+.mbar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:29;display:grid;grid-template-columns:auto repeat(3,1fr);gap:10px;padding:10px 14px 8px;background:rgba(20,23,29,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);border-radius:18px 18px 0 0;max-width:640px;margin:0 auto}
 .mbar>div{min-width:0}.mbar i{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:6px}.mbar em{display:block;height:100%;background:var(--bc);border-radius:9px}
 .mbar span{display:block;font-size:13px;white-space:nowrap}.mbar span b{font-size:15px}.mbar small{color:var(--mut);font-size:12px;white-space:nowrap}
+/* Kalorien-Feld: rechts klein, was noch übrig ist */
+.mbar .mr{display:flex;align-items:flex-end;gap:7px}.mbar .mr u{text-decoration:none;text-align:right;font-size:10px;line-height:1.25;color:var(--mut);margin-left:auto}.mbar .mr u b{display:block;font-size:12px;color:var(--bc)}
+@media(max-width:350px){.mbar{gap:7px;padding-left:10px;padding-right:10px}.mbar span{font-size:11px}.mbar span b{font-size:13px}.mbar small{font-size:10px}.mbar .mr{gap:4px}}
 body:not(.v-heute) .mbar{display:none}
 /* Eintrag nach links wischen: Löschen */
 .mle .entry{position:relative;overflow:hidden;padding:0;touch-action:pan-y;-webkit-user-select:none;user-select:none;--x:0px}
@@ -623,7 +626,8 @@ async function renderDay(){
   const L=k=>Math.round((g[k]||0)-(s[k]||0)), neg=v=>v<0?' class="neg"':'';
   $('#leftCard').innerHTML=`<div class="lh"><b>${day===F.today()?(F.lang==='en'?'Still left today':'Heute noch übrig'):(F.lang==='en'?'Left':'Noch übrig')}</b><span>${fmt(s.kcal)} / ${fmt(g.kcal)} kcal</span></div>
     <div class="lv"><span${neg(L('kcal'))}><b>${fmt(L('kcal'))}</b> kcal</span><span${neg(L('p'))}>${MK()[0]} <b>${fmt(L('p'))}</b></span><span${neg(L('f'))}>${MK()[1]} <b>${fmt(L('f'))}</b></span><span${neg(L('c'))}>${MK()[2]} <b>${fmt(L('c'))}</b></span></div>`;
-  const cell=(lbl,k,u,col)=>{ const pc=Math.min(100,(s[k]||0)/(g[k]||1)*100), over=(s[k]||0)>(g[k]||0)*1.05; return `<div style="--bc:${over?'#ff5c5c':col}"><i><em style="width:${pc}%"></em></i><span>${lbl} <b>${fmt(s[k]||0)}</b></span><small>/${fmt(g[k])} ${u}</small></div>`; };
+  const cell=(lbl,k,u,col)=>{ const pc=Math.min(100,(s[k]||0)/(g[k]||1)*100), over=(s[k]||0)>(g[k]||0)*1.05; const txt=`<span>${lbl} <b>${fmt(s[k]||0)}</b></span><small>/${fmt(g[k])} ${u}</small>`, r=L(k);
+    return `<div style="--bc:${over?'#ff5c5c':col}"><i><em style="width:${pc}%"></em></i>${k==='kcal'?`<div class="mr"><div>${txt}</div><u><b${r<0?' style="color:#ff5c5c"':''}>${fmt(Math.abs(r))}</b>${r<0?(F.lang==='en'?'over':'drüber'):(F.lang==='en'?'left':'übrig')}</u></div>`:txt}</div>`; };
   $('#mbar').innerHTML=cell('Kcal','kcal','kcal','#c6ff3d')+cell(F.lang==='en'?'Prot.':'Eiw.','p','g','#4f8cff')+cell(F.lang==='en'?'Fat':'Fett','f','g','#ff5fc2')+cell(F.lang==='en'?'Carb.':'Koh.','c','g','#ffb020');
   const box=$('#meals'); box.innerHTML='';
   for(const m of ['fruehstueck','mittag','snack','abend'].filter(x=>F.MEALS.includes(x)).concat(F.MEALS.filter(x=>!['fruehstueck','mittag','snack','abend'].includes(x)))){
