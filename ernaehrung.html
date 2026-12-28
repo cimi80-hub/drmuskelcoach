@@ -490,7 +490,7 @@ const fname = (f) => (F.lang==='en' && f.en) ? f.en : f.n;
 function applyLang(){ $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t)); document.documentElement.lang=XL(); $('#lang').value=XL(); }
 
 function toast(msg){ const el=$('#toast'); el.textContent=msg; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2200); }
-function qBadge(f){ if(f.src==='usda') return '<span class="badge ref">USDA-Referenz</span>'; const m={ref:['ref','BLS-Referenzwert'],mfr:['mfr','Herstellerangabe'],est:['est','Schätzwert'],user:['user','Eigenes'],recipe:['user','Rezept']}; const b=m[f.q]||m.ref; return `<span class="badge ${b[0]}">${b[1]}</span>`; }
+function qBadge(f){ if(f.src==='usda') return '<span class="badge ref">USDA-Referenz</span>'; const m={ref:['ref','BLS-Referenzwert'],mfr:['mfr','Herstellerangabe'],est:['est','Schätzwert'],ai:['est','Schätzwert'],user:['user','Eigenes'],recipe:['user','Rezept']}; const b=m[f.q]||m.ref; return `<span class="badge ${b[0]}">${b[1]}</span>`; }
 
 // ---------- Navigation ----------
 function show(v){ document.body.classList.toggle('v-heute',v==='heute'); document.body.classList.toggle('v-suche',v==='suche'); if(v==='suche'){ try{ sDayUpd(); renderResults(); }catch(e){} } $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v)); $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); window.scrollTo(0,0);
@@ -679,14 +679,16 @@ async function addOrEdit(a,done){
 }
 /* plus = Menge, die gerade dazukommen sollte: wird zur bisherigen gerechnet, umschaltbar */
 function editEntry(e,plus){
-  const f={...e.n100,n:e.name,unit:e.unit};
-  openSheet(`<h2>${esc(fname({n:e.name,en:e.en}))}</h2><div class="small mut">${qBadge({q:e.q})}</div>
+  const db=F.getFood(e.fid), f={...db,...e.n100,kj:e.n100.kj??(e.n100.kcal==null?null:e.n100.kcal*4.184),n:e.name,brand:e.brand,unit:e.unit}, est=e.q==='est'||e.q==='ai'||/Foto|KI/.test(e.label||'');   // Werte vom Eintrag, Rest vom Produkt
+  openSheet(`<h2>${esc(fname({n:e.name,en:e.en}))}</h2><div class="small mut">${e.brand?esc(e.brand)+' · ':''}${qBadge({q:e.q})}</div>
    ${plus?`<div class="chips" id="eP" style="margin-top:10px;flex-wrap:wrap">${[['Zusammen','Together',e.grams+plus],['Nur neu','Only new',plus],['Wie bisher','As before',e.grams]].map(([d,en,g],i)=>`<span class="chip ${i?'':'on'}" data-g="${g}"><span>${F.lang==='en'?en:d}</span> <b>${amt(e,g)}</b></span>`).join('')}</div>`:''}
    <label>Menge (${UL(e)})</label><input id="eG" type="number" inputmode="decimal" step="any" value="${toV(e,e.grams+(plus||0))}">
    <label>Mahlzeit</label><select id="eM">${F.MEALS.map(m=>`<option value="${m}" ${m===e.meal?'selected':''}>${mealName(m)}</option>`).join('')}</select>
-   <div id="eN" class="small" style="margin:10px 0"></div>
-   <div class="row"><button id="eDel">🗑 Löschen</button><button class="pri sp" id="eSave">${t('save')}</button></div>`);
-  const upd=()=>{const n=F.nutrients(f,fromV(e,parseFloat($('#eG').value)||0));$('#eN').textContent=`${fmt(n.kcal)} kcal · Eiweiß ${fmt(n.p,1)} g · KH ${fmt(n.c,1)} g · Fett ${fmt(n.f,1)} g`;};
+   <div id="eA"></div>
+   <div class="row" style="margin-top:10px"><button id="eDel">🗑 Löschen</button><button class="pri sp" id="eSave">${t('save')}</button></div>
+   <div id="eN" style="margin-top:12px"></div>${db?`<div class="small mut" style="margin:10px 0">${sourceText(db)}</div>`:''}`);
+  $('#sheet').scrollTop=0;
+  const upd=()=>{ const g=fromV(e,parseFloat($('#eG').value)||0); ampelInto($('#eA'),[{food:f,grams:g||100}],est); $('#eN').innerHTML=nutRows(f,g); };
   $('#eG').oninput=()=>{ $$('#eP .chip').forEach(c=>c.classList.remove('on')); upd(); }; upd();
   $$('#eP .chip').forEach(c=>c.onclick=()=>{ $('#eG').value=toV(e,+c.dataset.g); $$('#eP .chip').forEach(o=>o.classList.toggle('on',o===c)); upd(); });
   $('#eDel').onclick=async()=>{await F.removeEntry(e.id);closeSheet();renderDay();toast('Gelöscht');};
@@ -779,6 +781,7 @@ function ampelHtml(parts,est){ const L=F.lang==='en', a=F.ampel(parts), kcal=par
       :`<b>${L?'No rating possible':'Keine Bewertung möglich'}</b><small>${L?'Some nutrition values or the weight are missing.':'Dafür fehlen Nährwerte oder das Gewicht.'}</small>`); }
   if(m) h+=row('m',m.c,`<span>${L?'Amount':'Menge'}</span>${est?` · <span>${L?'estimated':'geschätzt'}</span>`:''}`,`<b>${{g:L?'Fits well':'Passt gut',y:L?'Quite a lot':'Schon viel',r:L?'Very much':'Sehr viel'}[m.c]}</b><small>${L?`${fmt(m.pct)} % of your daily calories`:`${fmt(m.pct)} % deiner Tageskalorien`}</small>`);
   return h&&`<div class="amp">${h}<details><summary>${L?'How is this calculated?':'Wie wird das berechnet?'}</summary><p>${L?'Nutrition: calories, sugar, saturated fat and salt count against, protein, fibre, fruit and vegetables count in favour, per 100 g or 100 ml.':'Nährwerte: Kalorien, Zucker, gesättigtes Fett und Salz zählen dagegen, Eiweiß, Ballaststoffe, Obst und Gemüse dafür, je 100 g oder 100 ml.'}</p><p>${L?'Amount: green up to a third of your daily calories, yellow up to half, red above that.':'Menge: grün bis zu einem Drittel deiner Tageskalorien, gelb bis zur Hälfte, darüber rot.'}</p><p>${L?'This is our own guide, not an official label.':'Das ist unsere eigene Orientierung, kein amtliches Siegel.'}</p></details></div>`; }
+function ampelInto(el,parts,est){ const o=el.querySelector('details')?.open; el.innerHTML=ampelHtml(parts,est)||''; const d=el.querySelector('details'); if(o&&d) d.open=true; }
 function sourceText(f){
   if(f.src==='bls') return `Quelle: Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, 2025) · BLS-Code ${esc(f.id.slice(4))} · Referenzwert, kein Markenprodukt.`;
   if(f.src==='est') return `<b>Schätzwert</b> – rechnerisch aus BLS-4.0-Zutaten:<br>${(f.ings||[]).map(i=>`${fmt(i[1])} g ${esc(i[2])}`).join('<br>')}<br>Echte Portionen variieren je nach Imbiss/Restaurant.`;
@@ -804,7 +807,7 @@ function foodSheet(f, presetG){
    <div class="row">${(f.src==='user'||f.src==='recipe')?'<button id="fDel">🗑</button>':''}<button class="pri sp" id="fAdd">Hinzufügen zu ${esc(dayLabel(day))}</button></div>`);
   const dup=$('#fDup'); sameEntries(f,$('#fM').value).then(es=>{ if(!es.length) return; dup.innerHTML=`<div class="small mut">${F.lang==='en'?'Already logged':'Schon eingetragen'}</div>`+es.slice(0,2).map((e,i)=>dupBtn(e,i)).join(''); $$('[data-dup]',dup).forEach(b=>b.onclick=()=>editEntry(es[+b.dataset.dup])); }).catch(()=>{});
   let label=def.label;
-  const upd=()=>{const g=fromV(f,parseFloat($('#fG').value)||0), o=$('#fA details')?.open; $('#fA').innerHTML=ampelHtml([{food:f,grams:g||100}],f.q==='est'||f.q==='ai'||f.approximate)||''; if(o) $('#fA details').open=true; $('#fN').innerHTML=nutRows(f,g);};
+  const upd=()=>{const g=fromV(f,parseFloat($('#fG').value)||0); ampelInto($('#fA'),[{food:f,grams:g||100}],f.q==='est'||f.q==='ai'||f.approximate); $('#fN').innerHTML=nutRows(f,g);};
   $('#fG').oninput=()=>{label=null;upd();}; upd();
   $$('#pChips .chip').forEach(c=>c.onclick=()=>{$('#fG').value=toV(f,+c.dataset.g);label=c.dataset.l||null;upd();});
   $('#fav').onclick=async()=>{const on=await F.toggleFav(f.id);$('#fav').textContent=on?'★':'☆';toast(on?'Zu Favoriten hinzugefügt':'Aus Favoriten entfernt');};
@@ -1129,7 +1132,7 @@ function mealPhotoReview(img,j,text,said){
     const ring=(v,share,col,lbl)=>{ const C=2*Math.PI*26, a=Math.max(0,Math.min(1,share)); return `<div class="rvr"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${a*C} ${C}" transform="rotate(-90 32 32)"/></svg><b>${fmt(v,1)}<small> g</small></b><span>${lbl}</span></div>`; };
     const K=t.kcal||1;
     $('#rvMac').innerHTML=`<div class="rvk"><b>${fmt(t.kcal)}</b><span>${L?'Calories':'Kalorien'}</span></div>`+ring(t.p,t.p*4/K,'#4f8cff',L?'Protein':'Eiweiß')+ring(t.f,t.f*9/K,'#ff5fc2',L?'Fat':'Fett')+ring(t.c,t.c*4/K,'#ffb020',L?'Carbs':'Kohlenh.');
-    { const o=$('#rvAmp details')?.open; $('#rvAmp').innerHTML=ampelHtml(items.filter(x=>x.on&&x.grams>0),true)||''; if(o) $('#rvAmp details').open=true; }
+    ampelInto($('#rvAmp'),items.filter(x=>x.on&&x.grams>0),true);
     $$('#rvList [data-c]').forEach(b=>b.onclick=()=>{ const x=items[+b.dataset.c]; x.on=!x.on; draw(); });
     $$('#rvList [data-g]').forEach(inp=>inp.onchange=()=>{ items[+inp.dataset.g].grams=Math.max(0,Math.round(+inp.value||0)); draw(); });
     $('#rvSave').disabled=!items.some(x=>x.on&&x.grams>0);
