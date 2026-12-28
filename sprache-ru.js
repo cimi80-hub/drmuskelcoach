@@ -3114,7 +3114,7 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "exactly on plan, great! 💪":"точно по плану, супер! 💪",
 "📉 Actual according to the scale:":"📉 Фактически по весам:",
 "Your weight-loss plan":"Твой план похудения",
-"Weigh yourself once a week (same day, in the morning, before eating) and log it in the “Progress” tab – the app automatically adjusts the calories to your new weight.":"Взвешивайся раз в неделю (в один и тот же день, утром, до еды) и записывай во вкладке «Прогресс» – приложение само подстроит калории под новый вес.",
+"Weigh yourself once a week (same day, in the morning, before eating) and log it under “Progress” – the app automatically adjusts the calories to your new weight.":"Взвешивайся раз в неделю (в один и тот же день, утром, до еды) и записывай в разделе «Прогресс» – приложение само подстроит калории под новый вес.",
 "The first 1–2 weeks often go faster (water), then it levels out.":"Первые 1–2 недели часто идут быстрее (вода), потом выравнивается.",
 "Enter your age, height and weight – the values appear instantly.":"Введи возраст, рост и вес – значения появятся сразу.",
 "Build muscle (+300 kcal surplus)":"Набор мышц (+300 ккал профицита)",
