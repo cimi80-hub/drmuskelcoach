@@ -519,6 +519,88 @@
     return o;
   }
 
+  // ---------------- Nährwert-Ampel ----------------
+  /* Grün/Gelb/Rot nach den veröffentlichten Punkteregeln des Nutri-Score (Fassung 2023, je 100 g bzw. 100 ml).
+     Eigene Ampel: Name, Buchstaben und Logo des Nutri-Score sind geschützt und kommen in der App nicht vor.
+     parts: [{food, grams}], mehrere Teile = ein Gericht. Fehlt ein Wert, wird mit dem kleinst- und größtmöglichen gerechnet;
+     nur wenn beide dieselbe Farbe ergeben, gibt es eine Ampel, sonst {c: null}. null = keine Ampel vorgesehen (z. B. Alkohol). */
+  const A_FAT = /oel\b|\boil|butter\b|butterschmalz|margarine|schmalz|streichfett|\bghee\b/;
+  const A_NUT = /nuss|nuesse|\bnuts?\b|mandel|almond|pistazie|cashew|pekan|\bkerne?\b|kern\b|sesam|tahin|chia|leinsamen|erdnuss/;
+  const A_CHEESE = /kaese|cheese|gouda|mozzarella|\bfeta|camembert|\bbrie\b|parmesan|parmigiano|emmentaler|cheddar|peynir|halloumi|pecorino|gruyere/;
+  const A_RED = /rind|schwein|kalb|lamm|schaf|beef|pork|hackfleisch|salami|schinken|wurst|sucuk|speck|bacon|mortadella|pastirma/;
+  const A_NOTRED = /gefluegel|haehnchen|huhn|huehner|pute|truthahn|chicken|turkey|vegan|vegetar/;
+  const A_SWEET = /\bzero\b|\blight\b|\bdiet\b|ohne zucker\b|zuckerfrei|sugar ?free|no sugar|suessungsmittel|suessstoff/;
+  const A_SWEET_ING = /aspartam|acesulfam|sucralose|cyclamat|saccharin|stevi|suessungsmittel|sweetener|neotam|erythrit|xylit/;
+  const A_DRINK = /\b(\w*milch|\w*drink|ayran|kefir|\w*saft|\w*schorle|\w*limonade|eistee|\w*cola|pepsi|fanta|sprite|spezi)\b/;
+  const A_NODRINK = /\beis\b|eiscreme|ice cream|suppe|soup|sauce|sosse|ketchup|dressing|\bsahne|bruehe|joghurt\b|quark|pudding|creme|brei\b|schokolade|bonbon|\w.* (mit|in|aus) (\w+ )?\w*(milch|saft)\b/;
+  const A_ALC = /\b(bier|pils|pilsner|pilsener|weizen|weissbier|wein|rotwein|weisswein|sekt|prosecco|champagner|vodka|wodka|whisky|rum|gin|likoer|raki|aperol|radler)\b/;
+  const A_BABY = /saeuglings|anfangsmilch|folgemilch|babymilch|babybrei/;
+  const aName = (f) => norm((f.n || '') + ' ' + (f.brand || ''));
+  const aCheese = (f) => A_CHEESE.test(aName(f)) && f.p >= 6 && f.c < 6 && !/quark|vegan|(fleisch|leber|kalbs)kaese/.test(aName(f));
+  const aFat = (f) => f.f >= 50 && A_FAT.test(aName(f)) || f.f >= 30 && f.cat === 'Q' || f.f >= 40 && A_NUT.test(aName(f)) && !(f.sug > 25);
+  const aDrink = (f) => !(f.kcal > 120) && !aFat(f) && !A_NODRINK.test(aName(f)) && (f.unit === 'ml' || A_DRINK.test(aName(f)));
+  const aFruit = (f) => { // Anteil Obst, Gemüse, Hülsenfrüchte in %, soweit sicher bekannt
+    const n = aName(f);
+    if (aDrink(f)) return /nektar|getraenk|drink/.test(n) ? 0 : /schorle/.test(n) ? 50 : /saft\b|juice|smoothie/.test(n) ? 100 : 0;
+    if (f.cat === 'F' || f.cat === 'G') return 100;
+    if (f.cat === 'H') return /bohne|linse|erbse/.test(n) && !/mehl|drink|sprosse/.test(n) ? 100 : 0;
+    return aFat(f) && /oliven|avocado/.test(n) ? 100 : 0;
+  };
+  const pts = (v, steps) => steps.filter((s) => v > s + 1e-9).length;
+  const steps = (n, w) => Array.from({ length: n }, (_, i) => w * (i + 1));
+  const A_SALT = steps(20, 0.2); const A_SUG = [3.4, 6.8, 10, 14, 17, 20, 24, 27, 31, 34, 37, 41, 44, 48, 51];
+  const A_FIB = [3, 4.1, 5.2, 6.3, 7.4]; const A_PROT = [2.4, 4.8, 7.2, 9.6, 12, 14, 17];
+  function ampelScore(x, t) { // x: Werte je 100 g/ml, t: Art des Lebensmittels
+    const o = { salt: pts(x.salt, A_SALT), fib: pts(x.fib, A_FIB), sat: pts(x.sat, steps(10, 1)) };
+    let grades;
+    if (t.drink) {
+      o.kj = pts(x.kj, [30, 90, 150, 210, 240, 270, 300, 330, 360, 390]); o.sug = pts(x.sug, [0.5, 2, 3.5, 5, 6, 7, 8, 9, 10, 11]);
+      o.p = pts(x.p, [1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3]); o.fvl = 2 * pts(x.fvl, [40, 60, 80]); o.sweet = t.sweet ? 4 : 0; grades = [2, 6];
+    } else {
+      o.sug = pts(x.sug, A_SUG); o.p = pts(x.p, A_PROT); if (t.red) o.p = Math.min(2, o.p);
+      if (t.fat) { const r = x.f > 0 ? x.sat / x.f * 100 : 0; o.kj = pts(x.sat * 37, steps(10, 120)); o.sat = [10, 16, 22, 28, 34, 40, 46, 52, 58, 64].filter((s) => r >= s).length; o.fvl = 2 * pts(x.fvl, [40, 60, 80]); }
+      else { o.kj = pts(x.kj, steps(10, 335)); o.fvl = [0, 1, 2, 5][pts(x.fvl, [40, 60, 80])]; }
+      grades = [2, 10];
+    }
+    const bad = o.kj + o.sug + o.sat + o.salt + (o.sweet || 0);
+    const withP = t.drink || t.cheese || bad < (t.fat ? 7 : 11);
+    const s = bad - o.fib - o.fvl - (withP ? o.p : 0);
+    return { c: s <= grades[0] ? 'g' : s <= grades[1] ? 'y' : 'r', s, o };
+  }
+  function ampel(parts) {
+    let list = parts.filter((x) => x.food && x.grams > 0 && x.food.unit !== 'portion');
+    if (!list.length || parts.some((x) => x.food && x.food.unit === 'portion' && x.grams > 0)) return { c: null };
+    if (list.some((x) => A_BABY.test(aName(x.food)))) return null;
+    const alc = (f) => (f.cat === 'P' || f.p < 1.5 && f.f < 0.5 && f.c < 15 && A_ALC.test(aName(f))) && !/alkoholfrei|0,0/.test(aName(f));
+    const solid = list.filter((x) => !aDrink(x.food) && !alc(x.food)); const drink = !solid.length;
+    if (!drink) list = solid; else if (list.some((x) => alc(x.food))) return null;
+    const total = list.reduce((a, x) => a + x.grams, 0); const one = list.length === 1 ? list[0].food : null;
+    const share = (test) => list.reduce((a, x) => a + (test(x.food) ? x.grams : 0), 0) / total;
+    const lo = { kj: 0, p: 0, f: 0, sat: 0, sug: 0, fib: 0, salt: 0, fvl: 0 }; const hi = Object.assign({}, lo);
+    for (const { food: f, grams } of list) {
+      const kj = f.kcal != null ? f.kcal * 4.184 : f.kj; if (kj == null) return { c: null };
+      const w = grams / total; const add = (k, a, b) => { lo[k] += a * w; hi[k] += b * w; };
+      const val = (k, max) => (f[k] != null ? add(k, f[k], f[k]) : add(k, 0, max));
+      add('kj', kj, kj); add('fvl', aFruit(f), aFruit(f)); add('p', f.p || 0, f.p || 0); add('f', f.f || 0, f.f || 0); add('fib', f.fib || 0, f.fib || 0);
+      val('sat', f.f == null ? 100 : f.f); val('sug', f.c == null ? 100 : f.c); val('salt', drink ? 0.2 : 2.5);
+    }
+    const t = { drink, fat: !!one && aFat(one), cheese: !!one && aCheese(one),
+      red: share((f) => (f.cat === 'U' || f.cat === 'W' || A_RED.test(aName(f))) && !A_NOTRED.test(aName(f)) && !aCheese(f) && f.p >= 8 && !(f.c > 10)) >= 0.2,
+      sweet: drink && list.some(({ food: f }) => A_SWEET_ING.test(norm(f.ingredients)) || f.kcal <= 25 && A_SWEET.test(aName(f))) };
+    const a = ampelScore(lo, t); const b = ampelScore(hi, t);
+    // Bei Markenprodukten kennt Open Food Facts auch Obstanteil und Süßstoffe: deren Stufe geht dann vor
+    const off = one && { a: 'g', b: 'g', c: 'y', d: 'r', e: 'r' }[one.ns];
+    if (!off && a.c !== b.c) return { c: null };
+    const c = off || a.c; const o = a.o;
+    const bad = ['sug', 'sat', 'salt', 'kj'].filter((k) => (k === 'kj' || lo[k] === hi[k]) && o[k] >= 5).sort((x, y) => o[y] - o[x]);
+    if (o.sweet) bad.push('sweet');
+    const good = ['p', 'fib', 'fvl'].filter((k) => (k === 'p' ? lo.p >= (drink ? 3 : 5) && lo.p * 17 >= 0.2 * lo.kj : // „viel Eiweiß“ wie bei der EU-Angabe: ab 20 % der Energie
+       k === 'fib' ? o.fib >= 2 : o.fvl >= 2));
+    return { c, score: a.s, drink, bad, good };
+  }
+  /* Menge: Anteil am Tagesziel. Bis ein Drittel grün, bis zur Hälfte gelb, darüber rot. */
+  const ampelAmount = (kcal, goal) => { if (!(goal > 0) || kcal == null) return null; const pct = Math.round(kcal / goal * 100); return { pct, c: pct <= 33 ? 'g' : pct <= 50 ? 'y' : 'r' }; };
+
   // ---------------- Spracheingabe / Mahlzeiten-Erkennung ----------------
   const NUMW = { ein: 1, eine: 1, einen: 1, einem: 1, einer: 1, eins: 1, zwei: 2, drei: 3, vier: 4, fuenf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwoelf: 12, fuenfzehn: 15, zwanzig: 20, dreissig: 30, vierzig: 40, fuenfzig: 50, hundert: 100, halb: 0.5, halbe: 0.5, halben: 0.5, halbes: 0.5, anderthalb: 1.5, eineinhalb: 1.5, paar: 3, bir: 1, iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yarim: 0.5, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, half: 0.5 };
   const UNIT_RE = '(kg|kilo|kilogramm|g|gr|gramm|grams?|ml|milliliter|cl|l|liter|litre|stueck|stk|scheiben?|el|essloeffel|tl|teeloeffel|portionen?|glaeser|glas|tassen?|becher|dosen?|flaschen?|handvoll|kugeln?|riegel|teller|schuesseln?|schalen?|porsiyon|tabak|kase|bardak|adet|tane|dilim|kasik|packung(?:en)?|tueten?|slices?|cups?|pieces?)';
@@ -788,7 +870,7 @@
   }
 
   // ---------------- Open Food Facts (online) ----------------
-  const OFF_FIELDS = 'code,product_name,product_name_de,generic_name_de,brands,stores,quantity,serving_size,serving_quantity,nutriments,allergens_tags,ingredients_text_de,ingredients_text,last_modified_t,categories_tags';
+  const OFF_FIELDS = 'code,product_name,product_name_de,generic_name_de,brands,stores,quantity,serving_size,serving_quantity,nutriments,allergens_tags,ingredients_text_de,ingredients_text,last_modified_t,categories_tags,nutriscore_grade';
   const callLog = [];
   function rateOk(kind, perMin) { const now = Date.now(); while (callLog.length && now - callLog[0].t > 60000) callLog.shift(); if (callLog.filter((c) => c.k === kind).length >= perMin) return false; callLog.push({ k: kind, t: now }); return true; }
   function mapOFF(p) {
@@ -801,7 +883,7 @@
     return {
       id: 'off:' + p.code, ean: p.code, n: name, brand: (p.brands || '').split(',')[0].trim() || null, store: p.stores || null,
       src: 'off', q: 'mfr', cat: 'O', unit: liquid ? 'ml' : 'g',
-      kcal, kj, p: g('proteins'), c: g('carbohydrates'), f: g('fat'), sat: g('saturated-fat'), sug: g('sugars'), fib: g('fiber'), salt: g('salt'),
+      kcal, kj, p: g('proteins'), c: g('carbohydrates'), f: g('fat'), sat: g('saturated-fat'), sug: g('sugars'), fib: g('fiber'), salt: g('salt'), ns: p.nutriscore_grade || null,
       portion: p.serving_quantity ? { g: Number(p.serving_quantity), label: p.serving_size || '1 Portion' } : null,
       allergens: (p.allergens_tags || []).map((a) => a.replace(/^\w\w:/, '')).join(', ') || null,
       ingredients: p.ingredients_text_de || p.ingredients_text || null,
@@ -1022,7 +1104,7 @@
     recipes: () => recipes, recipeCats: () => recCats,
     countBy: () => foods.reduce((a, f) => { a[f.src] = (a[f.src] || 0) + 1; return a; }, {}),
     catName: (c) => catNames[c] || (c === 'TR' ? 'Türkische Küche' : c === 'FF' ? 'Restaurant & Fast Food' : c === 'O' ? 'Markenprodukte' : c === 'Z' ? 'Imbiss & Fast Food (Schätzwerte)' : c),
-    sources, norm, nutrients, portionsFor, defaultPortion, parseMeal, answer, getPending: () => pending, clearPending: () => { pending = null; },
+    sources, norm, nutrients, ampel, ampelAmount, portionsFor, defaultPortion, parseMeal, answer, getPending: () => pending, clearPending: () => { pending = null; },
     syncWatch, addEntry, updateEntry, removeEntry, getDay, getRange, entryNutr, sumEntries, copyDay,
     getWater, addWater, getWeights, addWeight, getGoals, setGoals, calcGoals, findProfile, appBedarf,
     toggleFav, isFav, listFavs, listRecent, listFrequent, listCustom, saveCustom, deleteCustom, buildRecipe,
