@@ -1336,6 +1336,8 @@ if(LANG==='en'){
 const IS_IOS_APP=(function(){ let on=false;
   try{ const C=window.Capacitor; if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.getPlatform()==='ios') on=true; }catch(e){}
   try{ if(new URLSearchParams(location.search).get('app')==='ios') on=true; }catch(e){}
+  /* Erster Start nach dem Herunterladen: ab hier Nutzungen für das Bewertungsfenster zählen (rvUse) */
+  try{ if(on&&window.Capacitor&&!localStorage.getItem('mc_ios_app')&&!localStorage.getItem('mc_log')) localStorage.setItem('mc_rv_n','0'); }catch(e){}
   try{ if(on) localStorage.setItem('mc_ios_app','1'); else if(localStorage.getItem('mc_ios_app')==='1'&&window.Capacitor) on=true; }catch(e){}
   if(on){ try{ document.documentElement.classList.add('iosapp'); }catch(e){} }
   return on; })();
@@ -7383,8 +7385,26 @@ function fbOpen(){
     }catch(err){ $('fbErr').textContent=navigator.onLine===false?LX('Du bist offline. Bitte später senden.','You are offline. Please send later.'):LX('Keine Verbindung zum Server. Bitte später erneut versuchen.','No connection to the server. Please try again later.'); }
     btn.disabled=false; btn.textContent=LX('Feedback senden','Send feedback'); };
 }
+/* iPhone-App: Apples Bewertungsfenster für neu geladene Apps, ab der 4. Nutzung bei jeder Nutzung angefragt.
+   Eine Nutzung = App-Start oder Rückkehr nach 30 Minuten. Ob das Fenster erscheint, entscheidet Apple: höchstens 3-mal in 365 Tagen,
+   nicht mehr nach einer Bewertung. Die App erfährt das nicht, eigene Bewertungsfenster verbietet Apple (Regel 5.6.1). */
+const RV_FROM=4, RV_GAP=30*60000;
+const rvN=()=>{ try{ const n=localStorage.getItem('mc_rv_n'); return n===null?-1:+n; }catch(e){ return -1; } };
+const rvApi=()=>{ const P=WB(); return P&&P.requestReview?P:null; };
+let rvTimer=0, rvHid=0;
+function rvUse(){ const n=rvN(); if(n<0) return; try{ localStorage.setItem('mc_rv_n',String(n+1)); if(n+1>=RV_FROM) sessionStorage.setItem('mc_rv_due','1'); }catch(e){} }
+/* Liegt in der Bildschirmmitte ein Fenster über der App (Einrichtung, Kaufseite, Übung, Hinweis …)? */
+function rvCovered(){ for(let e=document.elementFromPoint(innerWidth/2,innerHeight/2);e;e=e.parentElement) if(getComputedStyle(e).position==='fixed') return true; return false; }
+/* Nicht gleich beim Start und nicht mitten in etwas anderem: warten, bis nichts offen ist */
+function rvAsk(){ clearTimeout(rvTimer); let due=''; try{ due=sessionStorage.getItem('mc_rv_due'); }catch(e){} if(!due||document.hidden||!rvApi()) return;
+  rvTimer=setTimeout(()=>{ if(document.hidden) return; const a=document.activeElement;
+    if(LIVE||rvCovered()||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||document.querySelector('#statAsk.on')) return rvAsk();
+    try{ sessionStorage.removeItem('mc_rv_due'); }catch(e){} rvApi().requestReview().catch(()=>{}); },8000); }
+(function(){ try{ if(!sessionStorage.getItem('mc_rv_on')){ sessionStorage.setItem('mc_rv_on','1'); rvUse(); } }catch(e){} rvAsk();
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ rvHid=Date.now(); return; } if(rvHid&&Date.now()-rvHid>=RV_GAP) rvUse(); rvHid=0; rvAsk(); }); })();
 /* Einmalige Bewertungsanfrage nach 5 abgeschlossenen Trainings */
 function fbAskOnce(n){
+  if(rvN()>=0&&rvApi()) return; /* sonst zwei Bewertungsfragen */
   if(!fbOn()) return; try{ if(localStorage.getItem('mc_fb_asked')==='1'||localStorage.getItem('mc_fb_sent')==='1') return; const k=+(localStorage.getItem('mc_fb_askn')||0)+1; localStorage.setItem('mc_fb_askn',String(k)); if(k>=2) localStorage.setItem('mc_fb_asked','1'); }catch(e){ return; }
   const ov=fbPop('fbAsk');
   ov.innerHTML=`<div class="wnbox fbask"><button type="button" class="wnx" id="fbAx">✕</button><div style="font-size:44px">💪⭐</div><p style="margin:8px 0 0;line-height:1.45"><b>${LX(`${n||3} Trainings geschafft – stark!`,`${n||3} workouts done – awesome!`)}</b><br>${LX('Wie gefällt dir Dr. Muskel Coach? Dein Feedback hilft uns sehr.','How do you like Dr. Muskel Coach? Your feedback helps a lot.')}</p>
