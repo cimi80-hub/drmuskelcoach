@@ -6001,5 +6001,16 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Nutrition is part of the full version.":"Питание входит в полную версию.",
 "Coach":"Тренер",
 "Foods you eat often show up here.":"Здесь появится то, что ты часто ешь.",
-"Undo":"Отменить"
+"Undo":"Отменить",
+"Apple Health is not responding":"Apple Health не отвечает",
+"Workout counts again":"Тренировка снова учитывается",
+"Workout reset":"Тренировка сброшена",
+"Strength training":"Силовая тренировка",
+"Show today’s workouts":"Показать тренировки за сегодня",
+"No workout found in Apple Health today. If there is one: Health app › profile picture › Apps › Dr. Muskel Coach › allow Workouts.":"Сегодня в Apple Health нет тренировок. Если тренировка есть: приложение «Здоровье» › фото профиля › Приложения › Dr. Muskel Coach › разрешить «Тренировки».",
+"Count again":"Снова учитывать",
+"Reset":"Сбросить",
+"Reset a workout":"Сбросить тренировку",
+"Removes the active calories of that time here and from your nutrition goal. They stay in Apple Health and in your Watch rings until you delete the workout there.":"Убирает активные калории за это время здесь и из цели по питанию. В Apple Health и в кольцах часов они остаются, пока ты не удалишь тренировку там.",
+"Reset today’s Watch calories":"Сбросить сегодняшние калории с часов"
 }});}

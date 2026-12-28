@@ -231,6 +231,9 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
 #liveDay .ldsrc>div[data-ldi]:active{transform:scale(.97)}
 #liveDay .ldsrc>div[data-ldi]::after{content:'i';position:absolute;top:7px;right:7px;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--mut);color:var(--mut);font:700 11px/14px system-ui;text-align:center;font-style:italic}
 #liveDay .ldsrc>div[data-ldi] .sh{padding-right:18px}
+#liveDay .hkreset{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 11px} #liveDay .hkreset p{font-size:12px;color:var(--mut);margin:8px 0 0}
+#liveDay .hkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0} #liveDay .hkrow+.hkrow{border-top:1px solid var(--line)} #liveDay .hkrow b,#liveDay .hkrow small{display:block} #liveDay .hkrow small{font-size:12px;color:var(--mut)} #liveDay .hkrow.off b,#liveDay .hkrow.off small{text-decoration:line-through;opacity:.6}
+#liveDay .hkreset button{min-height:44px;border-radius:12px;border:1px solid var(--acc);background:none;color:var(--acc);font-weight:700;font-size:14px;padding:0 12px;flex:none} #liveDay .hkreset .hkall{width:100%} #liveDay .hkreset button:disabled{opacity:.5}
 #liveDay .ldhint{font-size:12px;color:var(--mut);margin:6px 0 0;text-align:center}
 #ldInfo{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
 #ldInfo.on{display:flex}
@@ -3753,6 +3756,7 @@ function renderCal(){
   if(calSel){ const d=parseD(calSel), lg=LOG.map((x,i)=>[x,i]).filter(([x])=>x.date===calSel), u=upMap[calSel];
     info=`<div class="dayinfo"><h5>${fmtD(d)}${calSel===today?' (heute)':''}</h5>
       ${lg.map(([x,i])=>`<div class="row"><span>✅ ${esc(x.name)}</span><button data-del="${i}">Löschen</button></div>${calendarWorkoutEditor(x,i)}`).join('')}
+      ${calSel===today&&hsAuto()?`<button class="iconbtn" data-hkopen>⌚ ${LX('Uhr-Kalorien von heute zurücksetzen','Reset today’s Watch calories')}</button>`:''}
       ${!lg.length&&u?`<div class="row"><span>📅 Geplant: ${esc(plan.days[u.idx].name)}</span></div>`:''}
       ${!lg.length&&!u?(calSel<today&&calSel>=SCHED.since&&SCHED.wd.includes(wdOf(d))?'<div class="row"><span style="color:#ff9a6e">Geplant, aber nicht eingetragen</span></div>':'<div class="row"><span style="color:var(--mut)">Kein Training geplant</span></div>'):''}
       ${calSel<=today?`<div class="add"><select id="selDay">${plan.days.map((x,i)=>`<option value="${i}" ${i===(u?u.idx:nextIdx())?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button id="addLog">＋ Eintragen</button></div>`:''}
@@ -5055,6 +5059,30 @@ function todayK(p){ p=p||prof; const r=calc(p); if(!r) return null; const adj=r.
   return {kcal:r.kcal,src:'std'}; }
 function calcToday(p){ const r=calc(p); if(!r) return r; const t=todayK(p); if(!t||t.src==='std') return r; const o=Object.assign({},r); const dk=t.kcal-r.kcal; o.kcal=t.kcal; o.carbs=Math.max(0,Math.round(r.carbs+dk/4)); return o; }
 const hkSum=r=>Math.round(((r&&r.samples)||[]).reduce((a,x)=>a+(+x.value||0),0));
+/* Training zurücksetzen: Apple Health behält Uhr-Trainings, auch wenn sie hier gelöscht werden, und fremde Einträge darf die App dort nicht löschen.
+   Deshalb merkt sie sich den Zeitraum (7 Tage) und zieht die aktiven Kalorien daraus ab. Löscht man das Training auch in Health, ist dort nichts mehr abzuziehen. */
+const HW={list:null,busy:false};
+function hkSkips(){ let a=[]; try{ a=JSON.parse(localStorage.getItem('mc_hk_skip')||'[]'); }catch(e){} const d=new Date(), w0=+new Date(d.getFullYear(),d.getMonth(),d.getDate()-6); return a.filter(x=>x&&x.e>x.s&&x.e>w0); }
+function hkMerge(a){ const o=[]; [...a].sort((x,y)=>x.s-y.s).forEach(x=>{ const l=o[o.length-1]; if(l&&x.s<=l.e) l.e=Math.max(l.e,x.e); else o.push({s:x.s,e:x.e}); }); return o; }
+const hkIsOff=(w,a)=>a.some(x=>x.s===w.s&&x.e===w.e);
+/* Stundenwerte der zurückgesetzten Zeiträume; wirft, wenn Health nicht antwortet – dann bleiben die letzten Werte stehen */
+async function hkCut(H,wins){ const r=await Promise.all(wins.map(w=>H.queryAggregated({dataType:'calories',startDate:new Date(w.s).toISOString(),endDate:new Date(w.e).toISOString(),bucket:'hour',aggregation:'sum'}))); return {samples:r.flatMap(x=>(x&&x.samples)||[])}; }
+async function hkWorkouts(H,S,E){ const r=await H.queryWorkouts({startDate:S,endDate:E,limit:50,ascending:false}); return ((r&&r.workouts)||[]).map(w=>({s:+new Date(w.startDate),e:+new Date(w.endDate),type:w.workoutType,kcal:Math.round(+w.totalEnergyBurned||0),src:w.sourceName||''})).filter(w=>w.e>w.s); }
+async function hkShow(){ const H=hsPlug(); if(!H||!H.queryWorkouts||HW.busy) return; HW.busy=true; renderLiveDay();
+  try{ await H.requestAuthorization({read:['workouts']}); localStorage.setItem('mc_hk_auth_w','1'); }catch(e){ toast2(LX('Apple Health antwortet nicht','Apple Health is not responding')); }
+  await hkReload(); HW.busy=false; renderLiveDay(); }
+async function hkReload(){ if(HS.busy) await HS.busy; await hsRefresh(true); }
+async function hkToggle(s,e){ if(HW.busy) return; const a=hkSkips(), w={s,e}, off=hkIsOff(w,a);
+  localStorage.setItem('mc_hk_skip',JSON.stringify(off?a.filter(x=>!(x.s===s&&x.e===e)):[...a,w])); HW.busy=true; renderLiveDay(); await hkReload(); HW.busy=false; renderLiveDay();
+  toast2(off?LX('Training zählt wieder mit','Workout counts again'):LX('Training zurückgesetzt','Workout reset')); }
+function hkResetHTML(){ const H=hsPlug(); if(!H||!H.queryWorkouts) return ''; const a=hkSkips(), dis=HW.busy?'disabled':'', tm=x=>new Date(x).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
+  const nm=t=>t==='strengthTraining'?LX('Krafttraining','Strength training'):t==='running'?LX('Laufen','Running'):t==='walking'?LX('Gehen','Walking'):t==='cycling'?LX('Radfahren','Cycling'):LX('Training','Workout');
+  const body=!HW.list?`<button class="hkall" data-hkshow ${dis}>${HW.busy?LX('Wird geladen …','Loading …'):LX('Trainings von heute anzeigen','Show today’s workouts')}</button>`
+    :!HW.list.length?`<p>${LX('Heute kein Training in Apple Health gefunden. Falls doch eines da ist: Health-App › Profilbild › Apps › Dr. Muskel Coach › Trainings erlauben.','No workout found in Apple Health today. If there is one: Health app › profile picture › Apps › Dr. Muskel Coach › allow Workouts.')}</p>`
+    :HW.list.map(w=>{ const off=hkIsOff(w,a); return `<div class="hkrow ${off?'off':''}"><div><b>${nm(w.type)}</b><small>${tm(w.s)}–${tm(w.e)}${w.kcal?` · ${fmt(w.kcal)} kcal`:''}${w.src?` · ${esc(w.src)}`:''}</small></div><button data-hks="${w.s}" data-hke="${w.e}" ${dis}>${off?LX('Wieder mitzählen','Count again'):LX('Zurücksetzen','Reset')}</button></div>`; }).join('');
+  return `<h4 class="ldh">🔄 ${LX('Training zurücksetzen','Reset a workout')}</h4><div class="hkreset">${body}<p>${LX('Nimmt die aktiven Kalorien aus dieser Zeit hier und im Ernährungsziel heraus. In Apple Health und in den Ringen der Uhr bleiben sie, bis du das Training dort löschst.','Removes the active calories of that time here and from your nutrition goal. They stay in Apple Health and in your Watch rings until you delete the workout there.')}</p></div>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hkshow],[data-hks],[data-hkopen]'); if(!b) return;
+  if('hkopen' in b.dataset) openLiveDay(); else if('hkshow' in b.dataset) hkShow(); else hkToggle(+b.dataset.hks,+b.dataset.hke); });
 async function hsRefresh(force){ const H=hsPlug(); if(!H||!prof.stepsAuto) return; if(HS.busy) return HS.busy; if(!force&&Date.now()-HS.t<5000) return;
   HS.busy=(async()=>{ try{
     if(!localStorage.getItem('mc_hk_auth2')){ try{ await H.requestAuthorization({read:['steps','calories','heartRate','restingHeartRate','distance','exerciseTime','flightsClimbed']}); }catch(e){} localStorage.setItem('mc_hk_auth2','1'); }
@@ -5062,16 +5090,18 @@ async function hsRefresh(force){ const H=hsPlug(); if(!H||!prof.stepsAuto) retur
     const Q=(t,b,a,st)=>H.queryAggregated({dataType:t,startDate:st||S,endDate:E,bucket:b,aggregation:a});
     const R=(t,lim,st)=>H.readSamples({dataType:t,startDate:st||S,endDate:E,limit:lim,ascending:false});
     const res=await Promise.allSettled([Q('steps','day','sum'),Q('calories','day','sum'),Q('distance','day','sum'),Q('heartRate','day',['average','min','max']),R('heartRate',1),R('restingHeartRate',1,W),R('exerciseTime',500),R('flightsClimbed',500),Q('steps','hour','sum'),Q('calories','hour','sum'),Q('steps','day','sum',W),Q('calories','day','sum',W)]);
-    const v=k=>res[k].status==='fulfilled'?res[k].value:null;
-    if(v(0)) HS.steps=hkSum(v(0)); if(v(1)) HS.active=hkSum(v(1)); if(v(2)) HS.dist=hkSum(v(2));
+    const wins=hkMerge(hkSkips()); let cut={samples:[]}; if(wins.length) try{ cut=await hkCut(H,wins); }catch(e){ cut=null; }
+    if(localStorage.getItem('mc_hk_auth_w')&&H.queryWorkouts) try{ HW.list=await hkWorkouts(H,S,E); }catch(e){}
+    const v=k=>res[k].status==='fulfilled'&&(cut||![1,9,11].includes(k))?res[k].value:null, less=(a,b)=>a.map((x,i)=>Math.max(0,x-b[i]));
+    if(v(0)) HS.steps=hkSum(v(0)); if(v(1)) HS.active=Math.max(0,hkSum(v(1))-hkSum({samples:cut.samples.filter(x=>new Date(x.startDate)>=s0)})); if(v(2)) HS.dist=hkSum(v(2));
     const ha=v(3)&&v(3).samples&&v(3).samples[0]; if(ha){ const x=ha.values||{}; HS.hrAvg=Math.round(x.average||ha.value||0)||null; HS.hrMin=Math.round(x.min||0)||null; HS.hrMax=Math.round(x.max||0)||null; }
     const hl=v(4)&&v(4).samples&&v(4).samples[0]; if(hl){ HS.hr=Math.round(+hl.value); HS.hrAt=hl.endDate||hl.startDate; }
     const rh=v(5)&&v(5).samples&&v(5).samples[0]; if(rh) HS.rhr=Math.round(+rh.value);
-    if(v(6)) HS.exMin=Math.round(((v(6).samples)||[]).reduce((a,x)=>a+(+x.value||0),0));
+    if(v(6)) HS.exMin=Math.round(((v(6).samples)||[]).filter(x=>!wins.some(w=>+new Date(x.startDate)>=w.s&&+new Date(x.startDate)<w.e)).reduce((a,x)=>a+(+x.value||0),0));
     if(v(7)) HS.floors=Math.round(((v(7).samples)||[]).reduce((a,x)=>a+(+x.value||0),0));
     const hrs=(r)=>{ const a=Array(24).fill(0); ((r&&r.samples)||[]).forEach(x=>{ const k=new Date(x.startDate).getHours(); if(k>=0&&k<24) a[k]+=Math.round(+x.value||0); }); return a; };
     const dys=(r)=>{ const a=[]; for(let i=6;i>=0;i--) a.push(0); ((r&&r.samples)||[]).forEach(x=>{ const t=new Date(x.startDate), k=6-Math.round((s0-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5); if(k>=0&&k<7) a[k]+=Math.round(+x.value||0); }); return a; };
-    if(v(8)) HL.hours=hrs(v(8)); if(v(9)) HL.aHours=hrs(v(9)); if(v(10)) HL.days=dys(v(10)); if(v(11)) HL.aDays=dys(v(11));
+    if(v(8)) HL.hours=hrs(v(8)); if(v(9)) HL.aHours=less(hrs(v(9)),hrs({samples:cut.samples.filter(x=>new Date(x.startDate)>=s0)})); if(v(10)) HL.days=dys(v(10)); if(v(11)) HL.aDays=less(dys(v(11)),dys(cut));
     HS.t=HL.t=Date.now(); HS.err=res.every(x=>x.status==='rejected')?String(res[0].reason&&res[0].reason.message||res[0].reason):null;
     try{ const hs=Object.assign({},HS); delete hs.busy; localStorage.setItem('mc_hk_cache',JSON.stringify({d:HKD(),hs,hl:HL})); }catch(e){}
     try{ if(view==='prof') renderResults(); else mcSaveBedarf(calcToday(prof)); }catch(e){} try{ renderTodayFood(); }catch(e){}
@@ -8212,6 +8242,7 @@ async function renderLiveDay(cached){ const b=$('ldBody'); if(!b) return; const 
    </div>
    <p class="ldhint">👆 ${LX('Kachel antippen – Erklärung und Skala: was ist wenig, normal, viel?','Tap a tile – explanation and scale: what is low, normal, high?')}</p>
    <p class="ldtip">💡 ${t.src==='watch'?LX(`Heute = Grundumsatz (${fmt(Math.round(r0.bmr))}) + Verdauung + <b>${fmt(HS.active)} aktive kcal</b> der Watch ${(std-r0.tdee)<0?'− dein Abnehm-Defizit':''}.`,`Today = basal rate (${fmt(Math.round(r0.bmr))}) + digestion + <b>${fmt(HS.active)} active kcal</b> from the Watch ${(std-r0.tdee)<0?'− your weight-loss deficit':''}.`):''} ${LX(`1.000 Schritte mehr ≈ <b>+${fmt(per1000)} kcal</b>.`,`1,000 more steps ≈ <b>+${fmt(per1000)} kcal</b>.`)}</p>
+   ${hkResetHTML()}
    <h4 class="ldh">🔥 ${LX('Aktive kcal pro Stunde','Active kcal per hour')}</h4>
    ${barsSVG(ahrs,{hi:hr,labels:ahrs.map((_,i)=>i%3===0?String(i):'')})}
    <h4 class="ldh">👟 ${LX('Schritte pro Stunde','Steps per hour')}</h4>

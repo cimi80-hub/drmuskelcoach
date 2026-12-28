@@ -5993,5 +5993,16 @@ MC_SPRACHE({lang:'es',loc:'es-ES',
 "Nutrition is part of the full version.":"La nutrición forma parte de la versión completa.",
 "Coach":"Coach",
 "Foods you eat often show up here.":"Lo que comes a menudo aparece aquí.",
-"Undo":"Deshacer"
+"Undo":"Deshacer",
+"Apple Health is not responding":"Apple Health no responde",
+"Workout counts again":"El entrenamiento vuelve a contar",
+"Workout reset":"Entrenamiento restablecido",
+"Strength training":"Entrenamiento de fuerza",
+"Show today’s workouts":"Mostrar los entrenamientos de hoy",
+"No workout found in Apple Health today. If there is one: Health app › profile picture › Apps › Dr. Muskel Coach › allow Workouts.":"Hoy no hay ningún entrenamiento en Apple Health. Si lo hay: app Salud › foto de perfil › Apps › Dr. Muskel Coach › permitir Entrenamientos.",
+"Count again":"Volver a contar",
+"Reset":"Restablecer",
+"Reset a workout":"Restablecer un entrenamiento",
+"Removes the active calories of that time here and from your nutrition goal. They stay in Apple Health and in your Watch rings until you delete the workout there.":"Quita las calorías activas de ese tiempo aquí y en tu objetivo de nutrición. En Apple Health y en los anillos del reloj siguen hasta que borres allí el entrenamiento.",
+"Reset today’s Watch calories":"Restablecer las calorías del reloj de hoy"
 }});}
