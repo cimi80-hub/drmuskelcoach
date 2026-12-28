@@ -7032,15 +7032,17 @@ const IAP=(function(){
     b.classList.toggle('hot',(MC.trial&&MC.left<=2)||(MC.unlocked&&MC.daysLeft<=7));
     b.innerHTML=`<button type="button" class="dpmain">${MC.unlocked?LX(`⭐ Vollversion · noch <b>${MC.daysLeft} Tage</b>`,`⭐ Full version · <b>${MC.daysLeft} days</b> left`):MC.trial?LX(`🎁 Test · noch <b>${MC.left} ${MC.left===1?'Tag':'Tage'}</b>`,`🎁 Trial · <b>${MC.left} ${MC.left===1?'day':'days'}</b> left`):(subs()?trialDays(P_M):MC.trialAvail)?LX('🎁 <b>7 Tage kostenlos testen</b>','🎁 <b>Try free for 7 days</b>'):LX('🔓 Lite · <b>Vollversion holen</b>','🔓 Lite · <b>Get full version</b>')}</button>`;
     b.querySelector('.dpmain').onclick=()=>show(); }
+  /* Mit Konto: Apples Belege ans Konto melden. Ohne laufende Vollversion alle 10 Minuten (beim Zurückkommen in die App alle 5 Sekunden), sonst einmal am Tag */
+  function acctSync(back){ const a=ACCT.get(); if(!(a&&a.t&&a.v)) return; let last=0; try{ last=+localStorage.getItem('mc_iap_sync')||0; }catch(e){}
+    const open=!(+a.lu>Date.now()+864e5); if(Date.now()-last<=(open?back?5e3:6e5:864e5)) return; try{ localStorage.setItem('mc_iap_sync',String(Date.now())); }catch(e){}
+    NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:false}).then(r=>{ const l=(r&&r.purchases||[]).filter(x=>x&&ALL.includes(x.productIdentifier)&&x.jwsRepresentation).map(x=>x.jwsRepresentation); if(l.length) claim(l,true); }).catch(()=>{}); }
   /* Start: offene Käufe nachreichen, ausstehende Apple-Transaktionen abholen, einmalige Hinweise */
   function boot(){ if(!on) return; if(typeof ACCT==='undefined'||document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0),{once:true}); return; } load(); pill(); try{ renderAcctTab(); }catch(e){}
     try{ NP.addListener('transactionUpdated',tx=>{ if(!(tx&&tx.jwsRepresentation&&ALL.includes(tx.productIdentifier))) return; const aa=ACCT.get(); if(aa&&aa.t) claim([tx.jwsRepresentation],true); else syncEnt(true); }); }catch(e){}
     setTimeout(()=>syncEnt(true),1500);
-    const a=ACCT.get(); if(a&&a.t&&a.v){ const p=pend(); if(p.length) claim(p,true);
-      let last=0; try{ last=+localStorage.getItem('mc_iap_sync')||0; }catch(e){}
-      const soon=/^apple/.test(a.lk||'')&&+a.lu&&+a.lu<Date.now()+864e5; /* Abo läuft bald ab → Verlängerung sofort abholen */
-      if(Date.now()-last>864e5||(soon&&Date.now()-last>6e5)){ try{ localStorage.setItem('mc_iap_sync',String(Date.now())); }catch(e){}
-        NP.getPurchases({productType:'inapp',onlyCurrentEntitlements:false}).then(r=>{ const l=(r&&r.purchases||[]).filter(x=>x&&ALL.includes(x.productIdentifier)&&x.jwsRepresentation).map(x=>x.jwsRepresentation); if(l.length) claim(l,true); }).catch(()=>{}); } }
+    const a=ACCT.get(); if(a&&a.t&&a.v){ const p=pend(); if(p.length) claim(p,true); acctSync(); }
+    /* Code oder Abo außerhalb der App geholt (Link, App Store): beim Zurückkommen gleich nachsehen, nach ein paar Sekunden noch einmal */
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden||MC.unlocked||busy) return; [800,6000].forEach(t=>setTimeout(()=>{ if(document.hidden||busy) return; syncEnt(true); acctSync(true); },t)); });
     let key=''; if(MC.trialAvail) key='trialavail-'+new Date().toDateString(); else if(MC.lite) key='lite-'+(ACCT.get()||{}).id+'-'+MC.until; else if(MC.unlocked&&MC.daysLeft<=30&&!hasSub()) key='renew-'+(MC.daysLeft<=1?1:MC.daysLeft<=7?7:30)+'-'+MC.until;
     let seen=''; try{ seen=localStorage.getItem('mc_iap_pop')||''; }catch(e){}
     if(key&&seen!==key){ const go=()=>{ if(document.getElementById('onb')||document.querySelector('.acov')||document.getElementById('wnPop')){ setTimeout(go,1500); return; } try{ localStorage.setItem('mc_iap_pop',key); }catch(e){} show(); }; setTimeout(go,1200); } }
