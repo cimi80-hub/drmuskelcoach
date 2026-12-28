@@ -495,6 +495,8 @@ function qBadge(f){ if(f.src==='usda') return '<span class="badge ref">USDA-Refe
 // ---------- Navigation ----------
 function show(v){ document.body.classList.toggle('v-heute',v==='heute'); document.body.classList.toggle('v-suche',v==='suche'); if(v==='suche'){ try{ sDayUpd(); renderResults(); }catch(e){} } $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v)); $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); window.scrollTo(0,0);
   if(v==='heute') renderDay(); if(v==='suche') { renderResults(); } if(v==='verlauf') renderHistory(); if(v==='ziele') renderGoals(); if(v==='rezepte') renderRz(); }
+/* Nach jedem Eintragen: zurück auf „Heute“ (gewählter Tag bleibt), Suchfeld leer für das nächste Lebensmittel */
+function logged(){ $('#q').value=''; show('heute'); }
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 // ---------- Sheet ----------
@@ -668,7 +670,7 @@ async function sameEntries(f,meal){
 const dupBtn=(e,i,cls='')=>`<button class="dupb ${cls}" data-dup="${i}"><i>✏️</i><span><b>${F.lang==='en'?'Edit entry':'Eintrag bearbeiten'}</b><small>${amt(e,e.grams)} · ${mealName(e.meal)} · ${fmt(F.entryNutr(e).kcal)} kcal</small></span></button>`;
 /* Eintragen; steht das Produkt schon drin, erst fragen: vorhandenen Eintrag bearbeiten oder neuer Eintrag */
 async function addOrEdit(a,done){
-  const L=F.lang==='en', add=async()=>{ await F.addEntry({...a,date:day}); closeSheet(); done(); }, es=await sameEntries(a.food,a.meal);
+  const L=F.lang==='en', add=async()=>{ await F.addEntry({...a,date:day}); closeSheet(); done(); logged(); }, es=await sameEntries(a.food,a.meal);
   if(!es.length) return add();
   openSheet(`<div class="aih"><b>${L?'Already logged':'Schon eingetragen'}</b><button class="aix" id="dupX" aria-label="Schließen">✕</button></div>
     <h2 style="margin:4px 0">${esc(fname(a.food))}</h2><p class="small mut" style="margin:0 0 10px">${L?'Do you want to edit the existing entry or add a new one?':'Möchtest du den vorhandenen Eintrag bearbeiten oder einen neuen anlegen?'}</p>
@@ -692,7 +694,7 @@ function editEntry(e,plus){
   $('#eG').oninput=()=>{ $$('#eP .chip').forEach(c=>c.classList.remove('on')); upd(); }; upd();
   $$('#eP .chip').forEach(c=>c.onclick=()=>{ $('#eG').value=toV(e,+c.dataset.g); $$('#eP .chip').forEach(o=>o.classList.toggle('on',o===c)); upd(); });
   $('#eDel').onclick=async()=>{await F.removeEntry(e.id);closeSheet();renderDay();toast('Gelöscht');};
-  $('#eSave').onclick=async()=>{e.grams=Math.round(fromV(e,parseFloat($('#eG').value))||e.grams);e.meal=$('#eM').value;e.label=null;await F.updateEntry(e);closeSheet();toast('Gespeichert');renderDay();};
+  $('#eSave').onclick=async()=>{e.grams=Math.round(fromV(e,parseFloat($('#eG').value))||e.grams);e.meal=$('#eM').value;e.label=null;await F.updateEntry(e);closeSheet();toast('Gespeichert'); if($('#v-heute').classList.contains('on')) renderDay(); else logged();};
 }
 
 // ---------- SUCHE ----------
@@ -710,7 +712,7 @@ async function renderRecentMeal(){ const m=$('#addMeal').value, L=F.lang==='en',
   if(!rows.length){ r.innerHTML=`<div class="loader small">${L?'Type a search term – e.g. “skyr”, “chicken breast” – or scan a barcode.':'Tippe einen Suchbegriff ein – z. B. „Döner“, „Skyr“, „Hähnchenbrust“ – oder scanne einen Barcode.'}</div>`; return; }
   r.innerHTML=rows.map((e,i)=>{ const n=F.entryNutr(e); const h=i===0&&nMeal?`<div class="rech">${L?'Recently used in':'Zuletzt verwendet in'} ${mealName(m)}:</div>`:i===nMeal?`<div class="rech">${L?'Recently used':'Sonst zuletzt verwendet'}:</div>`:''; return h+`<div class="rrow" data-i="${i}"><span class="rc">🕘</span><div class="nm"><b>${esc(F.lang==='en'&&e.en?e.en:e.name)}</b><small>${amt(e,e.grams)}</small></div><span class="rk">${fmt(n.kcal)} kcal</span><button class="rq" data-q="${i}" aria-label="Hinzufügen">＋</button></div>`; }).join('');
   $$('.rrow',r).forEach(el=>el.onclick=ev=>{ if(ev.target.closest('.rq')) return; const e=rows[+el.dataset.i]; foodSheet(entryFood(e),e.grams); });
-  $$('.rq',r).forEach(b=>b.onclick=async()=>{ const e=rows[+b.dataset.q]; await addOrEdit({food:entryFood(e),grams:e.grams,meal:m,label:e.label},()=>{ b.textContent='✓'; b.classList.add('ok'); toast(`✓ ${e.name} · ${mealName(m)}`); }); });
+  $$('.rq',r).forEach(b=>b.onclick=async()=>{ const e=rows[+b.dataset.q]; await addOrEdit({food:entryFood(e),grams:e.grams,meal:m,label:e.label},()=>toast(`✓ ${e.name} · ${mealName(m)}`)); });
 }
 function quickAdd(){ const L=F.lang==='en';
   openSheet(`<h2>⚡ ${L?'Quick add':'Schnell hinzufügen'}</h2><p class="small mut">${L?'Just enter calories – macros optional.':'Einfach Kalorien eintragen – Nährwerte optional.'}</p>
@@ -720,7 +722,7 @@ function quickAdd(){ const L=F.lang==='en';
   setTimeout(()=>$('#qkK').focus(),150);
   $('#qkGo').onclick=async()=>{ const k=parseFloat($('#qkK').value); if(!(k>0)){ $('#qkK').focus(); return; } const v=id=>{ const x=parseFloat(String($(id).value).replace(',','.')); return isNaN(x)?null:x; };
     const food={id:'quick:'+Date.now().toString(36),n:$('#qkN').value.trim()||(L?'Quick entry':'Schnelleintrag'),src:'user',q:'user',unit:'g',cat:'O',kcal:k,p:v('#qkP'),f:v('#qkF'),c:v('#qkC')};
-    await F.addEntry({food,grams:100,meal:$('#addMeal').value,date:day,label:'⚡'}); closeSheet(); toast(`✓ ${fmt(k)} kcal ${L?'added':'eingetragen'}`); if($('#v-heute').classList.contains('on')) renderDay(); else renderResults(); };
+    await F.addEntry({food,grams:100,meal:$('#addMeal').value,date:day,label:'⚡'}); closeSheet(); toast(`✓ ${fmt(k)} kcal ${L?'added':'eingetragen'}`); logged(); };
 }
 async function renderResults(){
   const q=$('#q').value.trim(); let list;
@@ -813,7 +815,7 @@ function foodSheet(f, presetG){
   $('#fav').onclick=async()=>{const on=await F.toggleFav(f.id);$('#fav').textContent=on?'★':'☆';toast(on?'Zu Favoriten hinzugefügt':'Aus Favoriten entfernt');};
   const del=$('#fDel'); if(del) del.onclick=async()=>{if(confirm('Eigenes Lebensmittel löschen?')){await F.deleteCustom(f.id);closeSheet();renderResults();}};
   $('#fAdd').onclick=async()=>{const g=fromV(f,parseFloat($('#fG').value)); if(!(g>0)){toast('Menge eingeben');return;}
-    $('#fAdd').disabled=true; await addOrEdit({food:f,grams:g,meal:$('#fM').value,label},()=>{ toast(`✓ ${fmt(F.nutrients(f,g).kcal)} kcal eingetragen`); if($('#v-heute').classList.contains('on')) renderDay(); }); };
+    $('#fAdd').disabled=true; await addOrEdit({food:f,grams:g,meal:$('#fM').value,label},()=>{ toast(`✓ ${fmt(F.nutrients(f,g).kcal)} kcal eingetragen`); }); };
 }
 
 // ---------- Eigenes Lebensmittel ----------
@@ -1156,7 +1158,7 @@ function mealPhotoReview(img,j,text,said){
     if(sel.length===1){ const x=sel[0]; food=x.db?Object.assign({},x.food,{n:name}):Object.assign({},x.food,{n:name}); grams=x.grams; }
     else { const r=F.buildRecipe(name,sel.map(x=>({food:x.food,grams:x.grams})),1); r.id='meal:'+Date.now().toString(36); r.q='ai'; r.cat='O'; grams=Math.round(sel.reduce((a,x)=>a+x.grams,0)); r.portion={g:grams,label:'1 Portion'}; food=r; }
     const kc=F.nutrients(food,grams).kcal||0;
-    await F.addEntry({food,grams,meal,date:day,label:img?'📸 KI-Foto':'✦ KI'}); aivClose(); toast(`✓ ${name} · ${fmt(kc)} kcal ${L?'added':'eingetragen'}`); if($('#v-heute').classList.contains('on')) renderDay(); else if($('#v-suche').classList.contains('on')) renderResults(); };
+    await F.addEntry({food,grams,meal,date:day,label:img?'📸 KI-Foto':'✦ KI'}); aivClose(); toast(`✓ ${name} · ${fmt(kc)} kcal ${L?'added':'eingetragen'}`); logged(); };
 }
 async function fsStartOld(){
   const cached=window.FoodScan&&await fsWithin(FoodScan.isCached(),300,false);
@@ -1703,7 +1705,7 @@ function fsResult(res){
   if(!items.some(x=>x.cat==='drink'||x.drink)) fsOnline(res,items,()=>{ render(); draw(); },tot);
   $('#fsAdd').onclick=async()=>{ if(!canSave()) return; const meal=$('#fsMeal').value; let n=0, k=0;
     try{ if(res.embWhole) FoodScan.remember(res.embWhole, items.filter(x=>x.grams>0).map(x=>({k:x.k,grams:x.grams,kcal:F.nutrients(x.food,x.grams).kcal})), res.est&&res.est.kcal); }catch(e){} for(const x of items){ if(x.grams>0){ await F.addEntry({food:x.food,grams:x.grams,meal,date:day,label:x.food.approximate?'Foto-Scan (Getränk geschätzt)':'Foto-Scan (Schätzung)'}); n++; k+=F.nutrients(x.food,x.grams).kcal||0; } }
-    closeSheet(); toast(n?`✓ ${n} Lebensmittel · ${fmt(k)} kcal eingetragen`:'Nichts eingetragen'); if($('#v-heute').classList.contains('on')) renderDay(); };
+    closeSheet(); toast(n?`✓ ${n} Lebensmittel · ${fmt(k)} kcal eingetragen`:'Nichts eingetragen'); if(n) logged(); };
 }
 
 // ---------- KI-ROUTING (nur Testversion: window.FOODSCAN_AI) – offline zuerst, online nur bei unsicheren Ergebnissen ----------
