@@ -29,5 +29,70 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Essen sprechen",
+      "name_localized": {
+        "de": "Essen sprechen",
+        "en": "Log food by voice",
+        "es": "Registrar por voz",
+        "tr": "Sesle yemek ekle",
+        "fr": "Repas à la voix",
+        "it": "Pasto a voce",
+        "pl": "Posiłek głosem",
+        "ru": "Еда голосом"
+      },
+      "url": "index.html?go=voice",
+      "icons": [
+        {
+          "src": "icon-knopf-voice.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Barcode scannen",
+      "name_localized": {
+        "de": "Barcode scannen",
+        "en": "Scan barcode",
+        "es": "Escanear código",
+        "tr": "Barkod tara",
+        "fr": "Scanner code-barres",
+        "it": "Scansiona codice",
+        "pl": "Skanuj kod",
+        "ru": "Сканировать код"
+      },
+      "url": "index.html?go=scan",
+      "icons": [
+        {
+          "src": "icon-knopf-scan.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Mein Training",
+      "name_localized": {
+        "de": "Mein Training",
+        "en": "My workout",
+        "es": "Mi entrenamiento",
+        "tr": "Antrenmanım",
+        "fr": "Mon entraînement",
+        "it": "Il mio allenamento",
+        "pl": "Mój trening",
+        "ru": "Моя тренировка"
+      },
+      "url": "index.html?go=training",
+      "icons": [
+        {
+          "src": "icon-knopf-training.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
