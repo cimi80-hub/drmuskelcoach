@@ -3112,7 +3112,7 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "exactly on plan, great! 💪":"dokładnie według planu, super! 💪",
 "📉 Actual according to the scale:":"📉 Rzeczywiście według wagi:",
 "Your weight-loss plan":"Twój plan odchudzania",
-"Weigh yourself once a week (same day, in the morning, before eating) and log it in the “Progress” tab – the app automatically adjusts the calories to your new weight.":"Waż się raz w tygodniu (ten sam dzień, rano, przed jedzeniem) i zapisuj w zakładce „Postępy” – aplikacja sama dopasuje kalorie do nowej wagi.",
+"Weigh yourself once a week (same day, in the morning, before eating) and log it under “Progress” – the app automatically adjusts the calories to your new weight.":"Waż się raz w tygodniu (ten sam dzień, rano, przed jedzeniem) i zapisuj w sekcji „Postępy” – aplikacja sama dopasuje kalorie do nowej wagi.",
 "The first 1–2 weeks often go faster (water), then it levels out.":"Pierwsze 1–2 tygodnie często idą szybciej (woda), potem się wyrównuje.",
 "Enter your age, height and weight – the values appear instantly.":"Wpisz wiek, wzrost i wagę – wartości pojawią się od razu.",
 "Build muscle (+300 kcal surplus)":"Budowa mięśni (+300 kcal nadwyżki)",
