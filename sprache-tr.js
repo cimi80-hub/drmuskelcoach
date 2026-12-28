@@ -6016,5 +6016,9 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "How is this calculated?":"Bu nasıl hesaplanıyor?",
 "Nutrition: calories, sugar, saturated fat and salt count against, protein, fibre, fruit and vegetables count in favour, per 100 g or 100 ml.":"Besin değerleri: kalori, şeker, doymuş yağ ve tuz eksi; protein, lif, meyve ve sebze artı sayılır, 100 g veya 100 ml başına.",
 "Amount: green up to a third of your daily calories, yellow up to half, red above that.":"Miktar: günlük kalorinin üçte birine kadar yeşil, yarısına kadar sarı, üstü kırmızı.",
-"This is our own guide, not an official label.":"Bu bizim kendi rehberimizdir, resmî bir etiket değildir."
+"This is our own guide, not an official label.":"Bu bizim kendi rehberimizdir, resmî bir etiket değildir.",
+"Delete this workout and remove its calories from “Live today”?":"Bu antrenmanı silip kalorilerini “Bugün canlı” bölümünden çıkarmak ister misin?",
+"Delete this workout?":"Bu antrenman silinsin mi?",
+"Workout deleted":"Antrenman silindi",
+"Saved in the app":"Uygulamada kayıtlı"
 }});}

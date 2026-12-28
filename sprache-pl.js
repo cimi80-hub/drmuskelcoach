@@ -6031,5 +6031,9 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "How is this calculated?":"Jak to jest liczone?",
 "Nutrition: calories, sugar, saturated fat and salt count against, protein, fibre, fruit and vegetables count in favour, per 100 g or 100 ml.":"Wartości odżywcze: kalorie, cukier, tłuszcze nasycone i sól liczą się na minus, białko, błonnik, owoce i warzywa na plus, na 100 g lub 100 ml.",
 "Amount: green up to a third of your daily calories, yellow up to half, red above that.":"Ilość: zielony do jednej trzeciej dziennych kalorii, żółty do połowy, powyżej czerwony.",
-"This is our own guide, not an official label.":"To nasza własna wskazówka, a nie oficjalne oznaczenie."
+"This is our own guide, not an official label.":"To nasza własna wskazówka, a nie oficjalne oznaczenie.",
+"Delete this workout and remove its calories from “Live today”?":"Usunąć ten trening i jego kalorie z „Dziś na żywo”?",
+"Delete this workout?":"Usunąć ten trening?",
+"Workout deleted":"Trening usunięty",
+"Saved in the app":"Zapisany w aplikacji"
 }});}
