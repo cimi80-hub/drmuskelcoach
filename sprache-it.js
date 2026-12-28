@@ -6027,5 +6027,9 @@ MC_SPRACHE({lang:'it',loc:'it-IT',cmd:{annulla:'undo'},
 "How is this calculated?":"Come viene calcolato?",
 "Nutrition: calories, sugar, saturated fat and salt count against, protein, fibre, fruit and vegetables count in favour, per 100 g or 100 ml.":"Nutrizione: calorie, zucchero, grassi saturi e sale contano a sfavore, proteine, fibre, frutta e verdura a favore, per 100 g o 100 ml.",
 "Amount: green up to a third of your daily calories, yellow up to half, red above that.":"Quantità: verde fino a un terzo delle tue calorie giornaliere, giallo fino alla metà, rosso oltre.",
-"This is our own guide, not an official label.":"È una nostra indicazione, non un marchio ufficiale."
+"This is our own guide, not an official label.":"È una nostra indicazione, non un marchio ufficiale.",
+"Delete this workout and remove its calories from “Live today”?":"Eliminare questo allenamento e togliere le sue calorie da “Live oggi”?",
+"Delete this workout?":"Eliminare questo allenamento?",
+"Workout deleted":"Allenamento eliminato",
+"Saved in the app":"Salvato nell’app"
 }});}

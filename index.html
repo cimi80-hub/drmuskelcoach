@@ -3789,7 +3789,7 @@ function renderCal(){
   $('calGrid').onclick=e=>{const b=e.target.closest('.c[data-k]'); if(!b)return; calSel=calSel===b.dataset.k?null:b.dataset.k; renderCal();};
   if($('addLog')) $('addLog').onclick=()=>{ logTraining(calSel,+$('selDay').value); renderCal(); renderSummary(); };
   $('vCal').querySelectorAll('[data-log-form]').forEach(form=>form.onsubmit=e=>{ e.preventDefault(); saveCalendarWorkout(form); });
-  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ LOG.splice(+b.dataset.del,1); saveLog(); renderCal(); renderSummary(); });
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ const l=LOG[+b.dataset.del]; if(hsAuto()&&l.date===today&&logSpan(l)){ if(await hkDelLog(l.ts)) renderCal(); return; } LOG.splice(+b.dataset.del,1); saveLog(); logGone(l); renderCal(); renderSummary(); });
   $('wds').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const w=+b.dataset.w; SCHED.wd=SCHED.wd.includes(w)?SCHED.wd.filter(x=>x!==w):[...SCHED.wd,w].sort(); if(!SCHED.wd.length) SCHED.wd=[w]; SCHED.auto=false; saveSched(); renderCal(); renderSummary();};
   if($('autoSched')) $('autoSched').onclick=()=>{ SCHED.auto=true; syncSched(); saveSched(); renderCal(); renderSummary(); };
 }
@@ -4818,13 +4818,13 @@ async function watchWorkouts(){ const P=WB(); if(!P||!P.workoutInbox||wwBusy) re
     /* Am iPhone gestartet, auf der Uhr beendet: Die Uhr hat den neueren Stand. Ein anderes laufendes Training bleibt ungestört. */
     if(LIVE){ if(!ws.some(w=>w.live&&w.live===LIVE.lid)) return; LIVE=null; saveLive(); restEnd=0; }
     const cnt=s=>Object.values(s||{}).reduce((a,x)=>a+x.length,0);
-    for(const w of ws){ if(seen.includes(w.id)) continue;
+    for(const w of ws){ if(seen.includes(w.id)||logIsGone(w.live)) continue;
       const old=w.live?LOG.findIndex(l=>l.live===w.live):-1;
       if(old>=0){ if(w.items.reduce((a,x)=>a+((x.sets||[]).length),0)<=cnt(LOG[old].sets)) continue; LOG.splice(old,1); }
       const items=w.items.filter(x=>exById(x.id)&&Array.isArray(x.sets)&&x.sets.length).map(x=>({id:x.id,target:x.target||'',sets:x.sets.map(s=>({kg:+s.kg>0?String(+s.kg):'',reps:String(+s.reps||0),done:true}))}));
       if(items.length){ const mins=Math.min(600,Math.max(1,Math.round(+w.mins)||1)), had=new Set(LOG);
         LIVE={date:ymd(new Date(w.start||w.end)),day:Number.isInteger(w.day)?w.day:0,name:String(w.name||'Training'),start:Date.now()-mins*60000,idx:0,items,fromWatch:true};
-        finishLive(); const e=LOG.find(x=>!had.has(x)); if(e){ e.ts=Math.round(w.end); if(w.live) e.live=w.live; LOG.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts); saveLog(); n++; } }
+        finishLive(); const e=LOG.find(x=>!had.has(x)); if(e){ e.ts=Math.round(w.end); if(w.start>0) e.start=Math.round(w.start); if(w.live) e.live=w.live; LOG.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts); saveLog(); n++; } }
       seen.push(w.id); localStorage.setItem('mc_watch_w',JSON.stringify(seen.slice(-60))); }
     await P.workoutAck({entries:list});
     if(n){ $('tsheet').classList.add('open'); $('tsheet').scrollTop=0; document.body.style.overflow='hidden'; $('lvDone').onclick=()=>{ closeLive(); calSel=null; setView('cal'); renderSummary(); };
@@ -5063,7 +5063,8 @@ const hkSum=r=>Math.round(((r&&r.samples)||[]).reduce((a,x)=>a+(+x.value||0),0))
 const HW={list:null,busy:false};
 function hkSkips(){ let a=[]; try{ a=JSON.parse(localStorage.getItem('mc_hk_skip')||'[]'); }catch(e){} const d=new Date(), w0=+new Date(d.getFullYear(),d.getMonth(),d.getDate()-6); return a.filter(x=>x&&x.e>x.s&&x.e>w0); }
 function hkMerge(a){ const o=[]; [...a].sort((x,y)=>x.s-y.s).forEach(x=>{ const l=o[o.length-1]; if(l&&x.s<=l.e) l.e=Math.max(l.e,x.e); else o.push({s:x.s,e:x.e}); }); return o; }
-const hkIsOff=(w,a)=>a.some(x=>x.s===w.s&&x.e===w.e);
+const hkHit=(a,b)=>a.s<b.e&&b.s<a.e;
+const hkIsOff=(w,a)=>hkMerge(a).reduce((t,x)=>t+Math.max(0,Math.min(x.e,w.e)-Math.max(x.s,w.s)),0)>=(w.e-w.s)/2;
 /* Stundenwerte der zurückgesetzten Zeiträume; wirft, wenn Health nicht antwortet – dann bleiben die letzten Werte stehen */
 async function hkCut(H,wins){ const r=await Promise.all(wins.map(w=>H.queryAggregated({dataType:'calories',startDate:new Date(w.s).toISOString(),endDate:new Date(w.e).toISOString(),bucket:'hour',aggregation:'sum'}))); return {samples:r.flatMap(x=>(x&&x.samples)||[])}; }
 async function hkWorkouts(H,S,E){ const r=await H.queryWorkouts({startDate:S,endDate:E,limit:50,ascending:false}); return ((r&&r.workouts)||[]).map(w=>({s:+new Date(w.startDate),e:+new Date(w.endDate),type:w.workoutType,kcal:Math.round(+w.totalEnergyBurned||0),src:w.sourceName||''})).filter(w=>w.e>w.s); }
@@ -5072,16 +5073,28 @@ async function hkShow(){ const H=hsPlug(); if(!H||!H.queryWorkouts||HW.busy) ret
   await hkReload(); HW.busy=false; renderLiveDay(); }
 async function hkReload(){ if(HS.busy) await HS.busy; await hsRefresh(true); }
 async function hkToggle(s,e){ if(HW.busy) return; const a=hkSkips(), w={s,e}, off=hkIsOff(w,a);
-  localStorage.setItem('mc_hk_skip',JSON.stringify(off?a.filter(x=>!(x.s===s&&x.e===e)):[...a,w])); HW.busy=true; renderLiveDay(); await hkReload(); HW.busy=false; renderLiveDay();
+  localStorage.setItem('mc_hk_skip',JSON.stringify(off?a.filter(x=>!hkHit(x,w)):[...a,w])); HW.busy=true; renderLiveDay(); await hkReload(); HW.busy=false; renderLiveDay();
   toast2(off?LX('Training zählt wieder mit','Workout counts again'):LX('Training zurückgesetzt','Workout reset')); }
+/* Gespeichertes Training von heute löschen: Eintrag, seine Kalorien in „Live heute“ und die Anzeige auf der Startseite. Kommt derselbe Stand später noch von der Uhr, bleibt er weg. */
+function logGone(l){ if(l.live) try{ localStorage.setItem('mc_log_gone',JSON.stringify([...JSON.parse(localStorage.getItem('mc_log_gone')||'[]'),l.live].slice(-60))); }catch(e){} }
+function logIsGone(live){ try{ return !!live&&JSON.parse(localStorage.getItem('mc_log_gone')||'[]').includes(live); }catch(e){ return false; } }
+function logSpan(l){ if(!(l.mins>0&&l.ts>0)) return null; const w={s:l.start>0&&l.start<l.ts?l.start:l.ts-l.mins*60000,e:l.ts}; return ymd(new Date(w.e))===l.date?w:null; }
+async function hkDelLog(ts){ const i=LOG.findIndex(l=>l.ts===ts); if(i<0||HW.busy) return false; const l=LOG[i], w=hsAuto()?logSpan(l):null;
+  if(!confirm(w?LX('Training löschen und seine Kalorien aus „Live heute“ nehmen?','Delete this workout and remove its calories from “Live today”?'):LX('Training löschen?','Delete this workout?'))) return false;
+  LOG.splice(i,1); saveLog(); logGone(l);
+  if(w){ localStorage.setItem('mc_hk_skip',JSON.stringify([...hkSkips(),w,...(HW.list||[]).filter(x=>hkHit(x,w)).map(x=>({s:x.s,e:x.e}))])); HW.busy=true; renderLiveDay(); await hkReload(); HW.busy=false; }
+  renderLiveDay(); renderSummary(); toast2(LX('Training gelöscht','Workout deleted')); return true; }
 function hkResetHTML(){ const H=hsPlug(); if(!H||!H.queryWorkouts) return ''; const a=hkSkips(), dis=HW.busy?'disabled':'', tm=x=>new Date(x).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
   const nm=t=>t==='strengthTraining'?LX('Krafttraining','Strength training'):t==='running'?LX('Laufen','Running'):t==='walking'?LX('Gehen','Walking'):t==='cycling'?LX('Radfahren','Cycling'):LX('Training','Workout');
-  const body=!HW.list?`<button class="hkall" data-hkshow ${dis}>${HW.busy?LX('Wird geladen …','Loading …'):LX('Trainings von heute anzeigen','Show today’s workouts')}</button>`
+  const today=ymd(new Date()), row=(w,name,info)=>{ const off=hkIsOff(w,a); return `<div class="hkrow ${off?'off':''}"><div><b>${name}</b><small>${tm(w.s)}–${tm(w.e)}${info}</small></div><button data-hks="${w.s}" data-hke="${w.e}" ${dis}>${off?LX('Wieder mitzählen','Count again'):LX('Zurücksetzen','Reset')}</button></div>`; };
+  const saved=LOG.filter(l=>l.date===today).map(l=>`<div class="hkrow"><div><b>✅ ${esc(tr(l.name||'Training'))}</b><small>${LX('In der App gespeichert','Saved in the app')}${l.mins?` · ${l.mins} min`:''}${l.kcal?` · ${fmt(l.kcal)} kcal`:''}</small></div><button data-hkdel="${l.ts}" ${dis}>${LX('Löschen','Delete')}</button></div>`).join('');
+  const gone=hkMerge(a).filter(x=>ymd(new Date(x.e))===today&&!(HW.list||[]).some(w=>hkHit(w,x))).map(x=>row(x,LX('Zurückgesetzt','Workout reset'),'')).join('');
+  const body=saved+gone+(!HW.list?`<button class="hkall" data-hkshow ${dis}>${HW.busy?LX('Wird geladen …','Loading …'):LX('Trainings von heute anzeigen','Show today’s workouts')}</button>`
     :!HW.list.length?`<p>${LX('Heute kein Training in Apple Health gefunden. Falls doch eines da ist: Health-App › Profilbild › Apps › Dr. Muskel Coach › Trainings erlauben.','No workout found in Apple Health today. If there is one: Health app › profile picture › Apps › Dr. Muskel Coach › allow Workouts.')}</p>`
-    :HW.list.map(w=>{ const off=hkIsOff(w,a); return `<div class="hkrow ${off?'off':''}"><div><b>${nm(w.type)}</b><small>${tm(w.s)}–${tm(w.e)}${w.kcal?` · ${fmt(w.kcal)} kcal`:''}${w.src?` · ${esc(w.src)}`:''}</small></div><button data-hks="${w.s}" data-hke="${w.e}" ${dis}>${off?LX('Wieder mitzählen','Count again'):LX('Zurücksetzen','Reset')}</button></div>`; }).join('');
+    :HW.list.map(w=>row(w,nm(w.type),`${w.kcal?` · ${fmt(w.kcal)} kcal`:''}${w.src?` · ${esc(w.src)}`:''}`)).join(''));
   return `<h4 class="ldh">🔄 ${LX('Training zurücksetzen','Reset a workout')}</h4><div class="hkreset">${body}<p>${LX('Nimmt die aktiven Kalorien aus dieser Zeit hier und im Ernährungsziel heraus. In Apple Health und in den Ringen der Uhr bleiben sie, bis du das Training dort löschst.','Removes the active calories of that time here and from your nutrition goal. They stay in Apple Health and in your Watch rings until you delete the workout there.')}</p></div>`; }
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hkshow],[data-hks],[data-hkopen]'); if(!b) return;
-  if('hkopen' in b.dataset) openLiveDay(); else if('hkshow' in b.dataset) hkShow(); else hkToggle(+b.dataset.hks,+b.dataset.hke); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hkshow],[data-hks],[data-hkopen],[data-hkdel]'); if(!b) return;
+  if('hkopen' in b.dataset) openLiveDay(); else if('hkdel' in b.dataset) hkDelLog(+b.dataset.hkdel); else if('hkshow' in b.dataset) hkShow(); else hkToggle(+b.dataset.hks,+b.dataset.hke); });
 async function hsRefresh(force){ const H=hsPlug(); if(!H||!prof.stepsAuto) return; if(HS.busy) return HS.busy; if(!force&&Date.now()-HS.t<5000) return;
   HS.busy=(async()=>{ try{
     if(!localStorage.getItem('mc_hk_auth2')){ try{ await H.requestAuthorization({read:['steps','calories','heartRate','restingHeartRate','distance','exerciseTime','flightsClimbed']}); }catch(e){} localStorage.setItem('mc_hk_auth2','1'); }

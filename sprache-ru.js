@@ -6033,5 +6033,9 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "How is this calculated?":"Как это считается?",
 "Nutrition: calories, sugar, saturated fat and salt count against, protein, fibre, fruit and vegetables count in favour, per 100 g or 100 ml.":"Питание: калории, сахар, насыщенные жиры и соль идут в минус, белок, клетчатка, фрукты и овощи в плюс, на 100 г или 100 мл.",
 "Amount: green up to a third of your daily calories, yellow up to half, red above that.":"Количество: зелёный до трети калорий на день, жёлтый до половины, выше красный.",
-"This is our own guide, not an official label.":"Это наш собственный ориентир, а не официальная маркировка."
+"This is our own guide, not an official label.":"Это наш собственный ориентир, а не официальная маркировка.",
+"Delete this workout and remove its calories from “Live today”?":"Удалить эту тренировку и убрать её калории из «Сегодня онлайн»?",
+"Delete this workout?":"Удалить эту тренировку?",
+"Workout deleted":"Тренировка удалена",
+"Saved in the app":"Сохранена в приложении"
 }});}
