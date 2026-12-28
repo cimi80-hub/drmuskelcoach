@@ -93,6 +93,7 @@ for r in reader:
         'p': round(p, 1), 'c': round(c, 1), 'f': round(f, 1),
         'sat': None if sat is None else round(sat, 1), 'sug': None if sug is None else round(sug, 1),
         'fib': None if fib is None else round(fib, 1), 'salt': None if salt is None else round(salt, 2),
+        'ns': r.get('nutriscore_grade') if r.get('nutriscore_grade') in ('a', 'b', 'c', 'd', 'e') else None,
         'pg': round(sq) if sq and 0 < sq < 2000 else None, 'pl': (r.get('serving_size') or '')[:40] or None,
         'all': ','.join(t.split(':')[-1] for t in (r.get('allergens_tags') or '').split(',') if t) or None,
         'upd': datetime.datetime.fromtimestamp(int(num(r.get('last_modified_t')) or 0), datetime.timezone.utc).date().isoformat(),
@@ -110,7 +111,7 @@ rows = sorted(best.values(), key=lambda x: (x['_t'], -x['_s']))[:a.max]
 stats['tuerkisch'] = sum(1 for x in rows if x['_t'] == -1); stats['stufe_de'] = sum(1 for x in rows if x['_t'] == 0); stats['stufe_dach'] = sum(1 for x in rows if x['_t'] == 1); stats['stufe_rest'] = sum(1 for x in rows if x['_t'] == 2)
 stats['spalten_lc'] = 'lc' in HAS or 'lang' in HAS
 # ---- Schutz: der automatische Lauf darf gute Daten nie durch schlechte ersetzen ----
-NAEHR = ['unit', 'kcal', 'kj', 'p', 'c', 'f', 'sat', 'sug', 'fib', 'salt', 'upd']
+NAEHR = ['unit', 'kcal', 'kj', 'p', 'c', 'f', 'sat', 'sug', 'fib', 'salt', 'ns', 'upd']
 def lade(pfad):
     return json.load(open(pfad)) if os.path.exists(pfad) else {}
 alt_datei, wartend_alt = lade(a.out), lade(a.report).get('wartet_auf_bestaetigung', {})
@@ -134,10 +135,10 @@ for r in rows:
     if gleich and stimmig(r) and (heute - datetime.date.fromisoformat(w['seit'])).days >= 5:
         continue
     wartend[r['ean']] = {**{k: r[k] for k in ('n', 'unit', 'kcal', 'p', 'c', 'f')}, 'seit': w['seit'] if gleich else heute.isoformat()}
-    r.update({k: v[k] for k in NAEHR})
+    r.update({k: v.get(k) for k in NAEHR})
 stats['neu'] = sum(1 for r in rows if r['ean'] not in alt)
 stats['zurueckgehalten'] = len(wartend)
-COLS = ['ean', 'n', 'brand', 'store', 'unit', 'kcal', 'kj', 'p', 'c', 'f', 'sat', 'sug', 'fib', 'salt', 'pg', 'pl', 'all', 'upd']
+COLS = ['ean', 'n', 'brand', 'store', 'unit', 'kcal', 'kj', 'p', 'c', 'f', 'sat', 'sug', 'fib', 'salt', 'pg', 'pl', 'all', 'upd', 'ns']
 today = datetime.date.today().isoformat()
 out = {'meta': {
     'source': 'Open Food Facts – CSV-Export', 'url': 'https://world.openfoodfacts.org/data',

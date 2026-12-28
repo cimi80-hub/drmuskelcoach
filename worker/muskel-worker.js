@@ -528,7 +528,7 @@ async function redeem(req, env) {
  * - Fehlende Werte bleiben null (nie 0 erfinden); unplausible Datensätze werden aussortiert.
  */
 const FOOD_UA = 'DrMuskelCoach/2.0 (https://drmuskelcoach.com/)';
-const OFF_FIELDS = 'code,product_name,product_name_de,generic_name_de,brands,stores,quantity,serving_size,serving_quantity,nutriments,allergens_tags,ingredients_text_de,ingredients_text,categories_tags,last_modified_t,countries_tags';
+const OFF_FIELDS = 'code,product_name,product_name_de,generic_name_de,brands,stores,quantity,serving_size,serving_quantity,nutriments,allergens_tags,ingredients_text_de,ingredients_text,categories_tags,last_modified_t,countries_tags,nutriscore_grade';
 const FOOD_UP = { n: 0, t: 0 }; // einfache Drossel je Worker-Instanz für Anfragen an die Quellen
 function upOk(max) { const now = Date.now(); if (now - FOOD_UP.t > 60e3) { FOOD_UP.t = now; FOOD_UP.n = 0; } return ++FOOD_UP.n <= max; }
 const num = (v) => { if (v === undefined || v === null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
@@ -565,6 +565,7 @@ function mapOFF(p) {
     kcal: kcal == null ? null : Math.round(kcal), kj: kj == null ? null : Math.round(kj),
     p: r1(g('proteins')), c: r1(g('carbohydrates')), f: r1(g('fat')), sat: r1(g('saturated-fat')), sug: r1(g('sugars')), fib: r1(g('fiber')),
     salt: g('salt') == null ? null : Math.round(g('salt') * 100) / 100, na: g('sodium') == null ? null : Math.round(g('sodium') * 1000) / 1000,
+    ns: /^[a-e]$/.test(p.nutriscore_grade) ? p.nutriscore_grade : null,
     portion: sq && sq > 0 && sq < 2000 ? { g: sq, label: String(p.serving_size || '1 Portion').slice(0, 40) } : null,
     allergens: (p.allergens_tags || []).map((a) => String(a).replace(/^\w\w:/, '')).join(', ') || null,
     ingredients: String(p.ingredients_text_de || p.ingredients_text || '').slice(0, 600) || null,
@@ -981,19 +982,19 @@ const MEAL_SYS = {
 1. Bestimme zuerst das Gericht so genau wie möglich. Denke dabei ausdrücklich auch an internationale Küche (türkisch, arabisch, griechisch, italienisch, asiatisch, indisch …). Beispiele für leicht verwechselbare Gerichte: rote Linsensuppe (Mercimek Çorbası) vs. Kürbissuppe vs. Karottensuppe – achte auf Farbe, Textur, Beilagen (Zitrone, Pul Biber, Brot).
 2. Schätze die essbare Gesamtmenge in Gramm (zubereitet, nicht roh). Nutze Teller (meist 26–28 cm), Schüsseln (15–18 cm), Besteck, Hände und Verpackungen als Größenvergleich.
 3. Zerlege das Gericht in seine Zutaten mit geschätzten Gramm, die zusammen die Gesamtmenge ergeben – bei getrennten Komponenten (Fleisch, Reis, Salat) jede einzeln, bei Suppen/Eintöpfen/Aufläufen die typischen Rezept-Zutaten (inkl. Öl, Butter, Sahne, Brühe). Gewürze nur, wenn relevant.
-4. Gib typische Nährwerte pro 100 g jeder Zutat an.
+4. Gib typische Nährwerte pro 100 g jeder Zutat an (sat = gesättigte Fettsäuren, sug = Zucker, fib = Ballaststoffe, salt = Salz inkl. üblicher Würzung, alles in g).
 5. Beschreibe in 3–4 kurzen Zeilen, was du auf dem Bild siehst (Gefäß und geschätzte Größe, Farbe, Konsistenz, Beilagen).
 Antworte NUR mit JSON in genau diesem Format:
-{"dish":"Name des Gerichts (bei Landesküche Originalname, z. B. Mercimek Çorbası)","desc":["Zeile 1","Zeile 2","Zeile 3"],"items":[{"name":"deutscher Zutatenname inkl. Zubereitung","en":"english name","grams":120,"kcal100":116,"p100":9,"c100":20,"f100":0.4,"conf":0.8}],"note":"kurzer Hinweis oder leer"}
+{"dish":"Name des Gerichts (bei Landesküche Originalname, z. B. Mercimek Çorbası)","desc":["Zeile 1","Zeile 2","Zeile 3"],"items":[{"name":"deutscher Zutatenname inkl. Zubereitung","en":"english name","grams":120,"kcal100":116,"p100":9,"c100":20,"f100":0.4,"sat100":0.1,"sug100":1.8,"fib100":7.9,"salt100":0.02,"conf":0.8}],"note":"kurzer Hinweis oder leer"}
 Wenn kein Essen zu sehen ist: {"dish":"","desc":[],"items":[],"note":"Kein Essen erkannt"}`,
   en: `You are an experienced nutritionist analysing a photo of a meal.
 1. First identify the dish as precisely as possible. Explicitly consider international cuisine (Turkish, Arabic, Greek, Italian, Asian, Indian …). Easily confused dishes: red lentil soup (Mercimek Çorbası) vs. pumpkin soup vs. carrot soup – look at colour, texture and sides (lemon, chili flakes, bread).
 2. Estimate the edible total amount in grams (prepared, not raw). Use plates (usually 26–28 cm), bowls (15–18 cm), cutlery, hands and packaging as size reference.
 3. Break the dish down into its ingredients with estimated grams that add up to the total – separate components (meat, rice, salad) individually; for soups/stews/casseroles the typical recipe ingredients (incl. oil, butter, cream, stock). Spices only if relevant.
-4. Give typical nutrition values per 100 g of each ingredient.
+4. Give typical nutrition values per 100 g of each ingredient (sat = saturated fat, sug = sugars, fib = fibre, salt = salt incl. usual seasoning, all in g).
 5. Describe in 3–4 short lines what you see (container and estimated size, colour, texture, sides).
 Reply ONLY with JSON in exactly this format:
-{"dish":"dish name (original name for national dishes)","desc":["line 1","line 2","line 3"],"items":[{"name":"German ingredient name incl. preparation","en":"english name","grams":120,"kcal100":116,"p100":9,"c100":20,"f100":0.4,"conf":0.8}],"note":"short hint or empty"}
+{"dish":"dish name (original name for national dishes)","desc":["line 1","line 2","line 3"],"items":[{"name":"German ingredient name incl. preparation","en":"english name","grams":120,"kcal100":116,"p100":9,"c100":20,"f100":0.4,"sat100":0.1,"sug100":1.8,"fib100":7.9,"salt100":0.02,"conf":0.8}],"note":"short hint or empty"}
 If no food is visible: {"dish":"","desc":[],"items":[],"note":"No food detected"}`
 };
 async function geminiVision(env, sys, userParts, key, total = 28000) {
@@ -1014,6 +1015,7 @@ async function geminiVision(env, sys, userParts, key, total = 28000) {
     return { o, model };
   }, 8000, total);
 }
+const mealExtra = (it) => Object.fromEntries([['sat100', 'f100'], ['sug100', 'c100'], ['fib100'], ['salt100']].map(([k, max]) => [k, it[k] == null || it[k] === '' ? null : mnum(it[k], 0, max && Number(it[max]) >= 0 ? Number(it[max]) : 100)]));   // geschätzt, für die Nährwert-Ampel
 const mnum = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null; };
 async function mealPhotoHandler(req, env) {
   const keys = await getAiKeys(env);
@@ -1057,7 +1059,7 @@ async function mealPhotoHandler(req, env) {
       const diary = b.diary && !txt ? diaryItems(o, today, clean, mnum) : null;
       const items = o.items.slice(0, 16).map((it) => ({
         name: clean(it.name, 80), en: clean(it.en, 80), grams: Math.round(mnum(it.grams, 1, 2000) || 100),
-        kcal100: mnum(it.kcal100, 0, 900), p100: mnum(it.p100, 0, 100), c100: mnum(it.c100, 0, 100), f100: mnum(it.f100, 0, 100), conf: mnum(it.conf, 0, 1)
+        kcal100: mnum(it.kcal100, 0, 900), p100: mnum(it.p100, 0, 100), c100: mnum(it.c100, 0, 100), f100: mnum(it.f100, 0, 100), ...mealExtra(it), conf: mnum(it.conf, 0, 1)
       })).filter((it) => it.name);
       await db.prepare('INSERT INTO counters (k, v) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET v = v + 1').bind('meal-' + aiDay()).run();
       if (diary) return json(req, env, { ok: true, diary: true, ...diary, model });
