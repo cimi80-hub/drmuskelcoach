@@ -681,7 +681,7 @@ async function anonAdmin(req, env, url, J) {
     const act = (r) => Math.max(Number(r.until) || 0, Number(r.bonus_until) || 0) > now;
     return J({ ok: true, items: rows, summary: { all: rows.length, active: rows.filter(act).length, trial: rows.filter((r) => act(r) && r.trial && !(Number(r.bonus_until) > Number(r.until))).length, paid: rows.filter((r) => act(r) && !r.trial).length, expired: rows.filter((r) => !act(r)).length } });
   }
-  const m = url.pathname.match(/^\/admin\/accounts-anon\/(own:(?:sb:)?\d{1,30})$/);
+  const m = url.pathname.replace(/%3A/gi, ':').match(/^\/admin\/accounts-anon\/(own:(?:sb:)?\d{1,30})$/); // die App schickt den Doppelpunkt als %3A
   if (m && req.method === 'POST') {
     const b = await body(req); const r = await db.prepare('SELECT * FROM anon_subs WHERE own = ?').bind(m[1]).first(); if (!r) return J({ ok: false, error: 'not_found' }, 404);
     if (b.action === 'bonus') { const months = Math.round(Number(b.months)); if (!(months >= 1 && months <= 24)) return J({ ok: false, error: 'months' }, 400);
