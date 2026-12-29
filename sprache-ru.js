@@ -6056,5 +6056,21 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "for example 2 eggs instead of grams":"запиши, например, 2 яйца вместо граммов",
 "correct the grams of each dish afterwards":"исправь потом граммы каждого продукта",
 "iPhone permission prompts, such as camera and microphone, now also in Spanish, Turkish, French, Italian, Polish and Russian":"Запросы iPhone, например к камере и микрофону, теперь и на испанском, турецком, французском, итальянском, польском и русском",
-"App Store page in eight languages":"Страница в App Store на восьми языках"
+"App Store page in eight languages":"Страница в App Store на восьми языках",
+"February challenge":"Февральский челлендж",
+"12 workouts in 4 weeks":"12 тренировок за 4 недели",
+"Challenge completed!":"Челлендж пройден!",
+"Challenge over":"Челлендж завершён",
+"Starts on {}":"Начало: {}",
+"Last day":"Последний день",
+"{} days left":"До конца: {} [день/дня/дней]",
+"Join in":"Участвовать",
+"Great work! You completed 12 workouts in 4 weeks.":"Отлично! 12 тренировок за 4 недели выполнены.",
+"Work out on 12 days from {} to {}.":"Тренируйся 12 дней в период: {} – {}.",
+"Every saved workout counts automatically, one per day at most.":"Каждая сохранённая тренировка засчитывается автоматически, не больше одной в день.",
+"Workouts with Apple Watch count too.":"Тренировки с Apple Watch тоже засчитываются.",
+"Free, also with the Lite version.":"Бесплатно, в том числе в версии Lite.",
+"Open training plan":"Открыть план тренировок",
+"Share picture":"Поделиться картинкой",
+"✅ You’re in!":"✅ Ты участвуешь!"
 }});}
