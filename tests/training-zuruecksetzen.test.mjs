@@ -63,3 +63,9 @@ test('Uhr misst etwas länger als der Eintrag: ganzes Health-Training wird zurü
   await a.w.hkShow(); await a.w.hkDelLog(KRAFT.e); assert.equal(a.w.HS.active, 80); assert.match(a.w.hkResetHTML(), /hkrow off.*Wieder mitzählen/);
   await a.w.hkToggle(lang.s, lang.e); assert.equal(a.w.HS.active, 450);
 });
+test('Am iPhone verworfen: Kalorien der Uhr zählen nicht mehr, lässt sich zurücknehmen', async () => {
+  const a = app(TAG); await a.w.hsRefresh(true); assert.equal(a.w.HS.active, 450);
+  a.w.hkDrop(+T(10, 30)); await new Promise(r => setTimeout(r, 5)); assert.equal(a.w.HS.active, 70); // 10:30 bis jetzt (15 Uhr)
+  assert.match(a.w.hkResetHTML(), /Zurückgesetzt<\/b><small>10:30–15:00.*Wieder mitzählen/);
+  await a.w.hkToggle(+T(10, 30), +T(15)); assert.equal(a.w.HS.active, 450);
+});

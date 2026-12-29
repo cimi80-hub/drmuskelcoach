@@ -4006,7 +4006,7 @@ function renderLive(){
       ${done?`<button class="pri" id="cxSave">💾 Bisher Geschafftes speichern (${done} ${done===1?'Satz':'Sätze'})</button>`:''}
       <button id="cxDrop">🗑 Verwerfen – nichts speichern</button><button id="cxBack">Weiter trainieren</button></div>`;
     if($('cxSave')) $('cxSave').onclick=()=>finishLive();
-    $('cxDrop').onclick=()=>{ try{ if(LIVE&&LIVE.watch) mcWatchStop(); }catch(e){} LIVE=null; saveLive(); restEnd=0; closeLive(); try{ if(view==='plan') renderPlan(); if(view==='cal') renderCal(); }catch(e){} toast2('Training verworfen – Plan bleibt erhalten'); };
+    $('cxDrop').onclick=()=>{ try{ if(LIVE&&LIVE.watch){ mcWatchStop(true); hkDrop(LIVE.w0||LIVE.start); } }catch(e){} LIVE=null; saveLive(); restEnd=0; closeLive(); try{ if(view==='plan') renderPlan(); if(view==='cal') renderCal(); }catch(e){} toast2('Training verworfen – Plan bleibt erhalten'); };
     $('cxBack').onclick=()=>renderLive(); };
   document.querySelectorAll('#tbody [data-open]').forEach(b=>b.onclick=()=>openEx(b.dataset.open));
   tickLive(); try{ vcUI(); }catch(e){}
@@ -4773,8 +4773,9 @@ function coListen(){
 const WL={hr:null,kcal:null,t:0,on:false};
 function WB(){ try{ const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.WatchBridge; return IS_IOS_APP&&P&&P.start?P:null; }catch(e){ return null; } }
 function mcWatchStart(type){ const P=WB(); if(!P||localStorage.getItem('mc_watch')==='0') return;
-  P.start({type}).then(()=>{ if(LIVE){ LIVE.watch=true; try{ saveLive(); }catch(e){} } WL.on=true; WL.hr=null; WL.kcal=null; updWatchPill(); [1500,3500,6000].forEach(t=>setTimeout(()=>wbSync(true),t)); toast2(LX('⌚ Training auf der Apple Watch gestartet','⌚ Workout started on your Apple Watch')); }).catch(()=>{}); }
-function mcWatchStop(){ const P=WB(); if(P) P.stop().catch(()=>{}); WL.on=false; }
+  P.start({type}).then(()=>{ if(LIVE){ LIVE.watch=true; LIVE.w0=Date.now(); try{ saveLive(); }catch(e){} } WL.on=true; WL.hr=null; WL.kcal=null; updWatchPill(); [1500,3500,6000].forEach(t=>setTimeout(()=>wbSync(true),t)); toast2(LX('⌚ Training auf der Apple Watch gestartet','⌚ Workout started on your Apple Watch')); }).catch(()=>{}); }
+/* discard: verworfen, die Uhr speichert nichts in Health (ältere App-Versionen beenden wie bisher) */
+function mcWatchStop(discard){ const P=WB(); if(P) P.stop({discard:!!discard}).catch(()=>{}); WL.on=false; }
 function updWatchPill(){ const el=$('lvHr'); if(el) el.innerHTML=`❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}`; else if(LIVE&&WL.on&&$('lvClock')){ const c=$('lvClock'); c.insertAdjacentHTML('afterend',`<em class="lvhr" id="lvHr">❤️ ${WL.hr||'--'}${WL.kcal?` <i>🔥 ${WL.kcal}</i>`:''}</em>`); } }
 (function(){ try{ const P=WB(); if(!P||!P.addListener) return; P.addListener('watch',d=>{ if(!d) return;
   if(d.cmd){ wbCmd(d); return; }
@@ -5078,6 +5079,8 @@ async function hkReload(){ if(HS.busy) await HS.busy; await hsRefresh(true); }
 async function hkToggle(s,e){ if(HW.busy) return; const a=hkSkips(), w={s,e}, off=hkIsOff(w,a);
   localStorage.setItem('mc_hk_skip',JSON.stringify(off?a.filter(x=>!hkHit(x,w)):[...a,w])); HW.busy=true; renderLiveDay(); await hkReload(); HW.busy=false; renderLiveDay();
   toast2(off?LX('Training zählt wieder mit','Workout counts again'):LX('Training zurückgesetzt','Workout reset')); }
+/* Verworfenes Training: Die Uhr misst die aktiven Kalorien selbst, sie bleiben in Health, auch wenn das Training dort nie ankommt. Der Zeitraum wird deshalb gleich zurückgesetzt. */
+function hkDrop(s){ const e=Date.now(); if(!(s>0&&s<e)) return; localStorage.setItem('mc_hk_skip',JSON.stringify([...hkSkips(),{s,e}])); hkReload().then(renderLiveDay).catch(()=>{}); }
 /* Gespeichertes Training von heute löschen: Eintrag, seine Kalorien in „Live heute“ und die Anzeige auf der Startseite. Kommt derselbe Stand später noch von der Uhr, bleibt er weg. */
 function logGone(l){ if(l.live) try{ localStorage.setItem('mc_log_gone',JSON.stringify([...JSON.parse(localStorage.getItem('mc_log_gone')||'[]'),l.live].slice(-60))); }catch(e){} }
 function logIsGone(live){ try{ return !!live&&JSON.parse(localStorage.getItem('mc_log_gone')||'[]').includes(live); }catch(e){ return false; } }
