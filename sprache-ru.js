@@ -6037,5 +6037,15 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Delete this workout and remove its calories from “Live today”?":"Удалить эту тренировку и убрать её калории из «Сегодня онлайн»?",
 "Delete this workout?":"Удалить эту тренировку?",
 "Workout deleted":"Тренировка удалена",
-"Saved in the app":"Сохранена в приложении"
+"Saved in the app":"Сохранена в приложении",
+"More languages, easier diary":"Больше языков, удобнее дневник",
+"Photos for many dishes when you log a meal by voice or text":"Фото многих блюд, когда вводишь еду голосом или текстом",
+"New languages":"Новые языки",
+"Spanish, Turkish, French, Italian, Polish and Russian":"испанский, турецкий, французский, итальянский, польский и русский",
+"Delete entries":"Удаление записей",
+"just swipe left in your food diary":"просто смахни влево в дневнике питания",
+"Duplicate foods":"Повторы продуктов",
+"if a food is already in your diary that day, the app asks first":"если продукт уже есть в дневнике за этот день, приложение сначала спросит",
+"New features and improvements":"Новые функции и улучшения",
+"Improvements and bug fixes":"Улучшения и исправления ошибок"
 }});}

@@ -6132,7 +6132,8 @@ function renderAcctTab(){ const k=document.getElementById('ptK'); if(!k) return;
   const c=typeof acctCard==='function'?acctCard():'';
   k.innerHTML=(typeof IAP!=='undefined'&&IAP.on?IAP.card():'')+(typeof PAY!=='undefined'?PAY.card():'')+(c||`<h3 class="vh">👤 ${LX('Konto','Account')}</h3><div class="pcard"><p style="font-size:14px;margin:0">${LX('Die Anmeldung ist gerade nicht verfügbar. Deine Daten bleiben auf diesem Gerät.','Sign-in is not available right now. Your data stays on this device.')}</p></div>`)+wnAcctCard()+`<div id="instAcct">${installCard()}</div>`; }
 /* „Was ist neu“ jederzeit im Konto-Reiter (früher Kachel auf der Startseite) */
-function wnAcctCard(){ if(WN_OFF()) return ''; return `<h3 class="vh">🚀 ${LX('Neuigkeiten','What’s new')}</h3><button type="button" class="qbtn q2" id="wnAcct" onclick="showWhatsNew(true)" style="width:100%;margin-bottom:12px"><i>🚀</i><b>${LX('Version '+WN_LABEL()+' – was ist neu?','Version '+WN_LABEL()+' – what’s new?')}</b><span>${WN_SUB()}</span></button>`; }
+function wnAcctCard(){ if(WN_OFF()) return ''; return `<h3 class="vh">🚀 ${LX('Neuigkeiten','What’s new')}</h3>${wnAcctBtn()}`; }
+function wnAcctBtn(){ return `<button type="button" class="qbtn q2" id="wnAcct" onclick="showWhatsNew(true)" style="width:100%;margin-bottom:12px"><i>🚀</i><b>${LX('Version '+WN_LABEL()+' – was ist neu?','Version '+WN_LABEL()+' – what’s new?')}</b><span>${WN_SUB()}</span></button>`; }
 /* Teilen + Feedback unten im Konto-Reiter (früher auf der Startseite unter „Mehr“) */
 function acctShareMount(shc){ const k=document.getElementById('ptK'); if(!k||!shc) return; let w=document.getElementById('acctShare');
   if(!w){ w=document.createElement('div'); w.id='acctShare'; w.innerHTML=`<h3 class="vh">📲 ${LX('Teilen & Feedback','Share & feedback')}</h3>`; }
@@ -6282,14 +6283,16 @@ const WN_VER='3.4';
 const WN_IOS_BASE='3.4'; /* iPhone-App startet mit 3.4: alter Verlauf dort nicht zeigen, erst neue Updates */
 const WN_OFF=()=>false; /* iPhone-App: zeigt Web-Version 3.4 als „Version 1.0“ */
 /* Version: Die iPhone-App meldet ihre echte Nummer selbst (ab 1.5) – bei neuen App-Versionen ist hier nichts zu ändern.
-   Ältere Apps werden an ihren Modulen erkannt. WN_STORE gilt nur im Browser: letzte im App Store freigegebene Version. */
-const WN_STORE='1.4';
+   Ältere Apps werden an ihren Modulen erkannt. Android und Browser lesen app-version.json; die Datei holt sich die im App Store
+   veröffentlichte Version selbst (tools/app_version.py, Workflow app-version.yml). WN_STORE gilt nur, wenn sie nicht ladbar ist. */
+const WN_STORE='1.5.4';
 const wnShort=v=>String(v||'').replace(/^(\d+\.\d+)\.0$/,'$1');
 const wnCmp=(a,b)=>{ const x=String(a).split('.'), y=String(b).split('.'); for(let i=0;i<3;i++){ const d=(+x[i]||0)-(+y[i]||0); if(d) return d; } return 0; };
-let WN_APP=null; /* {version, notesDe, notesEn} aus der App */
-const WN_LABEL=()=>{ if(!IS_IOS_APP) return WN_STORE; if(WN_APP&&WN_APP.version) return wnShort(WN_APP.version);
+let wnSeen=Date.now(), WN_APP=null; /* {version, notesDe, notesEn} aus der App */
+const WN_LABEL=()=>{ if(WN_APP&&WN_APP.version) return wnShort(WN_APP.version); if(!IS_IOS_APP) return WN_STORE;
   try{ if(WB()) return '1.4'; const C=window.Capacitor; if(C&&C.isPluginAvailable&&!C.isPluginAvailable('BackgroundGeolocation')) return '1.1'; }catch(e){} return '1.3.1'; };
-const WN_READY=(async()=>{ const P=WB(); if(!P||!P.appInfo) return; try{ const i=await Promise.race([P.appInfo(),new Promise(k=>setTimeout(k,3000))]); if(i&&/^\d+(\.\d+)+$/.test(i.version)) WN_APP=i; }catch(e){} })();
+const wnWeb=async()=>{ const c=new AbortController(), t=setTimeout(()=>c.abort(),3000); try{ const i=await (await fetch('app-version.json',{cache:'no-cache',signal:c.signal})).json(); return /^\d+(\.\d+)+$/.test(i.version)?i:null; }catch(e){ return null; }finally{ clearTimeout(t); } };
+const WN_READY=(async()=>{ if(!IS_IOS_APP){ WN_APP=await wnWeb(); const k=document.getElementById('wnAcct'); if(k&&WN_APP) k.outerHTML=wnAcctBtn(); return; } const P=WB(); if(!P||!P.appInfo) return; try{ const i=await Promise.race([P.appInfo(),new Promise(k=>setTimeout(k,3000))]); if(i&&/^\d+(\.\d+)+$/.test(i.version)) WN_APP=i; }catch(e){} })();
 const WN_HL_11=[
   ['🏠',LX('Training zu Hause','Training at home'),LX('Neu: 27 Übungen ohne Geräte – jede mit Video – und der fertige Plan „Zu Hause – ohne Geräte“. Du brauchst nur eine Matte und einen Stuhl.','New: 27 exercises without equipment – each with video – and the ready-made plan “At home – no equipment”. All you need is a mat and a chair.')],
   ['🤖',LX('Echte KI – neueste Generation','Real AI – latest generation'),LX('Trainings- und Ernährungs-Coach antworten mit echter KI auf jede Frage – kennen deinen Plan, deine Rekorde und deine Ernährung, auch per Sprache.','Training and nutrition coach answer every question with real AI – they know your plan, records and nutrition, by voice too.')],
@@ -6328,8 +6331,8 @@ const WN_LIST=[
 function wnNotes(){ const L=WN_LABEL(), txt=WN_APP&&(LANG==='en'?WN_APP.notesEn:WN_APP.notesDe); if(!txt) return null;
   const lines=String(txt).split('\n').map(x=>x.trim()).filter(Boolean), head=lines[0]||'', m=head.match(/\d+(?:\.\d+)+/);
   if(!m||wnShort(m[0])!==L) return null; /* Text gehört zu einer anderen Version */
-  const items=lines.filter(x=>/^[•*-]\s/.test(x)).map(x=>{ const t=x.replace(/^[•*-]\s+/,''), k=t.match(/^(.{3,60}?)(?:: | – )(.+)$/); return ['✨',k?k[1]:t,k?k[2]:'']; });
-  return items.length?{sub:head.replace(/^.*?\d+(?:\.\d+)+\s*[–:-]?\s*/,''),items}:null; }
+  const items=lines.filter(x=>/^[•*-]\s/.test(x)).map(x=>{ const t=x.replace(/^[•*-]\s+/,''), k=t.match(/^(.{3,60}?)(?:: | – )(.+)$/); return ['✨',LX(k?k[1]:t,k?k[1]:t),k?LX(k[2],k[2]):'']; });
+  const sub=head.replace(/^.*?\d+(?:\.\d+)+\s*[–:-]?\s*/,''); return items.length?{sub:LX(sub,sub),items}:null; }
 function wnEntry(){ const L=WN_LABEL(), own=WN_LIST.find(x=>x.v===L); if(own) return own;
   return wnNotes()||WN_LIST.find(x=>wnCmp(x.v,L)<=0)||WN_LIST[WN_LIST.length-1]; }
 const WN_SUB=()=>wnEntry().sub;
@@ -6354,6 +6357,9 @@ function showWhatsNew(force){
 
 (function waitGate(){ const gg=document.getElementById('gate'); if((gg&&gg.style.display!=='none')||document.getElementById('onb')) return setTimeout(waitGate,500);
   WN_READY.then(()=>setTimeout(()=>{ if(document.getElementById('onb')) return waitGate(); showWhatsNew(false); },700)); })();
+/* Android und Browser: Die App bleibt oft tagelang im Hintergrund offen. Ist inzwischen eine neue Version da, beim Zurückkommen neu laden, aber nie mitten im Training oder in einer Eingabe */
+if(!IS_IOS_APP) document.addEventListener('visibilitychange',async()=>{ if(document.hidden||!WN_APP||Date.now()-wnSeen<10*60000) return; wnSeen=Date.now(); const i=await wnWeb(); if(!i||i.version===WN_APP.version) return;
+  const a=document.activeElement; if(document.hidden||LIVE||$('tsheet').classList.contains('open')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){ wnSeen=0; return; } location.reload(); });
 
 
 /* =====================================================================
