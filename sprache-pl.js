@@ -6054,5 +6054,21 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "for example 2 eggs instead of grams":"wpisz na przykład 2 jajka zamiast gramów",
 "correct the grams of each dish afterwards":"popraw potem gramy każdego produktu",
 "iPhone permission prompts, such as camera and microphone, now also in Spanish, Turkish, French, Italian, Polish and Russian":"Zgody iPhone’a, na przykład na aparat i mikrofon, teraz także po hiszpańsku, turecku, francusku, włosku, polsku i rosyjsku",
-"App Store page in eight languages":"Strona w App Store w ośmiu językach"
+"App Store page in eight languages":"Strona w App Store w ośmiu językach",
+"February challenge":"Wyzwanie lutego",
+"12 workouts in 4 weeks":"12 treningów w 4 tygodnie",
+"Challenge completed!":"Wyzwanie ukończone!",
+"Challenge over":"Wyzwanie zakończone",
+"Starts on {}":"Start: {}",
+"Last day":"Ostatni dzień",
+"{} days left":"Do końca: {} [dzień/dni/dni]",
+"Join in":"Dołącz",
+"Great work! You completed 12 workouts in 4 weeks.":"Świetnie! Masz za sobą 12 treningów w 4 tygodnie.",
+"Work out on 12 days from {} to {}.":"Trenuj przez 12 dni w okresie: {} – {}.",
+"Every saved workout counts automatically, one per day at most.":"Każdy zapisany trening liczy się automatycznie, najwyżej jeden dziennie.",
+"Workouts with Apple Watch count too.":"Treningi z Apple Watch też się liczą.",
+"Free, also with the Lite version.":"Za darmo, także w wersji Lite.",
+"Open training plan":"Otwórz plan treningowy",
+"Share picture":"Udostępnij obraz",
+"✅ You’re in!":"✅ Bierzesz udział!"
 }});}

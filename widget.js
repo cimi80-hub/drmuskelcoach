@@ -1,5 +1,5 @@
 /* Widget auf dem iPhone-Homescreen (App-Repo, scripts/widget): Stand hinschicken und Antippen im Widget entgegennehmen.
-   Ziele: training, coach, food (Suche), search, voice (sprechen), today (Tagebuch), scan (Barcode).
+   Ziele: training, coach, food (Suche), search, voice (sprechen), today (Tagebuch), scan (Barcode), challenge (challenge.js).
    Android (Web-App): Direktknöpfe beim langen Druck auf das App-Symbol öffnen index.html?go=voice|scan|training (manifest.webmanifest).
    Ohne passende App-Version und ohne ?go tut diese Datei nichts. Alle Texte kommen fertig übersetzt aus index.html mit. */
 (function(){
@@ -18,7 +18,7 @@
   const open=t=>{ if(W.isFood(t)&&full()&&W.start) W.go(t); else if(W.onLink) W.onLink(t); else if(document.readyState==='complete') W.go(t); else addEventListener('load',()=>(W.onLink||W.go)(t)); };
   W.start=/^\/(index\.html)?$/.test(location.pathname);
   /* Direktknopf: ?go sofort aus der Adresse nehmen, sonst startet „Zurück“ oder Neuladen ihn noch einmal */
-  const go=W.start&&(/[?&]go=(voice|scan|training)\b/.exec(location.search)||[])[1];
+  const go=W.start&&(/[?&]go=(voice|scan|training|challenge)\b/.exec(location.search)||[])[1];
   if(go){ (window.mcHist||history).replaceState(null,'','index.html'); open(go); }
   if(!on) return;
   const link=async()=>{ try{ const t=((await P.widgetLink())||{}).target; if(t) open(t); }catch(e){} };

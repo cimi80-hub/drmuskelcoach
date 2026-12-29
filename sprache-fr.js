@@ -6049,5 +6049,21 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "for example 2 eggs instead of grams":"note par exemple 2 œufs au lieu de grammes",
 "correct the grams of each dish afterwards":"corrige ensuite les grammes de chaque aliment",
 "iPhone permission prompts, such as camera and microphone, now also in Spanish, Turkish, French, Italian, Polish and Russian":"Autorisations de l’iPhone, par exemple appareil photo et micro, désormais aussi en espagnol, turc, français, italien, polonais et russe",
-"App Store page in eight languages":"Page App Store en huit langues"
+"App Store page in eight languages":"Page App Store en huit langues",
+"February challenge":"Défi de février",
+"12 workouts in 4 weeks":"12 entraînements en 4 semaines",
+"Challenge completed!":"Défi réussi !",
+"Challenge over":"Défi terminé",
+"Starts on {}":"Début le {}",
+"Last day":"Dernier jour",
+"{} days left":"Encore {} jours",
+"Join in":"Participer",
+"Great work! You completed 12 workouts in 4 weeks.":"Bravo ! Tu as fait 12 entraînements en 4 semaines.",
+"Work out on 12 days from {} to {}.":"Entraîne-toi 12 jours entre le {} et le {}.",
+"Every saved workout counts automatically, one per day at most.":"Chaque entraînement enregistré compte automatiquement, un par jour au maximum.",
+"Workouts with Apple Watch count too.":"Les entraînements avec l’Apple Watch comptent aussi.",
+"Free, also with the Lite version.":"Gratuit, aussi avec la version Lite.",
+"Open training plan":"Ouvrir le programme",
+"Share picture":"Partager l’image",
+"✅ You’re in!":"✅ Tu participes !"
 }});}

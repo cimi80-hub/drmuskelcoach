@@ -1077,6 +1077,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
     </div>
     <a class="todayfood" id="todayFood" href="ernaehrung.html" hidden></a>
     <a class="todayfood" id="todaySteps" href="#" hidden></a>
+    <button type="button" class="todayfood" id="chalCard" translate="no" hidden></button>
     <section id="testerCampaign" class="pc" hidden></section>
     <div id="saleBox"></div>
     <div id="nagBox"></div><div id="acctHome"></div><div id="revHome" translate="no"></div>
@@ -4808,6 +4809,7 @@ function widgetTraining(){ if(!MC_WIDGET.on) return; try{ let tr0=null; const no
 MC_WIDGET.onLink=function(t){ let n=0; (function go(){ const g=$('gate'); if((g&&g.style.display!=='none')||$('onb')){ if(n++<60) setTimeout(go,1000); return; }
   if(MC_WIDGET.isFood(t)){ const a=document.querySelector('.qgrid a[href="ernaehrung.html"]'); if(a) a.click(); }
   else if(t==='coach') coOpenSheet();
+  else if(t==='challenge') MC_CHAL.open();
   else if(t==='training'){ if($('coSheet')) coClose(); if(cur) closeEx(); if(LIVE) openLive(); else { setView('plan'); window.scrollTo({top:0}); } } })(); };
 if(MC_WIDGET.on) addEventListener('load',()=>setTimeout(()=>{ const t=MC_WIDGET.taken(); if(t) MC_WIDGET.onLink(t); },400));
 /* … und schickt das fertige Training zurück: gleicher Abschluss wie am iPhone (Verlauf, Rekorde, Abzeichen, Zusammenfassung) */
@@ -5219,6 +5221,7 @@ function renderSale(){ const box=$('saleBox'); if(!box||!SHOW_PREMIUM_PROMOTION)
   $('bfHome').onclick=()=>{ const u=typeof mcBuyUrl==='function'?mcBuyUrl():''; if(u) window.open(u,'_blank','noopener'); else upsell(); };
   clearTimeout(renderSale.t); renderSale.t=setTimeout(renderSale,60000); }
 function renderHomeNotices(){
+  if(window.MC_CHAL) MC_CHAL.card();
   const nb=$('nagBox'); if(nb){ nb.innerHTML=backupNag(); const n=$('nagBak'); if(n) n.onclick=()=>{ setView('prof'); setTimeout(()=>{const b=$('bakMake'); if(b) b.scrollIntoView({behavior:'smooth',block:'center'});},120); }; }
 }
 function renderSummary(){ setTimeout(renderHomeNotices,0); setTimeout(()=>{ try{ renderInstallCard(); }catch(e){} },0);
@@ -6169,7 +6172,7 @@ function gcalUrl(rt){ const w=SCHED.wd.length?SCHED.wd:[0], d=nextDateFor(w[0]),
 async function deliverFile(blob,name,title){
   try{ const file=new File([blob],name,{type:blob.type}); if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title}); return true; } }catch(e){ if(e&&e.name==='AbortError') return false; }
   const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(url); a.remove();},4000); return true; }
-const BAK_KEYS=['mc_sup','mc_sup_log','mc_runs','mc_fr','mc_log','mc_plan','mc_prof','mc_sched','mc_favs','mc_body','mc_badges','mc_rem','mc_look','mc_tests','mc_opts','mc_dev_codes','mc_avatar'];
+const BAK_KEYS=['mc_sup','mc_sup_log','mc_runs','mc_fr','mc_log','mc_plan','mc_prof','mc_sched','mc_favs','mc_body','mc_badges','mc_chal','mc_rem','mc_look','mc_tests','mc_opts','mc_dev_codes','mc_avatar'];
 async function makeBackup(){ const data={}; BAK_KEYS.forEach(k=>{ const v=localStorage.getItem(k); if(v!==null) data[k]=v; });
   const photos=await photoAll(); const obj={app:'muskel-coach',v:1,date:new Date().toISOString(),data,photos};
   const ok=await deliverFile(new Blob([JSON.stringify(obj)],{type:'application/json'}),'muskel-coach-backup-'+ymd(new Date())+'.json','Muskel-Coach Backup');
@@ -9161,5 +9164,6 @@ body:has(.sheet.open) #chatFab, body:has(.sheet.open) .demopill{display:none!imp
   window.MC_ONB={start:()=>{ try{ localStorage.removeItem(KEY); }catch(e){} start(); }};
 })();
 </script>
+<script src="challenge.js"></script>
 </body>
 </html>
