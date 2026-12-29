@@ -18,6 +18,7 @@ test('Stückgewicht für übliche Lebensmittel', () => {
 test('Kein Stück, wenn der Name nur so ähnlich ist', () => {
   for (const n of ['Orangensaft', 'Bananenmilch', 'Apfel-Zimt Knusper', 'Karottensaft', 'Eier-Salat', 'Kiwis getrocknet', 'Pizza-Teig', 'Hot Dog Sauce']) { const u = unit(n, { src: 'off' }); assert.ok(!u || u[0] !== 'stk', n); }
   assert.equal(unit('Irgendwas'), null);
+  assert.equal(unit('Banane', { src: 'off', unit: 'ml' }), null);
 });
 test('Vorhandene Einheit aus den Daten ohne Doppelte; Restaurantprodukt zählt Portionen', () => {
   const ps = F.portionsFor({ n: 'Apfel roh', cat: 'F', kcal: 60, src: 'bls', units: { portion: [150, '1 Stück'], stk: [150, '1 Stück'], schuessel: [150, '1 Schüssel'] } });
