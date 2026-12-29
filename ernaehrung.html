@@ -90,6 +90,8 @@ nav.tabs button.mic .i{background:var(--red);color:#fff;width:44px;height:44px;b
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:6px 12px;border-radius:99px;background:var(--card2);border:1px solid var(--line);font-size:14px;color:var(--txt);cursor:pointer}
 .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.amr{display:flex;align-items:center;gap:10px;margin-top:8px}.amr input{flex:none;width:100px}.amr select{flex:1;min-width:0}.amr label{margin:0;width:100px;flex:none}.amr>b{margin-left:auto;font-size:18px}
+.shback{padding:6px 14px 6px 10px;font-size:15px}
 .res{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .res .nm{flex:1;min-width:0}.res .nm b{font-weight:500;display:block}
 .res .kc{text-align:right;white-space:nowrap;font-size:14px}
@@ -460,7 +462,7 @@ try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_up
 try{ const l=(localStorage.getItem('mc_lang')||'').replace(/"/g,''); if(l&&l!=='de') document.write('<script src="sprache.js"><\/script><script src="ernaehrung-en.js"><\/script>'); if(/^(es|tr|fr|it|pl|ru)$/.test(l)) document.write('<script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
 <script src="ki-zustimmung.js"></script>
 <script src="widget.js"></script>
-<script src="food-engine.js?v=9"></script>
+<script src="food-engine.js?v=10"></script>
 <script src="foodscan/foodscan-core.js" defer></script>
 <script src="foodscan/foodscan.js" defer></script>
 <script src="foodscan/drink-vision.js?v=1" defer></script>
@@ -508,6 +510,7 @@ $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 // ---------- Sheet ----------
 function openSheet(html){ $('#sheetBody').innerHTML=html; $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on'); }
+$('#sheetBody').addEventListener('click',ev=>{ if(ev.target.closest('.shback')) closeSheet(); });   // „Zurück“: schließen, ohne etwas zu ändern
 function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); }
 $('#sheetBg').onclick=closeSheet;
 
@@ -690,27 +693,26 @@ async function addOrEdit(a,done){
 /* plus = Menge, die gerade dazukommen sollte: wird zur bisherigen gerechnet, umschaltbar */
 function editEntry(e,plus){
   const L=F.lang==='en', its=e.parts&&e.parts.length>1?F.partItems(F.scaleParts(e.parts,e.grams+(plus||0))||e.parts):null;   // mehrere Gerichte: jedes einzeln nachwiegen
-  const db=F.getFood(e.fid), f={...db,...e.n100,kj:e.n100.kj??(e.n100.kcal==null?null:e.n100.kcal*4.184),n:e.name,brand:e.brand,unit:e.unit}, est=e.q==='est'||e.q==='ai'||/Foto|KI/.test(e.label||''), unit=/^quick:/.test(e.fid||'')?null:F.countUnit(f);   // Werte vom Eintrag, Rest vom Produkt
-  openSheet(`<h2>${esc(fname({n:e.name,en:e.en}))}</h2><div class="small mut">${e.brand?esc(e.brand)+' · ':''}${qBadge({q:e.q})}</div>
+  const db=F.getFood(e.fid), f={...db,...e.n100,kj:e.n100.kj??(e.n100.kcal==null?null:e.n100.kcal*4.184),n:e.name,brand:e.brand,unit:e.unit}, est=e.q==='est'||e.q==='ai'||/Foto|KI/.test(e.label||''), us=its||/^quick:/.test(e.fid||'')?[]:amtUnits(f), unit=us.find(p=>p.key===(F.countUnit(f)||{}).key)||us[0];   // Werte vom Eintrag, Rest vom Produkt
+  openSheet(`<div class="row">${backBtn()}<span class="sp"></span><span class="small mut">${e.brand?esc(e.brand)+' · ':''}${qBadge({q:e.q})}</span></div><h2 style="margin:8px 0 4px">${esc(fname({n:e.name,en:e.en}))}</h2>
    ${plus?`<div class="chips" id="eP" style="margin-top:10px;flex-wrap:wrap">${[['Zusammen','Together',e.grams+plus],['Nur neu','Only new',plus],['Wie bisher','As before',e.grams]].map(([d,en,g],i)=>`<span class="chip ${i?'':'on'}" data-g="${g}"><span>${F.lang==='en'?en:d}</span> <b>${amt(e,g)}</b></span>`).join('')}</div>`:''}
    ${its?`<div style="margin-top:12px">${weighHint()}<div id="eL"></div><div class="rvsum" id="eS"></div></div>`:''}
-   ${!its&&unit&&!isP(f)?`<div class="grid2">${cntField('eC',f,unit)}<div>`:''}<label>${its?(L?'Total weight (g)':'Gesamtgewicht (g)')+' '+(L?'(adjusts all amounts)':'(passt alle Mengen an)'):`Menge (${UL(e)})`}</label><input id="eG" type="number" inputmode="decimal" step="any" value="${toV(e,e.grams+(plus||0))}">${!its&&unit&&!isP(f)?'</div></div>':''}
-   <label>Mahlzeit</label><select id="eM">${F.MEALS.map(m=>`<option value="${m}" ${m===e.meal?'selected':''}>${mealName(m)}</option>`).join('')}</select>
+   ${its?`<label>${(L?'Total weight (g)':'Gesamtgewicht (g)')+' '+(L?'(adjusts all amounts)':'(passt alle Mengen an)')}</label><input id="eG" type="number" inputmode="decimal" step="any" value="${toV(e,e.grams+(plus||0))}">`:amtRows('e',f,e.grams+(plus||0),us,unit)}
+   <div class="amr"><label for="eM">Mahlzeit</label><select id="eM">${F.MEALS.map(m=>`<option value="${m}" ${m===e.meal?'selected':''}>${mealName(m)}</option>`).join('')}</select></div>
    <div id="eA"></div>
    <div class="row" style="margin-top:10px"><button id="eDel">🗑 Löschen</button><button class="pri sp" id="eSave">${t('save')}</button></div>
    <div id="eN" style="margin-top:12px"></div>${db?`<div class="small mut" style="margin:10px 0">${sourceText(db)}</div>`:''}`);
   $('#sheet').scrollTop=0;
   const cur=()=>F.setParts({name:e.name},F.toParts(its)), sumOf=()=>its.reduce((a,x)=>a+x.grams,0);
   const upd=()=>{ if(its){ const c=cur(), ok=c.grams>0; $('#eS').innerHTML=partSum(its); $('#eSave').disabled=!ok; if(ok){ ampelInto($('#eA'),its,est); $('#eN').innerHTML=nutRows({...f,...c.n100,kj:c.n100.kj??(c.n100.kcal==null?null:c.n100.kcal*4.184)},c.grams); } return; }
-    const g=fromV(e,parseFloat($('#eG').value)||0); ampelInto($('#eA'),[{food:f,grams:g||100}],est); $('#eN').innerHTML=nutRows(f,g);
-    cntShow('eC',f,unit,g); };
-  const eC=$('#eC'); if(eC){ eC.onfocus=()=>eC.select(); eC.oninput=()=>{ const n=parseFloat(eC.value)||0; $('#eG').value=n>0?toV(e,n*unit.g):''; $$('#eP .chip').forEach(c=>c.classList.remove('on')); upd(); }; }
+    const g=fromV(e,parseFloat($('#eG').value)||0); ampelInto($('#eA'),[{food:f,grams:g||100}],est); $('#eN').innerHTML=nutRows(f,g); show(g); };
+  const plain=()=>$$('#eP .chip').forEach(c=>c.classList.remove('on')), show=its?null:amtWire('e',f,us,()=>{ plain(); upd(); },e.id);
   let base=its&&its.map(x=>x.grams);   // Verhältnis der Gerichte, wenn das Gesamtgewicht geändert wird
   const rows=()=>partRows($('#eL'),its,()=>{ base=its.map(x=>x.grams); $('#eG').value=Math.round(sumOf()); $$('#eP .chip').forEach(c=>c.classList.remove('on')); upd(); });
   const total=()=>{ if(its){ const t=base.reduce((a,g)=>a+g,0), T=parseFloat($('#eG').value)||0; if(t>0&&T>0){ its.forEach((x,i)=>{ x.grams=base[i]*T/t; }); rows(); } } upd(); };
   if(its) rows();
-  $('#eG').oninput=()=>{ $$('#eP .chip').forEach(c=>c.classList.remove('on')); total(); }; upd();
-  $$('#eP .chip').forEach(c=>c.onclick=()=>{ if(eC) eC.blur(); $('#eG').value=toV(e,+c.dataset.g); $$('#eP .chip').forEach(o=>o.classList.toggle('on',o===c)); total(); });
+  if(its) $('#eG').oninput=()=>{ plain(); total(); }; upd();
+  $$('#eP .chip').forEach(c=>c.onclick=()=>{ $('#eC')?.blur(); $('#eG').value=toV(e,+c.dataset.g); $$('#eP .chip').forEach(o=>o.classList.toggle('on',o===c)); total(); });
   $('#eDel').onclick=async()=>{await F.removeEntry(e.id);closeSheet();renderDay();toast('Gelöscht');};
   $('#eSave').onclick=async()=>{if(its) F.setParts(e,F.toParts(its)); else e.grams=Math.round(fromV(e,parseFloat($('#eG').value))||e.grams);e.meal=$('#eM').value;e.label=null;await F.updateEntry(e);closeSheet();toast('Gespeichert'); if($('#v-heute').classList.contains('on')) renderDay(); else logged();};
 }
@@ -814,35 +816,47 @@ function sourceText(f){
   if(f.src==='recipe') return `Eigenes Rezept: ${(f.ings||[]).map(i=>`${fmt(i[1])} g ${esc(i[2])}`).join(', ')}`;
   return 'Eigenes Lebensmittel (nur auf deinem Gerät gespeichert).';
 }
-/* Feld „Anzahl“ für die gewählte Einheit (Stück, Scheibe, Glas …). Restaurantprodukte zählen schon im Feld „Menge“ */
-const cntField=(id,f,u)=>u&&!isP(f)?`<div><label>${F.lang==='en'?'Quantity':'Anzahl'} <span id="${id}U"></span></label><input id="${id}" type="number" inputmode="decimal" step="any" min="0" placeholder="–"></div>`:'';
-/* Anzahl zur Menge g anzeigen; leer, wenn es nicht aufgeht. Nicht beim Tippen im Feld selbst */
-function cntShow(id,f,u,g){
-  const el=$('#'+id); if(!el) return;
-  $('#'+id+'U').textContent=`× ${fmt(u.g,u.g<10?1:0)} ${f.unit==='ml'?'ml':'g'}`;
-  if(document.activeElement===el) return;
-  const n=Math.round(g/u.g*2)/2; el.value=n>0&&Math.round(n*u.g)===Math.round(g)?n:'';
+/* Mengenzeilen für Eintragen (p='f') und Bearbeiten (p='e'): zuletzt genutzte Mengen, Gramm mit Kalorien, Anzahl mit Einheit */
+const backBtn=()=>`<button class="ghost shback">‹ <span>${F.lang==='en'?'Back':'Zurück'}</span></button>`;
+const amtUnits=f=>isP(f)||/^quick:/.test(f.id||'')?[]:F.portionsFor(f).filter((p,i,a)=>a.findIndex(o=>o.label===p.label&&o.g===p.g)===i);
+const unitText=(f,u)=>{ const v=u.label.replace(' (Vorschlag)',''), l=F.lang==='en'?v:v.replace(/^1 /,''); return esc(l)+(/\d\s?(g|ml|l)\)?$/.test(l)?'':` (${fmt(u.g,u.g<10?1:0)} ${f.unit==='ml'?'ml':'g'})`)+(u.est?' ≈':''); };
+const amtRows=(p,f,g,us,u)=>`<div class="chips" id="${p}R" hidden></div>
+   <div class="amr"><input id="${p}G" type="number" inputmode="decimal" step="any" aria-label="${F.lang==='en'?'Amount':'Menge'}" value="${toV(f,g)}"><span>${UL(f)}</span><b id="${p}K"></b></div>
+   ${us.length?`<div class="amr"><input id="${p}C" type="number" inputmode="decimal" step="any" min="0" placeholder="–" aria-label="${F.lang==='en'?'Quantity':'Anzahl'}"><select id="${p}U" aria-label="${F.lang==='en'?'Unit':'Einheit'}">${us.map((x,i)=>`<option value="${i}" ${x===u?'selected':''}>${unitText(f,x)}</option>`).join('')}</select></div>`:''}`;
+/* change(Beschriftung) nach jeder Eingabe; liefert show(Gramm) zum Auffrischen von Kalorien und Anzahl */
+function amtWire(p,f,us,change,not){
+  const G=$('#'+p+'G'), C=$('#'+p+'C'), U=$('#'+p+'U'), R=$('#'+p+'R'), u=()=>us[+U.value];
+  const count=()=>{ const n=parseFloat(C.value)||0; G.value=n>0?toV(f,n*u().g):''; change(n>0?cntLabel(u(),n):null); };
+  const hit=(x,g)=>{ const n=Math.round(g/x.g); return n>0&&n<13&&Math.round(n*x.g)===Math.round(g); };
+  const num=g=>{ const n=Math.round(g/u().g*2)/2; return n>0&&Math.round(n*u().g)===Math.round(g)?n:''; };
+  const fit=g=>{ if(!C||num(g)) return; const i=us.findIndex(x=>!/^(el|tl|schuessel)$/.test(x.key)&&hit(x,g)); if(i>=0) U.value=i; };   // 410 g = 2 große Äpfel
+  fit(fromV(f,parseFloat(G.value)||0));
+  G.onfocus=()=>G.select(); G.oninput=()=>change(null);
+  if(C){ C.onfocus=()=>C.select(); C.oninput=count; U.onchange=()=>{ if(!(parseFloat(C.value)>0)) C.value=1; count(); }; }
+  F.getRange(F.addDays(F.today(),-90),F.today()).then(all=>{ if(!R.isConnected) return;
+    const gs=[...new Set(all.filter(e=>e.id!==not&&e.fid===f.id&&(e.unit||'g')===(f.unit||'g')).sort((a,b)=>b.ts-a.ts).map(e=>Math.round(e.grams)))].slice(0,4); if(!gs.length) return;
+    R.hidden=false; R.innerHTML=gs.map(g=>`<span class="chip" data-g="${g}">🕘 <span>${amt(f,g)}</span> · <span>${fmt(F.nutrients(f,g).kcal)} kcal</span></span>`).join('');
+    $$('.chip',R).forEach(c=>c.onclick=()=>{ if(C) C.blur(); G.value=toV(f,+c.dataset.g); fit(+c.dataset.g); change(null); }); }).catch(()=>{});
+  return g=>{ const k=F.nutrients(f,g).kcal; $('#'+p+'K').textContent=k==null?'':fmt(k)+' kcal';
+    if(C&&document.activeElement!==C) C.value=num(g); };
 }
 const cntLabel=(u,n)=>n===1?u.label:`${fmt(n,1)}× ${u.label}`;
 function foodSheet(f, presetG){
   if(!f) return;
-  const ps=F.portionsFor(f).filter((p,i,a)=>a.findIndex(o=>o.label===p.label&&o.g===p.g)===i); const def=presetG?{g:presetG,label:null}:(ps.find(p=>p.key==='portion')||ps[0]);
-  let unit=F.countUnit(f);   // Einheit, die „Anzahl“ zählt; ein Tipp auf eine andere Portion wechselt sie
-  openSheet(`<div class="row"><h2 class="sp" style="margin:0">${esc(fname(f))}</h2><button class="sm ghost" id="fav" style="font-size:22px">${F.isFav(f.id)?'★':'☆'}</button></div>
+  const ps=amtUnits(f), dp=F.defaultPortion(f), def=presetG?{g:presetG,label:null}:dp, unit=ps.find(p=>p.key===(F.countUnit(f)||{}).key)||ps[0];
+  openSheet(`<div class="row">${backBtn()}<span class="sp"></span><button class="sm ghost" id="fav" style="font-size:22px">${F.isFav(f.id)?'★':'☆'}</button></div><h2 style="margin:8px 0 0">${esc(fname(f))}</h2>
    <div class="small mut" style="margin:4px 0 10px">${f.brand?esc(f.brand)+' · ':''}${esc(f.grp?f.grp+' · '+F.catName(f.cat):F.catName(f.cat))} ${qBadge(f)}</div><div id="fDup"></div>
-   <div class="chips" id="pChips">${isP(f)?'':`<span class="chip" data-g="100">100 ${f.unit==='ml'?'ml':'g'}</span>`}${(isP(f)?[]:ps).map((p,i)=>`<span class="chip" data-g="${p.g}" data-i="${i}">${esc(p.label)}${/\d\s?(g|ml|l)\)?$/.test(p.label)?'':' ('+fmt(p.g,p.g<10?1:0)+(f.unit==='ml'?' ml':' g')+')'}${p.est?' ≈':''}</span>`).join('')}</div>
-   <div class="${unit&&!isP(f)?'grid3':'grid2'}" style="align-items:end">${cntField('fC',f,unit)}<div><label>Menge (${UL(f)})</label><input id="fG" type="number" inputmode="decimal" step="any" value="${toV(f,def.g)}"></div>
-   <div><label>Mahlzeit</label><select id="fM">${F.MEALS.map(m=>`<option value="${m}" ${m===$('#addMeal').value?'selected':''}>${mealName(m)}</option>`).join('')}</select></div></div>
-   <div id="fA"></div><div id="fN" style="margin-top:10px"></div>
-   <div class="small mut" style="margin:10px 0">${sourceText(f)}${ps.some(p=>p.est)?'<br>≈ Portionsgrößen sind Vorschläge (Schätzwerte).':''}${f.unit==='ml'?'<br>Getränke: 100 ml ≈ 100 g gerechnet.':''}</div>
-   <div class="row">${(f.src==='user'||f.src==='recipe')?'<button id="fDel">🗑</button>':''}<button class="pri sp" id="fAdd">Hinzufügen zu ${esc(dayLabel(day))}</button></div>`);
+   ${amtRows('f',f,def.g,ps,unit)}
+   <div class="amr"><label for="fM">Mahlzeit</label><select id="fM">${F.MEALS.map(m=>`<option value="${m}" ${m===$('#addMeal').value?'selected':''}>${mealName(m)}</option>`).join('')}</select></div>
+   <div id="fA"></div>
+   <div class="row" style="margin-top:10px">${(f.src==='user'||f.src==='recipe')?'<button id="fDel">🗑</button>':''}<button class="pri sp" id="fAdd">Hinzufügen zu ${esc(dayLabel(day))}</button></div>
+   <div id="fN" style="margin-top:12px"></div>
+   <div class="small mut" style="margin:10px 0">${sourceText(f)}${ps.some(p=>p.est)?'<br>≈ Portionsgrößen sind Vorschläge (Schätzwerte).':''}${f.unit==='ml'?'<br>Getränke: 100 ml ≈ 100 g gerechnet.':''}</div>`);
   const dup=$('#fDup'); sameEntries(f,$('#fM').value).then(es=>{ if(!es.length) return; dup.innerHTML=`<div class="small mut">${F.lang==='en'?'Already logged':'Schon eingetragen'}</div>`+es.slice(0,2).map((e,i)=>dupBtn(e,i)).join(''); $$('[data-dup]',dup).forEach(b=>b.onclick=()=>editEntry(es[+b.dataset.dup])); }).catch(()=>{});
   let label=def.label;
-  const upd=()=>{const g=fromV(f,parseFloat($('#fG').value)||0); ampelInto($('#fA'),[{food:f,grams:g||100}],f.q==='est'||f.q==='ai'||f.approximate); $('#fN').innerHTML=nutRows(f,g);
-    cntShow('fC',f,unit,g); };
-  const fC=$('#fC'); if(fC){ fC.onfocus=()=>fC.select(); fC.oninput=()=>{ const n=parseFloat(fC.value)||0; $('#fG').value=n>0?toV(f,n*unit.g):''; label=n>0?cntLabel(unit,n):null; upd(); }; }
-  $('#fG').oninput=()=>{label=null;upd();}; upd();
-  $$('#pChips .chip').forEach(c=>c.onclick=()=>{const p=ps[c.dataset.i]; if(fC) fC.blur(); $('#fG').value=toV(f,+c.dataset.g);label=p?p.label:null; if(p&&!/Vorschlag/.test(p.label)) unit=p; upd();});
+  const upd=()=>{const g=fromV(f,parseFloat($('#fG').value)||0); ampelInto($('#fA'),[{food:f,grams:g||100}],f.q==='est'||f.q==='ai'||f.approximate); $('#fN').innerHTML=nutRows(f,g); show(g); };
+  $('#sheet').scrollTop=0;
+  const show=amtWire('f',f,ps,l=>{ label=l; upd(); }); upd();
   $('#fav').onclick=async()=>{const on=await F.toggleFav(f.id);$('#fav').textContent=on?'★':'☆';toast(on?'Zu Favoriten hinzugefügt':'Aus Favoriten entfernt');};
   const del=$('#fDel'); if(del) del.onclick=async()=>{if(confirm('Eigenes Lebensmittel löschen?')){await F.deleteCustom(f.id);closeSheet();renderResults();}};
   $('#fAdd').onclick=async()=>{const g=fromV(f,parseFloat($('#fG').value)); if(!(g>0)){toast('Menge eingeben');return;}
