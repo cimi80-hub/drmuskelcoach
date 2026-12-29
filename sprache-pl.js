@@ -6037,5 +6037,15 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Delete this workout and remove its calories from “Live today”?":"Usunąć ten trening i jego kalorie z „Dziś na żywo”?",
 "Delete this workout?":"Usunąć ten trening?",
 "Workout deleted":"Trening usunięty",
-"Saved in the app":"Zapisany w aplikacji"
+"Saved in the app":"Zapisany w aplikacji",
+"More languages, easier diary":"Więcej języków, prostszy dziennik",
+"Photos for many dishes when you log a meal by voice or text":"Zdjęcia wielu dań, gdy wpisujesz posiłek głosem lub tekstem",
+"New languages":"Nowe języki",
+"Spanish, Turkish, French, Italian, Polish and Russian":"hiszpański, turecki, francuski, włoski, polski i rosyjski",
+"Delete entries":"Usuwanie wpisów",
+"just swipe left in your food diary":"wystarczy przesunąć w lewo w dzienniku żywieniowym",
+"Duplicate foods":"Powtórzone produkty",
+"if a food is already in your diary that day, the app asks first":"jeśli produkt jest już w dzienniku z tego dnia, aplikacja najpierw zapyta",
+"New features and improvements":"Nowe funkcje i ulepszenia",
+"Improvements and bug fixes":"Ulepszenia i poprawki błędów"
 }});}

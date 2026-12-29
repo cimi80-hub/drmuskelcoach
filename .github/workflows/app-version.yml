@@ -1,0 +1,34 @@
+name: App-Version von Apple übernehmen
+
+# Schaut jede halbe Stunde, welche Version im App Store veröffentlicht ist, und trägt sie in app-version.json ein.
+# Android und Browser zeigen diese Nummer samt Neuerungen an.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '11,41 * * * *'
+
+permissions:
+  contents: write
+
+concurrency: app-version
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /app-version.json
+            /tools/app_version.py
+          sparse-checkout-cone-mode: false
+      - run: python3 tools/app_version.py app-version.json
+      - name: Ergebnis speichern
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "App-Version"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -am "App-Version $(jq -r .version app-version.json) aus dem App Store übernommen"
+          git pull --rebase
+          git push
