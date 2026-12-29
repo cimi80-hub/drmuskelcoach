@@ -2786,7 +2786,7 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Search exercise, e.g. bench press":"Найти упражнение, например жим лёжа",
 "Your name":"Твоё имя",
 "Search exercise":"Найти упражнение",
-"Muskel-Coach – exercises with demos":"Muskel-Coach – упражнения с показом",
+"Dr. Muskel Coach – fitness app with workout plans and calorie counter":"Dr. Muskel Coach – фитнес-приложение с планом тренировок и счётчиком калорий",
 "This app is protected.":"Это приложение защищено.",
 "Please enter the access password.":"Введи пароль доступа.",
 "Open":"Открыть",

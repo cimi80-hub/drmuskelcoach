@@ -2779,7 +2779,7 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Search exercise, e.g. bench press":"Chercher un exercice, par ex. développé couché",
 "Your name":"Ton nom",
 "Search exercise":"Chercher un exercice",
-"Muskel-Coach – exercises with demos":"Muskel-Coach – exercices avec démonstration",
+"Dr. Muskel Coach – fitness app with workout plans and calorie counter":"Dr. Muskel Coach – appli de fitness avec programme d’entraînement et compteur de calories",
 "This app is protected.":"Cette app est protégée.",
 "Please enter the access password.":"Saisis le mot de passe d’accès.",
 "Open":"Ouvrir",
