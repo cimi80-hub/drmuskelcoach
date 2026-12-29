@@ -6043,5 +6043,11 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Duplicate foods":"Aliments en double",
 "if a food is already in your diary that day, the app asks first":"si un aliment figure déjà dans le journal du jour, l’app demande d’abord",
 "New features and improvements":"Nouvelles fonctions et améliorations",
-"Improvements and bug fixes":"Améliorations et corrections de bugs"
+"Improvements and bug fixes":"Améliorations et corrections de bugs",
+"Easier amounts, more languages":"Quantités plus simples, plus de langues",
+"Log by count":"À l’unité",
+"for example 2 eggs instead of grams":"note par exemple 2 œufs au lieu de grammes",
+"correct the grams of each dish afterwards":"corrige ensuite les grammes de chaque aliment",
+"iPhone permission prompts, such as camera and microphone, now also in Spanish, Turkish, French, Italian, Polish and Russian":"Autorisations de l’iPhone, par exemple appareil photo et micro, désormais aussi en espagnol, turc, français, italien, polonais et russe",
+"App Store page in eight languages":"Page App Store en huit langues"
 }});}

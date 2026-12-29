@@ -6033,5 +6033,11 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Duplicate foods":"Tekrarlanan ürünler",
 "if a food is already in your diary that day, the app asks first":"bir besin o gün günlükte zaten varsa uygulama önce sorar",
 "New features and improvements":"Yeni özellikler ve iyileştirmeler",
-"Improvements and bug fixes":"İyileştirmeler ve hata düzeltmeleri"
+"Improvements and bug fixes":"İyileştirmeler ve hata düzeltmeleri",
+"Easier amounts, more languages":"Daha kolay miktar girişi, daha fazla dil",
+"Log by count":"Adetle ekle",
+"for example 2 eggs instead of grams":"örneğin gram yerine 2 yumurta yaz",
+"correct the grams of each dish afterwards":"her yiyeceğin gramını sonradan düzelt",
+"iPhone permission prompts, such as camera and microphone, now also in Spanish, Turkish, French, Italian, Polish and Russian":"Kamera ve mikrofon gibi iPhone izinleri artık İspanyolca, Türkçe, Fransızca, İtalyanca, Lehçe ve Rusça da gösteriliyor",
+"App Store page in eight languages":"App Store sayfası sekiz dilde"
 }});}

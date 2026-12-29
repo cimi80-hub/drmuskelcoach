@@ -6050,5 +6050,11 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Duplicate foods":"Повторы продуктов",
 "if a food is already in your diary that day, the app asks first":"если продукт уже есть в дневнике за этот день, приложение сначала спросит",
 "New features and improvements":"Новые функции и улучшения",
-"Improvements and bug fixes":"Улучшения и исправления ошибок"
+"Improvements and bug fixes":"Улучшения и исправления ошибок",
+"Easier amounts, more languages":"Проще вводить количество, больше языков",
+"Log by count":"Поштучно",
+"for example 2 eggs instead of grams":"запиши, например, 2 яйца вместо граммов",
+"correct the grams of each dish afterwards":"исправь потом граммы каждого продукта",
+"iPhone permission prompts, such as camera and microphone, now also in Spanish, Turkish, French, Italian, Polish and Russian":"Запросы iPhone, например к камере и микрофону, теперь и на испанском, турецком, французском, итальянском, польском и русском",
+"App Store page in eight languages":"Страница в App Store на восьми языках"
 }});}

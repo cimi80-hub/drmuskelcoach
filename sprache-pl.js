@@ -6048,5 +6048,11 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Duplicate foods":"Powtórzone produkty",
 "if a food is already in your diary that day, the app asks first":"jeśli produkt jest już w dzienniku z tego dnia, aplikacja najpierw zapyta",
 "New features and improvements":"Nowe funkcje i ulepszenia",
-"Improvements and bug fixes":"Ulepszenia i poprawki błędów"
+"Improvements and bug fixes":"Ulepszenia i poprawki błędów",
+"Easier amounts, more languages":"Łatwiejsze wpisywanie ilości, więcej języków",
+"Log by count":"Na sztuki",
+"for example 2 eggs instead of grams":"wpisz na przykład 2 jajka zamiast gramów",
+"correct the grams of each dish afterwards":"popraw potem gramy każdego produktu",
+"iPhone permission prompts, such as camera and microphone, now also in Spanish, Turkish, French, Italian, Polish and Russian":"Zgody iPhone’a, na przykład na aparat i mikrofon, teraz także po hiszpańsku, turecku, francusku, włosku, polsku i rosyjsku",
+"App Store page in eight languages":"Strona w App Store w ośmiu językach"
 }});}

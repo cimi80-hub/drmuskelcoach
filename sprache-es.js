@@ -6042,5 +6042,11 @@ MC_SPRACHE({lang:'es',loc:'es-ES',
 "Duplicate foods":"Alimentos duplicados",
 "if a food is already in your diary that day, the app asks first":"si un alimento ya está en el diario de ese día, la app pregunta antes",
 "New features and improvements":"Nuevas funciones y mejoras",
-"Improvements and bug fixes":"Mejoras y corrección de errores"
+"Improvements and bug fixes":"Mejoras y corrección de errores",
+"Easier amounts, more languages":"Cantidades más fáciles y más idiomas",
+"Log by count":"Por unidades",
+"for example 2 eggs instead of grams":"anota por ejemplo 2 huevos en vez de gramos",
+"correct the grams of each dish afterwards":"corrige después los gramos de cada alimento",
+"iPhone permission prompts, such as camera and microphone, now also in Spanish, Turkish, French, Italian, Polish and Russian":"Permisos del iPhone, por ejemplo cámara y micrófono, ahora también en español, turco, francés, italiano, polaco y ruso",
+"App Store page in eight languages":"Página del App Store en ocho idiomas"
 }});}
