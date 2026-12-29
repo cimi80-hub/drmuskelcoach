@@ -1619,6 +1619,8 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Not quite right?":"Nie do końca się zgadza?",
 "Be more specific":"Opisz dokładniej",
 "No food recognised – add ingredients or describe the meal.":"Nie rozpoznano jedzenia – dodaj składniki lub opisz posiłek.",
+"⚖️ Weighed it? Correct the grams of each dish, the calories update right away.":"⚖️ Zważone? Popraw gramy każdego dania, a kalorie przeliczą się od razu.",
+"Total weight (g) (adjusts all amounts)":"Waga łączna (g) (dopasuje wszystkie ilości)",
 "Add ingredient":"Dodaj składnik",
 "Search ingredient …":"Szukaj składnika …",
 "Example photo":"Przykładowe zdjęcie","Example photo of the dish":"Przykładowe zdjęcie potrawy","cropped":"przycięte","Image content":"Co jest na zdjęciu",

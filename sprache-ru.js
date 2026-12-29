@@ -1621,6 +1621,8 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Not quite right?":"Не совсем верно?",
 "Be more specific":"Уточнить",
 "No food recognised – add ingredients or describe the meal.":"Еда не распознана – добавь ингредиенты или опиши блюдо.",
+"⚖️ Weighed it? Correct the grams of each dish, the calories update right away.":"⚖️ Взвесили? Исправьте граммы каждого блюда, калории сразу пересчитаются.",
+"Total weight (g) (adjusts all amounts)":"Общий вес (г) (меняет все количества)",
 "Add ingredient":"Добавить ингредиент",
 "Search ingredient …":"Найти ингредиент …",
 "Example photo":"Пример фото","Example photo of the dish":"Пример фото блюда","cropped":"обрезано","Image content":"Что на фото",
