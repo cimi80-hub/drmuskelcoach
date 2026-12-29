@@ -1615,6 +1615,7 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Be more specific":"Préciser",
 "No food recognised – add ingredients or describe the meal.":"Aucun aliment reconnu – ajoute des ingrédients ou décris le repas.",
 "⚖️ Weighed it? Correct the grams of each dish, the calories update right away.":"⚖️ Tu l’as pesé ? Corrige les grammes de chaque plat, les calories se mettent à jour aussitôt.",
+"Quantity":"Nombre",
 "Total weight (g) (adjusts all amounts)":"Poids total (g) (ajuste toutes les quantités)",
 "Add ingredient":"Ajouter un ingrédient",
 "Search ingredient …":"Chercher un ingrédient …",
