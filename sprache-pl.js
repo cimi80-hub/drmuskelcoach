@@ -6050,6 +6050,7 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "New features and improvements":"Nowe funkcje i ulepszenia",
 "Improvements and bug fixes":"Ulepszenia i poprawki błędów",
 "Easier amounts, more languages":"Łatwiejsze wpisywanie ilości, więcej języków",
+"12 workouts in 4 weeks, February 1 to 28, join from January 18, Lite included":"12 treningów w 4 tygodnie, od 1 do 28 lutego, dołącz od 18 stycznia, także z Lite",
 "Log by count":"Na sztuki",
 "for example 2 eggs instead of grams":"wpisz na przykład 2 jajka zamiast gramów",
 "correct the grams of each dish afterwards":"popraw potem gramy każdego produktu",
