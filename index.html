@@ -4805,8 +4805,8 @@ function widgetTraining(){ if(!MC_WIDGET.on) return; try{ let tr0=null; const no
   MC_WIDGET.put({loc:LOC,training:tr0,t:{day:LX('Dein Tag','Your day'),due:LX('Heute dran','Up today'),today:LX('Heute','Today'),rest:LX('Ruhetag','Rest day'),done:LX('Erledigt','Done'),
     left:LX('kcal übrig','kcal left'),over:LX('kcal drüber','kcal over'),protein:LX('g Eiweiß','g protein'),noPlan:LX('Noch kein Plan','No plan yet'),foodOff:LX('Ernährung gehört zur Vollversion.','Nutrition is part of the full version.'),
     go_training:LX('Training','Workout'),go_food:LX('Essen','Food'),go_coach:LX('Coach','Coach'),go_voice:LX('Sprache','Voice'),go_search:LX('Suchen','Search'),undo:LX('Rückgängig','Undo'),quickHint:LX('Was du oft isst, erscheint hier.','Foods you eat often show up here.')}}); }catch(e){ console.warn('widget',e); } }
-/* Im Widget angetippt: erst nach Einrichtung oder Sperre weiter, höchstens eine Minute lang */
-MC_WIDGET.onLink=function(t){ let n=0; (function go(){ const g=$('gate'); if((g&&g.style.display!=='none')||$('onb')){ if(n++<60) setTimeout(go,1000); return; }
+/* Im Widget angetippt: erst nach Einrichtung oder Sperre weiter, höchstens eine Minute lang (Challenge: 15 Minuten, der Link bringt neue Nutzer, die erst alles einrichten) */
+MC_WIDGET.onLink=function(t){ let n=0; (function go(){ const g=$('gate'); if((g&&g.style.display!=='none')||$('onb')){ if(n++<(t==='challenge'?900:60)) setTimeout(go,1000); return; }
   if(MC_WIDGET.isFood(t)){ const a=document.querySelector('.qgrid a[href="ernaehrung.html"]'); if(a) a.click(); }
   else if(t==='coach') coOpenSheet();
   else if(t==='challenge') MC_CHAL.open();

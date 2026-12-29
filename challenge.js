@@ -1,5 +1,5 @@
 /* Monats-Challenge: Karte auf der Startseite, Stand, Pokal und Bild zum Teilen.
-   Im App Store als In-App-Event angelegt, der Link dorthin heißt drmuskelcoach://widget/challenge (ab App 1.5.4), im Browser index.html?go=challenge.
+   Im App Store als In-App-Event angelegt, der Link dorthin heißt drmuskelcoach://widget/challenge (ab App 1.5.5), im Browser index.html?go=challenge.
    Neue Runde: Werte in C ändern und die Texte mit „Februar“ hier und in sprache-*.js. Gezählt werden Tage mit gespeichertem Training (LOG aus index.html). */
 (function(){
   const C={id:'2027-02',from:'2027-02-01',to:'2027-02-28',goal:12,ahead:14,after:7}, KEY='mc_chal';
