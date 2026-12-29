@@ -15,6 +15,9 @@
 3. **[2026-12-26] New app texts need Spanish, Turkish, French, Italian, Polish and Russian too**
    Do instead: write texts as German + English as before, then add the English text as one line to `sprache-es.js`, `sprache-tr.js`, `sprache-fr.js`, `sprache-it.js`, `sprache-pl.js` and `sprache-ru.js` (German-only texts in ernaehrung.html first to `ernaehrung-en.js`). `LANG` stays `'en'` for all of them, the screen language is `XL`. Polish and Russian plurals: `{} [krok/kroki/kroków]` picks the form by the number. Russian question patterns are written in Latin transliteration. Missing texts show English; `MC_X.miss` in the console lists them. Run `node --test tests/sprachen.test.mjs`.
 
+4. **[2026-12-29] The pages under /trainingsplan/ are generated**
+   Do instead: edit `tools/trainingsplan-seiten.cjs` and run it again; also run it after changing `PRESETS` or `EX` in index.html.
+
 ## Shell & Command Reliability
 
 ## Domain Behavior Guardrails

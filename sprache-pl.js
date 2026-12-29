@@ -2784,7 +2784,7 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Search exercise, e.g. bench press":"Szukaj ćwiczenia, np. wyciskanie leżąc",
 "Your name":"Twoje imię",
 "Search exercise":"Szukaj ćwiczenia",
-"Muskel-Coach – exercises with demos":"Muskel-Coach – ćwiczenia z pokazem",
+"Dr. Muskel Coach – fitness app with workout plans and calorie counter":"Dr. Muskel Coach – aplikacja fitness z planem treningowym i licznikiem kalorii",
 "This app is protected.":"Ta aplikacja jest chroniona.",
 "Please enter the access password.":"Wpisz hasło dostępu.",
 "Open":"Otwórz",
