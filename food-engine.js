@@ -559,6 +559,8 @@
       if (i >= 0) out.splice(i, 1);   // „1 Portion“ war dasselbe Stück
       if (old) out.splice(out.indexOf(old), 1);
       out.unshift({ key: 'stk', g: pc[1], label, est: true });
+      const sizes = pc[1] === 55 ? [45, 60] : FRESH.includes(pc) && pc[1] >= 40 ? [0.75, 1.35].map((x) => Math.round(pc[1] * x / 5) * 5) : null;   // Eier S und L; sonst dieselben Faktoren wie bei „große Banane“
+      if (sizes) out.splice(0, 1, { key: 'klein', g: sizes[0], label: 'klein', est: true }, out[0], { key: 'gross', g: sizes[1], label: 'groß', est: true });
       if (pc[3] && !out.some((o) => o.key === 'portion')) out.push({ key: 'portion', g: pc[3], label: '1 Portion', est: true });
     }
     for (const [re, p, cats] of PORTIONS) {

@@ -22,6 +22,6 @@ test('Kein Stück, wenn der Name nur so ähnlich ist', () => {
 });
 test('Vorhandene Einheit aus den Daten ohne Doppelte; Restaurantprodukt zählt Portionen', () => {
   const ps = F.portionsFor({ n: 'Apfel roh', cat: 'F', kcal: 60, src: 'bls', units: { portion: [150, '1 Stück'], stk: [150, '1 Stück'], schuessel: [150, '1 Schüssel'] } });
-  assert.deepEqual([...ps].map((p) => p.key), ['stk', 'schuessel']);
+  assert.deepEqual([...ps].map((p) => p.key), ['klein', 'stk', 'gross', 'schuessel']);
   assert.deepEqual(unit('Burger', { unit: 'portion' }), ['portion', 100]);
 });
