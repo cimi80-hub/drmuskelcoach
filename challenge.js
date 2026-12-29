@@ -18,7 +18,7 @@
     el.onclick=open;
     if(me.on&&s.won&&!me.won&&view==='home'){ put({won:1}); open(); } }
 
-  function close(){ const o=$('chalSheet'); if(o) o.remove(); document.body.style.overflow=''; card(); }
+  function close(){ MC_WIDGET.taken(); const o=$('chalSheet'); if(o) o.remove(); document.body.style.overflow=''; card(); }
   function open(){ const s=state(), me=get(); let o=$('chalSheet');
     if(!o){ o=document.createElement('div'); o.id='chalSheet'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('translate','no'); o.tabIndex=-1; document.body.appendChild(o); o.focus(); document.body.style.overflow='hidden'; }
     o.setAttribute('aria-label',T.name());
@@ -31,7 +31,7 @@
         :s.over?'':`<button type="button" class="chgo" data-c="join">${LX('Mitmachen','Join in')}</button><button type="button" class="chsub" data-c="hide">${LX('Nicht mitmachen','No thanks')}</button>`}</div>`;
     o.onclick=e=>{ const b=e.target.closest('[data-c]'), c=b&&b.dataset.c;
       if(e.target===o||e.target.closest('.chx')) close();
-      else if(c==='join'){ put({on:1,hide:0}); if(state().won) put({won:1}); open(); toast2(LX('✅ Du bist dabei!','✅ You’re in!')); }
+      else if(c==='join'){ MC_WIDGET.taken(); put({on:1,hide:0}); if(state().won) put({won:1}); open(); toast2(LX('✅ Du bist dabei!','✅ You’re in!')); }
       else if(c==='hide'){ put({hide:1}); close(); }
       else if(c==='plan'){ close(); setView('plan'); window.scrollTo({top:0}); }
       else if(c==='share') share(); };
