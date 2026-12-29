@@ -11,9 +11,11 @@
     /* Teile ergänzen: index.html kennt alles, ernaehrung.html nur das Essen */
     put(part){ if(!on) return; const o=Object.assign(W.get(),part); try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){}
       if(o.t) P.widget({json:JSON.stringify(o)}).catch(()=>{}); },
+    /* Ziel merken, falls die Seite vorher noch einmal lädt (Start der Testwoche) */
+    keep(t){ try{ sessionStorage.setItem(GO,t); }catch(e){} },
     /* Ziel, das eine andere Seite weitergegeben hat */
     taken(){ try{ const t=sessionStorage.getItem(GO); sessionStorage.removeItem(GO); return t; }catch(e){ return null; } },
-    go(t){ try{ sessionStorage.setItem(GO,t); }catch(e){} location.href=W.isFood(t)&&full()?'ernaehrung.html':'index.html?app=ios'; } };
+    go(t){ W.keep(t); location.href=W.isFood(t)&&full()?'ernaehrung.html':'index.html?app=ios'; } };
   /* Auf der Startseite gleich weiter zum Essen, noch bevor sie fertig geladen ist: Beim Eintragen zählt jede Sekunde */
   const open=t=>{ if(W.isFood(t)&&full()&&W.start) W.go(t); else if(W.onLink) W.onLink(t); else if(document.readyState==='complete') W.go(t); else addEventListener('load',()=>(W.onLink||W.go)(t)); };
   W.start=/^\/(index\.html)?$/.test(location.pathname);

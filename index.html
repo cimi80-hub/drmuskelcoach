@@ -4806,12 +4806,12 @@ function widgetTraining(){ if(!MC_WIDGET.on) return; try{ let tr0=null; const no
     left:LX('kcal übrig','kcal left'),over:LX('kcal drüber','kcal over'),protein:LX('g Eiweiß','g protein'),noPlan:LX('Noch kein Plan','No plan yet'),foodOff:LX('Ernährung gehört zur Vollversion.','Nutrition is part of the full version.'),
     go_training:LX('Training','Workout'),go_food:LX('Essen','Food'),go_coach:LX('Coach','Coach'),go_voice:LX('Sprache','Voice'),go_search:LX('Suchen','Search'),undo:LX('Rückgängig','Undo'),quickHint:LX('Was du oft isst, erscheint hier.','Foods you eat often show up here.')}}); }catch(e){ console.warn('widget',e); } }
 /* Im Widget angetippt: erst nach Einrichtung oder Sperre weiter, höchstens eine Minute lang (Challenge: 15 Minuten, der Link bringt neue Nutzer, die erst alles einrichten) */
-MC_WIDGET.onLink=function(t){ let n=0; (function go(){ const g=$('gate'); if((g&&g.style.display!=='none')||$('onb')){ if(n++<(t==='challenge'?900:60)) setTimeout(go,1000); return; }
+MC_WIDGET.onLink=function(t){ let n=0; if(t==='challenge') MC_WIDGET.keep(t); /* bis das Fenster zu ist, falls die Seite neu lädt */ (function go(){ const g=$('gate'); if((g&&g.style.display!=='none')||$('onb')){ if(n++<(t==='challenge'?900:60)) setTimeout(go,1000); return; }
   if(MC_WIDGET.isFood(t)){ const a=document.querySelector('.qgrid a[href="ernaehrung.html"]'); if(a) a.click(); }
   else if(t==='coach') coOpenSheet();
   else if(t==='challenge') MC_CHAL.open();
   else if(t==='training'){ if($('coSheet')) coClose(); if(cur) closeEx(); if(LIVE) openLive(); else { setView('plan'); window.scrollTo({top:0}); } } })(); };
-if(MC_WIDGET.on) addEventListener('load',()=>setTimeout(()=>{ const t=MC_WIDGET.taken(); if(t) MC_WIDGET.onLink(t); },400));
+addEventListener('load',()=>setTimeout(()=>{ const t=MC_WIDGET.taken(); if(t) MC_WIDGET.onLink(t); },400));
 /* … und schickt das fertige Training zurück: gleicher Abschluss wie am iPhone (Verlauf, Rekorde, Abzeichen, Zusammenfassung) */
 let wwBusy=false;
 async function watchWorkouts(){ const P=WB(); if(!P||!P.workoutInbox||wwBusy) return; wwBusy=true;
