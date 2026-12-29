@@ -418,32 +418,32 @@
     [/^fruehlingsrolle/, { stk: [60, '1 Frühlingsrolle'] }],
     [/^chickenburger|^gyrosburger|^tofu burger/, { stk: [180, '1 Burger'] }],
     [/^wrap|^burrito/, { stk: [280, '1 Stück'] }],
-    [/^huehnerei|^spiegelei|^ruehrei/, { stk: [55, '1 Ei (Gr. M, ohne Schale)'] }],
-    [/^banane/, { stk: [120, '1 Banane (geschält)'] }],
-    [/^apfel /, { stk: [150, '1 Apfel (mittel)'] }],
-    [/^birne/, { stk: [160, '1 Birne'] }],
-    [/^orange|^apfelsine/, { stk: [150, '1 Orange (geschält)'] }],
-    [/^mandarine|^clementine/, { stk: [60, '1 Mandarine'] }],
-    [/^kiwi/, { stk: [75, '1 Kiwi'] }],
-    [/^(pfirsich|nektarine)/, { stk: [130, '1 Stück'] }],
-    [/^avocado/, { stk: [140, '1 Avocado (Fruchtfleisch)'] }],
+    [/^(spiegelei|ruehrei) /, { stk: [55, '1 Ei (Gr. M, ohne Schale)'] }, 'XY'],
     [/^(erdbeere|himbeere|heidelbeere|brombeere|weintraube)/, { portion: [125, '1 Schale'], handvoll: [80, '1 Handvoll'] }],
-    [/^dattel/, { stk: [8, '1 Dattel'] }],
-    [/^tomate roh/, { stk: [80, '1 Tomate'] }],
     [/^gurke roh/, { stk: [400, '1 Salatgurke'] }],
-    [/^gemuesepaprika/, { stk: [150, '1 Paprika'] }],
-    [/^karotte/, { stk: [70, '1 Karotte'] }],
-    [/^speisezwiebel/, { stk: [60, '1 Zwiebel'] }],
-    [/^kartoffel (geschaelt|ungeschaelt)/, { stk: [80, '1 Kartoffel (mittel)'], portion: [250, '1 Portion'] }],
+    [/^kartoffel (geschaelt|ungeschaelt)/, { portion: [250, '1 Portion'] }],
     [/^(mandel|walnuss|haselnuss|cashew|pistazie|erdnuss geroestet|paranuss|macadamia|pekannuss|studentenfutter|kuerbiskern|sonnenblumenkern)/, { handvoll: [30, '1 Handvoll'], portion: [30, '1 Handvoll'] }],
     [/^(chiasamen|leinsamen|sesam)/, { el: [10, '1 EL'], portion: [15, '1 Portion'] }],
     [/^(erdnussbutter|erdnussmus|mandelmus|nussmus|nuss nougat)/, { el: [15, '1 EL'], tl: [7, '1 TL'], portion: [15, '1 EL'] }],
     [/^\w*broetchen/, { stk: [60, '1 Brötchen'] }],
+    [/knaecke/, { scheibe: [10, '1 Scheibe'] }],
+    [/zwieback$|^zwieback|^butterzwieback/, { stk: [10, '1 Stück'] }, 'DO'],
+    [/^reiswaffel/, { stk: [9, '1 Stück'] }],
+    [/pumpernickel/, { scheibe: [40, '1 Scheibe'] }, 'B'],
     [/^laugenbrezel/, { stk: [80, '1 Brezel'] }],
     [/toastbrot/, { scheibe: [28, '1 Scheibe Toast'] }],
     [/^\w*brot\b/, { scheibe: [50, '1 Scheibe Brot'] }, 'B'],
     [/^croissant/, { stk: [60, '1 Croissant'] }],
     [/^(berliner|krapfen|donut|doughnut)/, { stk: [70, '1 Stück'] }],
+    [/lebkuchen/, { stk: [40, '1 Stück'] }, 'D'],
+    [/muffins/, { stk: [70, '1 Stück'] }, 'D'],
+    [/^waffeln/, { stk: [75, '1 Stück'] }, 'D'],
+    [/zimtschnecke|^amerikaner/, { stk: [80, '1 Stück'] }, 'D'],
+    [/nussecken/, { stk: [60, '1 Stück'] }, 'D'],
+    [/quarkbaellchen/, { stk: [30, '1 Stück'] }, 'D'],
+    [/makrone(n|)$|cookies|zimtsterne/, { stk: [15, '1 Stück'] }, 'D'],
+    [/^cracker/, { stk: [3, '1 Stück'], portion: [30, '1 Portion'] }, 'D'],
+    [/^pfannkuchen eierkuchen/, { stk: [100, '1 Stück'] }, 'XY'],
     [/kuchen|torte/, { stk: [100, '1 Stück Kuchen'] }, 'D'],
     [/kekse|plaetzchen/, { stk: [10, '1 Keks'] }, 'D'],
     [/^weizenfladenbrot/, { stk: [250, '1 Fladenbrot'] }],
@@ -461,6 +461,12 @@
     [/ketchup|mayonnaise|senf|sauce|sosse|dressing/, { el: [15, '1 EL'], portion: [20, '1 Portion'] }, 'QRX'],
     [/^(schwein kochschinken|putenbrust, koch|kochschinken|lachsschinken|schinken)/, { scheibe: [20, '1 Scheibe'] }],
     [/salami/, { scheibe: [7, '1 Scheibe'] }, 'W'],
+    [/^cocktailwuerst/, { stk: [12, '1 Stück'], portion: [60, '1 Portion'] }, 'W'],
+    [/(wiener|frankfurter) wuerst/, { stk: [50, '1 Stück'], portion: [100, '1 Portion'] }, 'WH'],
+    [/^(landjaeger|debrecziner)/, { stk: [50, '1 Stück'] }, 'W'],
+    [/^leberkaese/, { scheibe: [100, '1 Scheibe'] }, 'WY'],
+    [/^(parmaschinken|schwarzwaelder)/, { scheibe: [10, '1 Scheibe'] }, 'W'],
+    [/^(gefluegel|)(mortadella|lyoner|fleischwurst|jagdwurst|bierschinken|gelbwurst)/, { scheibe: [15, '1 Scheibe'], portion: [30, '1 Portion'] }, 'W'],
     [/bratwurst|wiener|bockwurst|knacker/, { stk: [100, '1 Wurst'] }, 'WH'],
     [/^hot dog/, { stk: [130, '1 Hot Dog'] }],
     [/^frikadelle/, { stk: [100, '1 Frikadelle'] }],
@@ -469,6 +475,16 @@
     [/^lachs (roh|gebraten|gegrillt|pochiert)/, { stk: [125, '1 Filet'] }],
     [/^thunfisch .*konserve/, { dose: [150, '1 Dose (abgetropft)'], portion: [150, '1 Dose (abgetropft)'] }],
     [/^speisequark|^magerquark/, { becher: [250, '1 Becher (250 g)'], portion: [125, '1 Portion'] }],
+    [/^garnele paniert/, { stk: [8, '1 Stück'], portion: [100, '1 Portion'] }, 'T'],
+    [/^garnele/, { stk: [6, '1 Stück'], portion: [100, '1 Portion'] }, 'T'],
+    [/^(rollmops|bismarckhering|matjesfilet|matjeshering|matjes mit)/, { stk: [80, '1 Stück'] }, 'TY'],
+    [/^fischfrikadelle/, { stk: [75, '1 Stück'] }, 'TY'],
+    [/^haehnchen fluegel/, { stk: [35, '1 Stück'], portion: [150, '1 Portion'] }, 'V'],
+    [/^haehnchen oberschenkel/, { stk: [115, '1 Stück'] }, 'V'],
+    [/^haehnchen unterschenkel/, { stk: [60, '1 Stück'], portion: [120, '1 Portion'] }, 'V'],
+    [/^(kartoffelkloss|semmelknoedel)(?!.*(trockenprodukt|getrocknet$))/, { stk: [90, '1 Stück'] }, 'KE'],
+    [/^kartoffelkroketten/, { stk: [15, '1 Stück'], portion: [150, '1 Portion'] }, 'K'],
+    [/^kartoffelpuffer/, { stk: [60, '1 Stück'] }, 'KX'],
     [/^fischstaebchen/, { stk: [30, '1 Fischstäbchen'] }],
     [/^reis .*gekocht|^wildreis gekocht|^quinoa .*gekocht|^bulgur .*gekocht|^couscous .*gekocht/, { portion: [200, '1 Portion (gekocht)'] }],
     [/^reis .*roh|^wildreis roh|^quinoa .*roh|^bulgur|^couscous/, { portion: [70, '1 Portion (roh)'] }],
@@ -477,6 +493,13 @@
     [/^hafer flocken|haferflocken/, { portion: [50, '1 Portion'], el: [10, '1 EL'] }],
     [/muesli/, { portion: [60, '1 Portion'] }],
     [/^cornflakes/, { portion: [30, '1 Portion'] }],
+    [/schaumkuss/, { stk: [25, '1 Stück'] }, 'S'],
+    [/^pralinen/, { stk: [12, '1 Stück'], portion: [25, '1 Portion'] }, 'S'],
+    [/^(hartkaramelle|toffee|karamellbonbon)/, { stk: [6, '1 Stück'], portion: [20, '1 Portion'] }, 'S'],
+    [/riegel aus speiseeis/, { stk: [50, '1 Stück'] }, 'S'],
+    [/^energieriegel/, { stk: [50, '1 Stück'] }, 'S'],
+    [/riegel/, { stk: [25, '1 Stück'] }, 'S'],
+    [/^\w*eis$/, { kugel: [60, '1 Kugel'], portion: [120, '2 Kugeln'] }, 'SY'],
     [/^speiseeis/, { kugel: [60, '1 Kugel'], portion: [120, '2 Kugeln'] }],
     [/schokolade/, { stk: [6, '1 Stück/Rippe'], portion: [25, '¼ Tafel'] }, 'S'],
     [/^fruchtgummi/, { handvoll: [25, '1 Handvoll'], portion: [25, '1 Handvoll'] }],
@@ -493,16 +516,52 @@
     [/wasser/, { glas: [250, '1 Glas'], flasche: [500, '1 Flasche (0,5 l)'], portion: [250, '1 Glas'] }, 'N'],
     [/suppe|eintopf/, { teller: [300, '1 Teller'], portion: [300, '1 Teller'] }, 'XY'],
   ];
+  // Übliches Stückgewicht (essbarer Teil) für Lebensmittel, die man zählt. Richtwerte, orientiert an den Haushaltsmaßen
+  // der USDA-Nährwertdatenbank (gemeinfrei) und handelsüblichen Größen. Gilt nur, wenn der Name ohne Zubereitung und Sorte
+  // genau passt: „Banane roh“ ja, „Bananenmilch“ nein. [Name, g je Stück, Beschriftung, übliche Portion in g]
+  const FRESH = [
+    [/bananen?/, 120, '1 Banane (geschält)'], [/apfel|aepfel/, 150, '1 Apfel (mittel)'], [/birnen?/, 160, '1 Birne'], [/orangen?|apfelsinen?/, 150, '1 Orange (geschält)'],
+    [/mandarinen?|clementinen?|tangerinen?|satsumas?/, 60, '1 Mandarine'], [/kiwis?/, 75, '1 Kiwi'], [/pfirsiche?|nektarinen?/, 130], [/avocados?/, 140, '1 Avocado (Fruchtfleisch)'],
+    [/aprikosen?/, 40], [/pflaumen?|zwetschgen?/, 30], [/feigen?/, 50], [/kakis?/, 170], [/mangos?/, 300], [/zitronen?|limetten?/, 60], [/grapefruits?/, 250],
+    [/litschis?/, 10, '', 100], [/erdbeeren?/, 18], [/(kern ?lose |)(wein|)trauben?/, 5], [/(suess|)kirschen?/, 7, '', 125],
+    [/tomaten?/, 80, '1 Tomate'], [/(gemuese|)paprika/, 150, '1 Paprika'], [/karotten?( moehren?|)|moehren?/, 70, '1 Karotte'], [/(speise|)zwiebeln?/, 60, '1 Zwiebel'], [/schalotten?/, 20],
+    [/(speise|)kartoffeln?/, 80, '1 Kartoffel (mittel)', 250], [/batate suesskartoffel|suesskartoffeln?/, 200], [/zucchinis?/, 200], [/auberginen?/, 250], [/kohlrabis?/, 200], [/chicoree/, 120],
+    [/radieschen/, 10], [/spargel/, 40, '', 200], [/(braune |)champignons?/, 20, '', 100], [/knoblauch/, 4], [/rosenkohl/, 20, '', 150], [/zuckermais/, 150], [/artischocken?/, 120], [/(rote ruebe |)rote bete/, 80],
+  ];
+  const PIECES = [
+    [/(huehner|bio ?|)eier|(huehner|)ei|eier verlorene|spiegeleier/, 55, '1 Ei (Gr. M, ohne Schale)'], [/huehnerei eigelb/, 17], [/huehnerei eiklar/, 33], [/wachtelei/, 9], [/entenei/, 70], [/gaenseei/, 144], [/putenei/, 79],
+    [/aprikosen? getrocknet/, 8], [/pflaumen? getrocknet/, 8], [/feigen? getrocknet/, 20], [/datteln?( getrocknet|)/, 8, '1 Dattel'], [/medjool datteln?|datteln? medjool/, 24, '1 Dattel'],
+    [/mandeln?/, 1.2], [/walnuss|walnuesse|walnusskerne/, 4], [/haselnuss|haselnuesse|haselnusskerne/, 1.4], [/cashew(kerne?|s|)/, 1.5], [/paranuss|paranuesse|paranusskerne/, 5],
+    [/macadamia(nuss|nuesse|s|)/, 2.5], [/pekannuss|pekannuesse|pekannusskerne/, 3], [/pistazien?/, 0.6], [/oliven/, 4, '', 20],
+  ];
+  // Wörter, die am Stückgewicht nichts ändern (Zubereitung, Farbe, Haltung, Größe M und L)
+  const PLAIN = /\b(roh|gekocht|gebraten|gegrillt|geduenstet|gebacken|gedaempft|druckgedaempft|geschmort|geroestet|pochiert|blanchiert|tiefgefroren|abgetropft|gesaeuert|geschwaerzt|gesalzen|ungesalzen|ohne|mit|fett|pfanne|ofen|in|salzlake|bio|frisch(e[rs]?)?|suess|gruene?|gelbe?|rot(e(?! bete| ruebe))?|weisse?|schwarze?|geschaelte?|ungeschaelte?|deutsche|aus|boden|freiland|bodenhaltung|freilandhaltung|haltung|hart|weich|gueteklasse|klasse|kl|a|i|ii|groesse|gr|m|l|lose|reif|essreif|entsteinte?|entkernte?|natur|ganze?|stk|stueck|\d+)\b/g;
+  function pieceOf(f) {
+    let n = norm(f.n).replace(/[^a-z0-9 ]/g, ' ').replace(PLAIN, ' ').replace(/ +/g, ' ').trim();
+    const hit = (list) => list.find(([re]) => new RegExp('^(?:' + re.source + ')$').test(n));
+    const h = f.src === 'off' && /^zuckermais/.test(n) ? null : hit(FRESH); if (h && f.kcal > 150 && !/^avocado/.test(n)) n += ' getrocknet';   // „Feigen“ mit 250 kcal sind getrocknet
+    return (h && !/getrocknet$/.test(n) ? h : null) || hit(PIECES) || null;
+  }
   const CAT_DEFAULT = { TR: 250, FF: 100, F: 125, G: 150, N: 250, P: 250, X: 350, Y: 350, Z: 300, B: 50, D: 80, M: 150, S: 30, Q: 10, R: 15, T: 150, U: 150, V: 150, W: 30, C: 60, E: 60, H: 30, K: 200, O: 100 };
 
+  const NO_PIECE = /sauce|sosse|teig|mehl|gewuerz|gerieben|belag|hot dog (broetchen|buns|rolls)|\breis|\brice|ingwer|chips|essig|senf|blaetter|ersatz|topping|sticks|wuerstchen american|pizzakaese|\bminis?\b/;   // Markenprodukte, die nur so ähnlich heißen
+  // Einheit zum Zählen: Stück, Scheibe, Riegel … vor der üblichen Portion
+  const countUnit = (f) => { const ps = portionsFor(f); return ['stk', 'scheibe', 'riegel', 'kugel', 'portion'].map((k) => ps.find((p) => p.key === k && !/Vorschlag/.test(p.label))).find(Boolean) || null; };
   function portionsFor(f) {
     const out = [];
     if (f.unit === 'portion') return [{ key: 'portion', g: 100, label: '1 Portion', est: false }];
     if (f.units) { const o = Object.entries(f.units).map(([k, [g, label]]) => ({ key: k, g, label, est: true })); o.sort((a, b) => (a.key === 'portion' ? -1 : b.key === 'portion' ? 1 : 0)); if (f.src === 'tr') return o; out.push(...o); }
     if (f.portion && f.portion.g) out.push({ key: 'portion', g: f.portion.g, label: f.portion.label || '1 Portion', est: f.src !== 'off' && f.src !== 'user' && f.src !== 'recipe' });
-    const n = norm(f.n);
+    const n = norm(f.n), pc = pieceOf(f);
+    if (pc) {
+      const label = pc[2] || '1 Stück', old = out.find((o) => o.key === 'stk'), i = out.findIndex((o) => o.key === 'portion' && old && o.label === old.label && /^1 /.test(o.label));
+      if (i >= 0) out.splice(i, 1);   // „1 Portion“ war dasselbe Stück
+      if (old) out.splice(out.indexOf(old), 1);
+      out.unshift({ key: 'stk', g: pc[1], label, est: true });
+      if (pc[3] && !out.some((o) => o.key === 'portion')) out.push({ key: 'portion', g: pc[3], label: '1 Portion', est: true });
+    }
     for (const [re, p, cats] of PORTIONS) {
-      if ((!cats || cats.includes(f.cat)) && re.test(n)) {
+      if ((!cats || cats.includes(f.cat)) && re.test(n) && !(f.src === 'off' && p.stk && NO_PIECE.test(n))) {
         for (const [k, [g, label]] of Object.entries(p)) if (!out.some((o) => o.key === k)) out.push({ key: k, g, label, est: true });
         break;
       }
@@ -678,7 +737,7 @@
       if (uk === 'packung') { const d = defaultPortion(f); return { grams: q * d.g, label: fmt(q, 1) + '× Packung → bitte Menge prüfen', est: true, unsure: true }; }
       return { grams: q * GENERIC_UNIT[uk], label: fmt(q, 1) + '× ' + uk + ' (≈' + GENERIC_UNIT[uk] + ' g)', est: true };
     }
-    const p = (uk === 'portion' ? get('portion') : null) || get('stk') || defaultPortion(f);
+    const st = get('stk'), p = (uk === 'portion' || (qty == null && !uk && st && st.g < 30) ? get('portion') : null) || st || defaultPortion(f);   // „Mandeln“ ohne Zahl ist eine Portion, nicht eine Mandel
     const unsure = qty == null && /Vorschlag/.test(p.label);
     return { grams: q * p.g, label: (q !== 1 ? fmt(q, 1) + '× ' : '') + p.label, est: true, unsure };
   }
@@ -1115,7 +1174,7 @@
     recipes: () => recipes, recipeCats: () => recCats,
     countBy: () => foods.reduce((a, f) => { a[f.src] = (a[f.src] || 0) + 1; return a; }, {}),
     catName: (c) => catNames[c] || (c === 'TR' ? 'Türkische Küche' : c === 'FF' ? 'Restaurant & Fast Food' : c === 'O' ? 'Markenprodukte' : c === 'Z' ? 'Imbiss & Fast Food (Schätzwerte)' : c),
-    sources, norm, nutrients, ampel, ampelAmount, portionsFor, defaultPortion, parseMeal, answer, getPending: () => pending, clearPending: () => { pending = null; },
+    sources, norm, nutrients, ampel, ampelAmount, portionsFor, countUnit, defaultPortion, parseMeal, answer, getPending: () => pending, clearPending: () => { pending = null; },
     syncWatch, addEntry, toParts, partItems, scaleParts, setParts, updateEntry, removeEntry, getDay, getRange, entryNutr, sumEntries, copyDay,
     getWater, addWater, getWeights, addWeight, getGoals, setGoals, calcGoals, findProfile, appBedarf,
     toggleFav, isFav, listFavs, listRecent, listFrequent, listCustom, saveCustom, deleteCustom, buildRecipe,

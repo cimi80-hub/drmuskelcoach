@@ -1620,6 +1620,7 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Be more specific":"Opisz dokładniej",
 "No food recognised – add ingredients or describe the meal.":"Nie rozpoznano jedzenia – dodaj składniki lub opisz posiłek.",
 "⚖️ Weighed it? Correct the grams of each dish, the calories update right away.":"⚖️ Zważone? Popraw gramy każdego dania, a kalorie przeliczą się od razu.",
+"Quantity":"Liczba",
 "Total weight (g) (adjusts all amounts)":"Waga łączna (g) (dopasuje wszystkie ilości)",
 "Add ingredient":"Dodaj składnik",
 "Search ingredient …":"Szukaj składnika …",
