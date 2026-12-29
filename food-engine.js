@@ -746,8 +746,18 @@
 
   // ---------------- Tagebuch ----------------
   function snapshot(f) { const o = {}; NUTR.forEach((k) => { o[k] = f[k] == null ? null : f[k]; }); return o; }
+  /* Mahlzeit aus mehreren Gerichten: parts = [{n, g, u, cat, v}] merkt sich Gramm und Werte je 100 g einzeln, damit man nachwiegen kann */
+  const toParts = (items) => items.map(({ name, food: f, grams }) => ({ n: name || f.n, g: grams, u: f.unit || 'g', cat: f.cat || 'O', v: snapshot(f) }));
+  const partItems = (parts) => parts.map((p) => ({ name: p.n, food: { ...p.v, n: p.n, unit: p.u, cat: p.cat }, grams: p.g }));
+  const partsSum = (parts) => parts.reduce((a, p) => a + p.g, 0);
+  const scaleParts = (parts, grams) => { const t = partsSum(parts || []); return t > 0 ? parts.map((p) => ({ ...p, g: p.g * grams / t })) : undefined; };
+  function setParts(e, parts) { // Gramm und Nährwerte des Eintrags aus seinen Teilen neu rechnen
+    const r = buildRecipe(e.name, partItems(parts), 1);
+    return Object.assign(e, { parts, grams: Math.round(partsSum(parts)), n100: snapshot(r) });
+  }
   async function addEntry({ food, grams, meal, date, label }) {
     const e = { id: uid(), date: date || today(), meal: meal || detectMeal(''), fid: food.id, name: food.n, en: food.en || null, brand: food.brand || null, grams: Math.round(grams), unit: food.unit || 'g', src: food.src, q: food.q, label: label || null, n100: snapshot(food), ts: Date.now() };
+    const parts = scaleParts(food.parts, e.grams); if (parts) e.parts = parts;
     await tx(perDB, 'entries', 'readwrite', (s) => s.put(e));
     usage[food.id] = (usage[food.id] || 0) + 1; await kvSet('usage', usage);
     const rec = (await kvGet('recent', [])).filter((id) => id !== food.id); rec.unshift(food.id); await kvSet('recent', rec.slice(0, 40));
@@ -774,8 +784,8 @@
         } else if (grams > 0 && !(m && m.eid && !old)) { // am iPhone gelöschte Einträge bleiben gelöscht
           /* Mahlzeiten aus der KI stehen nur im Tagebuch: Nährwerte vom letzten gleichen Eintrag nehmen */
           const same = byId.has(e.fid) ? null : (await getRange(addDays(today(), -60), today())).filter((x) => x.fid === e.fid).pop();
-          const food = byId.get(e.fid) || (same && { ...same.n100, id: same.fid, n: same.name, en: same.en, brand: same.brand, unit: same.unit, src: same.src, q: same.q }) || { id: e.fid, n: e.name, en: e.en, unit: e.unit, src: 'watch', q: 'est', kcal: e.kcal100, p: e.protein100 };
-          if (old) await updateEntry(Object.assign(old, { fid: food.id, name: food.n, en: food.en || null, brand: food.brand || null, unit: food.unit || 'g', src: food.src, q: food.q, n100: snapshot(food), grams: Math.round(grams), label: null }));
+          const food = byId.get(e.fid) || (same && { ...same.n100, parts: same.parts, id: same.fid, n: same.name, en: same.en, brand: same.brand, unit: same.unit, src: same.src, q: same.q }) || { id: e.fid, n: e.name, en: e.en, unit: e.unit, src: 'watch', q: 'est', kcal: e.kcal100, p: e.protein100 };
+          if (old) await updateEntry(Object.assign(old, { fid: food.id, name: food.n, en: food.en || null, brand: food.brand || null, unit: food.unit || 'g', src: food.src, q: food.q, n100: snapshot(food), grams: Math.round(grams), parts: scaleParts(food.parts, grams), label: null }));
           else {
             const a = await addEntry({ food, grams, meal: MEALS.includes(e.meal) ? e.meal : 'snack', date: e.date, label: e.estimated ? 'geschätzt' : null });
             if (e.ts) { a.ts = Math.round(e.ts); await updateEntry(a); }
@@ -1082,8 +1092,9 @@
     let d = null; try { d = JSON.parse(text, (k, v) => (typeof v === 'string' ? v.replace(/[<>"]/g, '') : v)); } catch (e) { /* unten */ }
     if (!d || !Array.isArray(d.entries)) throw new Error('Ungültige Datei');
     const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o), day = /^\d{4}-\d\d-\d\d$/, okNum = (o) => NUTR.every((k) => o[k] == null || Number.isFinite(o[k]));
+    const okParts = (a) => Array.isArray(a) && a.length > 1 && a.every((p) => isObj(p) && typeof p.n === 'string' && Number.isFinite(p.g) && p.g >= 0 && isObj(p.v) && okNum(p.v));
     const add = async (store, list) => { const have = new Set(await tx(perDB, store, 'readonly', (s) => s.getAllKeys())); const neu = list.filter((x) => !have.has(x.id) && have.add(x.id)); await tx(perDB, store, 'readwrite', (s) => { neu.forEach((x) => s.put(x)); }); return neu; };
-    const entries = await add('entries', d.entries.filter((e) => isObj(e) && e.id && typeof e.id === 'string' && typeof e.name === 'string' && day.test(e.date) && MEALS.includes(e.meal) && Number.isFinite(e.grams) && isObj(e.n100) && okNum(e.n100)));
+    const entries = await add('entries', d.entries.filter((e) => isObj(e) && e.id && typeof e.id === 'string' && typeof e.name === 'string' && day.test(e.date) && MEALS.includes(e.meal) && Number.isFinite(e.grams) && isObj(e.n100) && okNum(e.n100)).map((e) => (e.parts === undefined || okParts(e.parts) ? e : { ...e, parts: undefined })));
     const custom = await add('custom', (Array.isArray(d.custom) ? d.custom : []).filter((c) => isObj(c) && c.id && typeof c.id === 'string' && typeof c.n === 'string' && okNum(c)));
     custom.forEach(indexFood);
     const kv = isObj(d.kv) ? d.kv : {}, nums = (o) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([, v]) => Number.isFinite(v)));
@@ -1105,7 +1116,7 @@
     countBy: () => foods.reduce((a, f) => { a[f.src] = (a[f.src] || 0) + 1; return a; }, {}),
     catName: (c) => catNames[c] || (c === 'TR' ? 'Türkische Küche' : c === 'FF' ? 'Restaurant & Fast Food' : c === 'O' ? 'Markenprodukte' : c === 'Z' ? 'Imbiss & Fast Food (Schätzwerte)' : c),
     sources, norm, nutrients, ampel, ampelAmount, portionsFor, defaultPortion, parseMeal, answer, getPending: () => pending, clearPending: () => { pending = null; },
-    syncWatch, addEntry, updateEntry, removeEntry, getDay, getRange, entryNutr, sumEntries, copyDay,
+    syncWatch, addEntry, toParts, partItems, scaleParts, setParts, updateEntry, removeEntry, getDay, getRange, entryNutr, sumEntries, copyDay,
     getWater, addWater, getWeights, addWeight, getGoals, setGoals, calcGoals, findProfile, appBedarf,
     toggleFav, isFav, listFavs, listRecent, listFrequent, listCustom, saveCustom, deleteCustom, buildRecipe,
     lookupBarcode, searchOnline, cacheProduct: async f => { if(f?.src==='off'&&!byId.has(f.id)) await cacheOFF(f); }, exportData, importData, today, addDays, dateKey, fmt, kvGet, kvSet,
