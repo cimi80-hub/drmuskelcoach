@@ -6052,6 +6052,7 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "New features and improvements":"Новые функции и улучшения",
 "Improvements and bug fixes":"Улучшения и исправления ошибок",
 "Easier amounts, more languages":"Проще вводить количество, больше языков",
+"12 workouts in 4 weeks, February 1 to 28, join from January 18, Lite included":"12 тренировок за 4 недели, с 1 по 28 февраля, участие с 18 января, доступно и в Lite",
 "Log by count":"Поштучно",
 "for example 2 eggs instead of grams":"запиши, например, 2 яйца вместо граммов",
 "correct the grams of each dish afterwards":"исправь потом граммы каждого продукта",

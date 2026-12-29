@@ -6045,6 +6045,7 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "New features and improvements":"Nouvelles fonctions et améliorations",
 "Improvements and bug fixes":"Améliorations et corrections de bugs",
 "Easier amounts, more languages":"Quantités plus simples, plus de langues",
+"12 workouts in 4 weeks, February 1 to 28, join from January 18, Lite included":"12 séances en 4 semaines, du 1er au 28 février, inscription dès le 18 janvier, aussi avec Lite",
 "Log by count":"À l’unité",
 "for example 2 eggs instead of grams":"note par exemple 2 œufs au lieu de grammes",
 "correct the grams of each dish afterwards":"corrige ensuite les grammes de chaque aliment",
