@@ -537,6 +537,7 @@
   // Wörter, die am Stückgewicht nichts ändern (Zubereitung, Farbe, Haltung, Größe M und L)
   const PLAIN = /\b(roh|gekocht|gebraten|gegrillt|geduenstet|gebacken|gedaempft|druckgedaempft|geschmort|geroestet|pochiert|blanchiert|tiefgefroren|abgetropft|gesaeuert|geschwaerzt|gesalzen|ungesalzen|ohne|mit|fett|pfanne|ofen|in|salzlake|bio|frisch(e[rs]?)?|suess|gruene?|gelbe?|rot(e(?! bete| ruebe))?|weisse?|schwarze?|geschaelte?|ungeschaelte?|deutsche|aus|boden|freiland|bodenhaltung|freilandhaltung|haltung|hart|weich|gueteklasse|klasse|kl|a|i|ii|groesse|gr|m|l|lose|reif|essreif|entsteinte?|entkernte?|natur|ganze?|stk|stueck|\d+)\b/g;
   function pieceOf(f) {
+    if (f.unit === 'ml') return null;   // Saft, der nur „Banane“ heißt
     let n = norm(f.n).replace(/[^a-z0-9 ]/g, ' ').replace(PLAIN, ' ').replace(/ +/g, ' ').trim();
     const hit = (list) => list.find(([re]) => new RegExp('^(?:' + re.source + ')$').test(n));
     const h = f.src === 'off' && /^zuckermais/.test(n) ? null : hit(FRESH); if (h && f.kcal > 150 && !/^avocado/.test(n)) n += ' getrocknet';   // „Feigen“ mit 250 kcal sind getrocknet
@@ -546,7 +547,7 @@
 
   const NO_PIECE = /sauce|sosse|teig|mehl|gewuerz|gerieben|belag|hot dog (broetchen|buns|rolls)|\breis|\brice|ingwer|chips|essig|senf|blaetter|ersatz|topping|sticks|wuerstchen american|pizzakaese|\bminis?\b/;   // Markenprodukte, die nur so ähnlich heißen
   // Einheit zum Zählen: Stück, Scheibe, Riegel … vor der üblichen Portion
-  const countUnit = (f) => { const ps = portionsFor(f); return ['stk', 'scheibe', 'riegel', 'kugel', 'portion'].map((k) => ps.find((p) => p.key === k && !/Vorschlag/.test(p.label))).find(Boolean) || null; };
+  const countUnit = (f) => { const ps = portionsFor(f).filter((p) => !/Vorschlag/.test(p.label)); return ['stk', 'scheibe', 'riegel', 'kugel', 'portion'].map((k) => ps.find((p) => p.key === k)).find(Boolean) || ps[0] || null; };
   function portionsFor(f) {
     const out = [];
     if (f.unit === 'portion') return [{ key: 'portion', g: 100, label: '1 Portion', est: false }];
