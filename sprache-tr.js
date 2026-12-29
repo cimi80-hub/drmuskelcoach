@@ -6020,5 +6020,15 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Delete this workout and remove its calories from “Live today”?":"Bu antrenmanı silip kalorilerini “Bugün canlı” bölümünden çıkarmak ister misin?",
 "Delete this workout?":"Bu antrenman silinsin mi?",
 "Workout deleted":"Antrenman silindi",
-"Saved in the app":"Uygulamada kayıtlı"
+"Saved in the app":"Uygulamada kayıtlı",
+"More languages, easier diary":"Daha fazla dil, daha kolay günlük",
+"Photos for many dishes when you log a meal by voice or text":"Yemeğini sesle veya yazıyla girdiğinde birçok yemeğin fotoğrafı",
+"New languages":"Yeni diller",
+"Spanish, Turkish, French, Italian, Polish and Russian":"İspanyolca, Türkçe, Fransızca, İtalyanca, Lehçe ve Rusça",
+"Delete entries":"Kayıtları sil",
+"just swipe left in your food diary":"beslenme günlüğünde sola kaydırman yeterli",
+"Duplicate foods":"Tekrarlanan ürünler",
+"if a food is already in your diary that day, the app asks first":"bir besin o gün günlükte zaten varsa uygulama önce sorar",
+"New features and improvements":"Yeni özellikler ve iyileştirmeler",
+"Improvements and bug fixes":"İyileştirmeler ve hata düzeltmeleri"
 }});}

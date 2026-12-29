@@ -6029,5 +6029,15 @@ MC_SPRACHE({lang:'es',loc:'es-ES',
 "Delete this workout and remove its calories from “Live today”?":"¿Borrar este entrenamiento y quitar sus calorías de «En directo hoy»?",
 "Delete this workout?":"¿Borrar este entrenamiento?",
 "Workout deleted":"Entrenamiento borrado",
-"Saved in the app":"Guardado en la app"
+"Saved in the app":"Guardado en la app",
+"More languages, easier diary":"Más idiomas, diario más sencillo",
+"Photos for many dishes when you log a meal by voice or text":"Fotos de muchos platos cuando anotas la comida por voz o texto",
+"New languages":"Nuevos idiomas",
+"Spanish, Turkish, French, Italian, Polish and Russian":"español, turco, francés, italiano, polaco y ruso",
+"Delete entries":"Borrar entradas",
+"just swipe left in your food diary":"solo desliza hacia la izquierda en el diario de comidas",
+"Duplicate foods":"Alimentos duplicados",
+"if a food is already in your diary that day, the app asks first":"si un alimento ya está en el diario de ese día, la app pregunta antes",
+"New features and improvements":"Nuevas funciones y mejoras",
+"Improvements and bug fixes":"Mejoras y corrección de errores"
 }});}
