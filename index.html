@@ -1035,6 +1035,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   .cosend{width:50px;height:50px;background:#171b22;border:1.5px solid rgba(198,255,61,.4);color:#c6ff3d;font-size:21px}
 </style>
 <script src="umzug.js" defer></script>
+<script src="stimme-pegel.js"></script>
 <script src="ki-zustimmung.js"></script>
 <script src="widget.js"></script>
 </head>
@@ -4294,7 +4295,7 @@ async function vcAudioUrl(say,mood){ const P=vcPersona(), body={text:say.slice(0
       if(!r.ok){ if(r.status===503) VCS.on=false; throw new Error('tts '+r.status); } blob=await r.blob(); if(!blob.size) throw new Error('leer'); }
     finally{ clearTimeout(to); }
     try{ const c=await caches.open('mc-tts-v1'); await c.put(ck,new Response(blob,{headers:{'Content-Type':'audio/mpeg'}})); const ks=await c.keys(); if(ks.length>250) for(const k of ks.slice(0,ks.length-250)) await c.delete(k); }catch(e){} }
-  const url=URL.createObjectURL(blob); if(VCA.size>40){ const k=VCA.keys().next().value; try{ URL.revokeObjectURL(VCA.get(k)); }catch(e){} VCA.delete(k); } VCA.set(key,url); return url; }
+  if(window.StimmePegel) blob=await StimmePegel.run(blob); const url=URL.createObjectURL(blob); if(VCA.size>40){ const k=VCA.keys().next().value; try{ URL.revokeObjectURL(VCA.get(k)); }catch(e){} VCA.delete(k); } VCA.set(key,url); return url; }
 /* Offline-Ansagen (KI-erzeugte Stimme, Supertonic 3 „F4“): feste Sätze als ansagen/<Position>.mp3, falls der Server nicht erreichbar ist.
    Text oder Reihenfolge ändern = Datei neu erzeugen; tests/offline-ansagen.test.mjs prüft den Abgleich mit den Aufrufen. */
 const VC_OFF=[

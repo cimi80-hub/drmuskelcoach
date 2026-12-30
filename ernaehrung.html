@@ -460,6 +460,7 @@ body.v-suche .toast{bottom:calc(170px + env(safe-area-inset-bottom))}
 try{ if(localStorage.getItem('mc_tier')==='lite'){ sessionStorage.setItem('mc_upsell','nutrition'); location.replace('index.html'); } }catch(e){}</script>
 <script>/* Weitere Sprachen (es, tr, fr, it, pl, ru): Übersetzer und Wörterbuch nur laden, wenn eingestellt (sprache.js). ernaehrung-en.js: Englisch für Texte, die hier nur auf Deutsch stehen */
 try{ const l=(localStorage.getItem('mc_lang')||'').replace(/"/g,''); if(l&&l!=='de') document.write('<script src="sprache.js"><\/script><script src="ernaehrung-en.js"><\/script>'); if(/^(es|tr|fr|it|pl|ru)$/.test(l)) document.write('<script src="sprache-'+l+'.js"><\/script>'); }catch(e){}</script>
+<script src="stimme-pegel.js"></script>
 <script src="ki-zustimmung.js"></script>
 <script src="widget.js"></script>
 <script src="food-engine.js?v=10"></script>
@@ -2264,7 +2265,7 @@ async function speak(txt){ if(!tts||!txt) return; txt=X(txt); const my=++ttsSeq;
   if(Date.now()>ttsSrvFail){ const ac=new AbortController(), to=setTimeout(()=>ac.abort(),9000);
     try{ let voice='mia'; try{ const v=localStorage.getItem('mc_vc_persona'); if(['mia','luna','leon','alex'].includes(v)) voice=v; }catch(e){}
       const r=await fetch(TTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:say,voice,lang:XL(),mood:'info',rate:1}),signal:ac.signal});
-      if(!r.ok) throw new Error('tts '+r.status); const blob=await r.blob(); if(!blob.size) throw new Error('leer'); if(my!==ttsSeq) return;
+      if(!r.ok) throw new Error('tts '+r.status); let blob=await r.blob(); if(!blob.size) throw new Error('leer'); if(window.StimmePegel) blob=await StimmePegel.run(blob); if(my!==ttsSeq) return;
       if(!ttsEl){ ttsEl=new Audio(); ttsEl.setAttribute('playsinline',''); } if(!ttsEl._sb){ ttsEl._sb=1; ttsEl.addEventListener('playing',()=>{ if(ttsEl.duration>0.3) fStopBtn(true); }); ['pause','ended','emptied'].forEach(ev=>ttsEl.addEventListener(ev,()=>fStopBtn(false))); } const url=URL.createObjectURL(blob); try{ if(ttsEl._url) URL.revokeObjectURL(ttsEl._url); }catch(e){} ttsEl._url=url; ttsEl.src=url;
       await ttsEl.play(); return; }
     catch(e){ if(!(e&&e.name==='NotAllowedError')) ttsSrvFail=Date.now()+5*60e3; } finally{ clearTimeout(to); } }
