@@ -2,8 +2,6 @@ name: Azure-Stimmen prüfen
 # Prüft den Zugang zum Sprachdienst direkt bei Azure (nur lesend) und zeigt den genauen Ablehnungsgrund. Gibt den Schlüssel nicht aus.
 on:
   workflow_dispatch:
-  push:
-    paths: ['.github/workflows/azure-stimmen-check.yml']
 permissions: {}
 jobs:
   check:
