@@ -1,0 +1,21 @@
+name: Azure-Stimmen prüfen
+# Prüft den Zugang zum Sprachdienst direkt bei Azure (nur lesend) und zeigt den genauen Ablehnungsgrund. Gibt den Schlüssel nicht aus.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/azure-stimmen-check.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          K: ${{ secrets.AZURE_SPEECH_KEY }}
+        run: |
+          K=$(printf '%s' "$K" | tr -d ' \r\n'); echo "::add-mask::$K"; ok=0
+          for r in germanywestcentral westeurope northeurope swedencentral francecentral switzerlandnorth eastus; do
+            c=$(curl -s -m 15 -o /tmp/o -w '%{http_code}' -X POST -H "Ocp-Apim-Subscription-Key: $K" -H 'Content-Length: 0' "https://$r.api.cognitive.microsoft.com/sts/v1.0/issueToken")
+            if [ "$c" = 200 ]; then ok=1; echo "$r: 200 Zugang gültig"; else echo "$r: $c $(head -c 300 /tmp/o)"; fi
+          done
+          [ $ok = 1 ] || { echo "::error::Azure lehnt den Schlüssel in allen geprüften Regionen ab"; exit 1; }
