@@ -4202,7 +4202,8 @@ function vcRec(o){ const NS=vcNSR(); if(NS){ vcRecNative(o,NS); return; } const 
 /* iPhone: Nach der Sprachausgabe bleibt die Audio-Sitzung auf „Wiedergabe“ – die nächste Spracherkennung hört dann nichts.
    Kurzer stiller Ton direkt im Tipp setzt die Audio-Sitzung zurück. */
 let vcAC=null, vcSil=null;
-function vcAudioKick(){ try{ const ss=window.speechSynthesis; if(ss){ ss.cancel(); if(!vcAudioKick.ss){ vcAudioKick.ss=1; const u=new SpeechSynthesisUtterance(' '); u.volume=0; ss.speak(u); } } }catch(e){}
+/* Stiller Satz nur bei gewählter Handy-Stimme: Das iPhone regelt anderen Ton währenddessen herunter, die Coach-Stimme wurde kurz leiser */
+function vcAudioKick(){ try{ const ss=window.speechSynthesis; if(ss){ if(ss.speaking||ss.pending) ss.cancel(); if(!vcAudioKick.ss&&/^local:/.test(vcVoicePref())){ vcAudioKick.ss=1; const u=new SpeechSynthesisUtterance(' '); u.volume=0; ss.speak(u); } } }catch(e){}
   try{ const AC=window.AudioContext||window.webkitAudioContext; if(AC){ vcAC=vcAC||new AC(); if(vcAC.state!=='running') vcAC.resume(); const b=vcAC.createBuffer(1,1,22050), src=vcAC.createBufferSource(); src.buffer=b; src.connect(vcAC.destination); src.start(0); } }catch(e){}
   VCV.seq++;
   try{ if(!vcSil){ vcSil=new Audio(); vcSil.setAttribute('playsinline',''); } vcSil.onended=vcSil.onerror=null; vcSil.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
@@ -4274,12 +4275,14 @@ function vcLocalVoice(lang){ const ss=window.speechSynthesis; if(!ss) return nul
     if(v.lang.toLowerCase().replace('_','-')===({de:'de-de',en:'en-us',es:'es-es',tr:'tr-tr',fr:'fr-fr',it:'it-it',pl:'pl-pl',ru:'ru-ru'}[L])) sc+=6; if(v.localService) sc+=2; if(sc>bs){ bs=sc; best=v; } }
   return best; }
 const VC_LMOOD={info:[1,1],start:[1.03,1.02],confirm:[1.08,1],pr:[1.05,1.06],rest:[0.92,0.98],finish:[1.02,1.03],error:[0.95,0.99],food:[0.98,1]};
-function vcLocalSpeak(txt,lang,mood){
-  try{ const ss=window.speechSynthesis; if(!ss) return; ss.cancel();
-  setTimeout(()=>{ try{ ss.resume(); const P=vcPersona(), M=VC_LMOOD[mood]||VC_LMOOD.info; const u=new SpeechSynthesisUtterance(txt); u.lang=lang||(SPL);
+/* wartet bis zum Ende: im Voice-Gespräch geht sonst sofort das Mikrofon an und bricht die Stimme ab */
+function vcLocalSpeak(txt,lang,mood){ return new Promise(res=>{
+  try{ const ss=window.speechSynthesis; if(!ss) return res(); ss.cancel(); const my=VCV.seq;
+  setTimeout(()=>{ if(my!==VCV.seq) return res(); try{ ss.resume(); const P=vcPersona(), M=VC_LMOOD[mood]||VC_LMOOD.info; const u=new SpeechSynthesisUtterance(txt); u.lang=lang||(SPL);
     u.rate=Math.min(1.5,P.rate*M[0]*vcRate()); const v=vcLocalVoice(u.lang); if(v){ u.voice=v; u.lang=v.lang; }
     // Tonhöhe nur leicht anpassen, wenn die Handy-Stimme nicht zum Charakter passt (sonst klingt sie künstlich)
-    const n=v?(v.name+' '+v.voiceURI):''; const fits=(P.g==='w'&&VC_FEM.test(n))||(P.g==='m'&&VC_MAL.test(n)); u.pitch=Math.min(1.15,Math.max(0.85,(fits?1+(P.pitch-1)*0.5:P.pitch)*M[1])); ss.speak(u); }catch(e){} },120); }catch(e){} }
+    const n=v?(v.name+' '+v.voiceURI):''; const fits=(P.g==='w'&&VC_FEM.test(n))||(P.g==='m'&&VC_MAL.test(n)); u.pitch=Math.min(1.15,Math.max(0.85,(fits?1+(P.pitch-1)*0.5:P.pitch)*M[1])); vcLocalSpeak.u=u; /* Safari vergisst sonst das Ende-Ereignis */
+    u.onend=u.onerror=()=>res(); setTimeout(res,8000+txt.length*150); ss.speak(u); }catch(e){ res(); } },120); }catch(e){ res(); } }); }
 /* Premium-Audio: Server → Gerätespeicher (Cache Storage) → abspielen */
 const VCA=new Map();
 async function vcAudioUrl(say,mood){ const P=vcPersona(), body={text:say.slice(0,600),voice:P.id,lang:XL,mood,rate:vcRate()};
@@ -4364,8 +4367,8 @@ function coVoiceSheet(){ let o=$('coVoice'); if(!o){ o=document.createElement('d
     box.innerHTML=vs.length?vs.map(v=>`<label class="vvrow"><input type="radio" name="vv" value="local:${esc(v.voiceURI)}" ${vcVoicePref()==='local:'+v.voiceURI?'checked':''}><span><b>${esc(v.name.replace(/com\.apple\.[\w.-]+\./,''))}</b><small>${esc(v.lang)}</small></span></label>`).join('')+`<p class="vcnote">${LX('Eine feste Handy-Stimme ersetzt Mia, Luna, Leon und Alex. Wieder umstellen: oben einen Coach antippen.','A fixed phone voice replaces Mia, Luna, Leon and Alex. To switch back: tap a coach above.')}</p>`:`<p class="vcnote">${LX('Keine Handy-Stimmen gefunden.','No phone voices found.')}</p>`;
     box.querySelectorAll('input').forEach(r=>r.onchange=()=>{ vcVoiceSet(r.value); o.querySelectorAll('.vpc').forEach(c=>{ c.classList.remove('on'); c.querySelector('input').checked=false; }); vcAudioKick(); vcTTS(LX('Diese Handy-Stimme ist jetzt aktiv.','This phone voice is active now.')); }); };
 }
-function vcSrvTxt(){ return VCS.on===true?`✨ ${LX('Premium-KI-Stimmen aktiv (Internet). Ohne Internet spricht bei festen Ansagen eine KI-erzeugte Ersatzstimme.','Premium AI voices active (internet). Offline the coach stays silent in English.')}${VCS.last?` · ${VCS.last} ms`:''}`
-  :VCS.on===false?`📱 ${LX('Premium-KI-Stimmen gerade nicht erreichbar. Feste Ansagen spricht eine KI-erzeugte Ersatzstimme. Für alle Sätze kannst du unten eine Handy-Stimme wählen.','Premium AI voices are unreachable right now, so the coach stays silent. You can pick a phone voice below.')}`
+function vcSrvTxt(){ const off=VCS.on===false||Date.now()<VCS.fail; return VCS.on===true&&!off?`✨ ${LX('Premium-KI-Stimmen aktiv (Internet). Ohne Internet spricht bei festen Ansagen eine KI-erzeugte Ersatzstimme.','Premium AI voices active (internet). Offline the coach stays silent in English.')}${VCS.last?` · ${VCS.last} ms`:''}`
+  :off?`📱 ${LX('Premium-KI-Stimmen gerade nicht erreichbar. Feste Ansagen spricht eine KI-erzeugte Ersatzstimme. Für alle Sätze kannst du unten eine Handy-Stimme wählen.','Premium AI voices are unreachable right now, so the coach stays silent. You can pick a phone voice below.')}`
   :LX('Prüfe Premium-Stimmen …','Checking premium voices …'); }
 function vcSample(id){ const nm=(prof.name||'').trim(), N=nm?' '+nm:'';
   const S={mia:[`Hey${N}, schön, dass du wieder da bist! Ich bin Mia. Heute machen wir zusammen ein richtig gutes Training – Schritt für Schritt.`,`Hey${N}, great to have you back! I'm Mia. Let's have a really good session today – step by step.`],
