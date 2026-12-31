@@ -1,5 +1,5 @@
-name: Freischalt-Codes – nicht eingelöste löschen
-# Nur manuell. Zählt immer, löscht nur mit loeschen=true. Eingelöste Codes bleiben. Gibt nur Anzahlen aus, nie Codes oder Namen.
+name: Freischalt-Codes – löschen
+# Nur manuell. Zählt immer, löscht nur mit loeschen=true. Eingelöste Codes bleiben, außer mit „tage“ gewählte ohne Namen. Gibt nur Anzahlen aus, nie Codes oder Namen.
 # Rückgängig: wrangler d1 time-travel (Zeitpunkt steht in der Zusammenfassung).
 on:
   workflow_dispatch:
@@ -7,6 +7,12 @@ on:
       bis:
         description: 'Nur Codes, die bis dahin erstellt wurden (UTC, z. B. 2026-12-31T15:28:11Z)'
         required: true
+      tage:
+        description: 'Statt nicht eingelöster: eingelöste Codes OHNE Namen von diesen Tagen (z. B. 2026-12-31,2026-11-29)'
+        default: ''
+      erwartet:
+        description: 'Mit „tage“ Pflicht: so viele Codes müssen es genau sein'
+        default: ''
       loeschen:
         description: 'Wirklich löschen? (sonst nur zählen)'
         type: boolean
@@ -20,6 +26,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       BIS: ${{ inputs.bis }}
+      TAGE: ${{ inputs.tage }}
+      ERWARTET: ${{ inputs.erwartet }}
       LOESCHEN: ${{ inputs.loeschen }}
     steps:
       - name: Werte bereinigen
@@ -33,9 +41,15 @@ jobs:
           q() { wrangler d1 execute muskel-coach-db --remote --json --command "$1" | jq -ce '.[0].results'; }
           # Offen = laut Tabelle und laut Einlöse-Zähler (c-…) nie benutzt
           OFFEN="redeemed IS NULL AND COALESCE(created, 0) <= $MS AND NOT EXISTS (SELECT 1 FROM counters WHERE k = 'c-' || codes.code AND v > 0)"
+          if [ -n "$TAGE" ]; then
+            [[ "$TAGE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2})*$ && "$ERWARTET" =~ ^[0-9]+$ ]] || { echo "::error::tage oder erwartet ungültig"; exit 1; }
+            # shortcut: Tag nach Winterzeit (UTC+1), für Codes aus der Sommerzeit anpassen
+            OFFEN="redeemed IS NOT NULL AND COALESCE(tag, '') = '' AND created <= $MS AND date(created / 1000, 'unixepoch', '+1 hour') IN ('${TAGE//,/\',\'}')"
+          fi
           stand() { q "SELECT COUNT(*) AS gesamt, COUNT(redeemed) AS eingeloest, COALESCE(SUM($OFFEN), 0) AS zu_loeschen, (SELECT v FROM counters WHERE k = 'unlocks') AS zaehler_freischaltungen FROM codes"; }
           echo "Zeitpunkt vorher: $(date -u +%FT%TZ)" | tee -a $GITHUB_STEP_SUMMARY
           echo "vorher: $(stand)" | tee -a $GITHUB_STEP_SUMMARY
           [ "$LOESCHEN" = "true" ] || exit 0
+          if [ -n "$TAGE" ]; then n=$(q "SELECT COUNT(*) AS n FROM codes WHERE $OFFEN" | jq '.[0].n'); [ "$n" = "$ERWARTET" ] || { echo "::error::$n statt $ERWARTET Codes gefunden, nichts gelöscht"; exit 1; }; fi
           q "DELETE FROM codes WHERE $OFFEN" >/dev/null
           echo "nachher: $(stand)" | tee -a $GITHUB_STEP_SUMMARY
