@@ -6156,5 +6156,16 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Подходящие весы пока не найдены. Полностью закрой приложение производителя, коснись весов ногой, чтобы они включились, и держи iPhone рядом.",
 "Bluetooth devices nearby: {}":"Устройства Bluetooth рядом: {}",
 "You need the latest app version for the direct connection. Please update the app.":"Для прямого подключения нужна последняя версия приложения. Обнови его.",
-"Tested with the Hume Body Pod.":"Проверено с Hume Body Pod."
+"Tested with the Hume Body Pod.":"Проверено с Hume Body Pod.",
+"Tap the scale briefly with your foot and choose it from the list.":"Коротко коснись весов ногой и выбери их в списке.",
+"Connected to the scale. Step on it barefoot and keep still …":"Весы подключены. Встань на них босиком и не двигайся …",
+"Connecting to the scale …":"Подключение к весам …",
+"No scale chosen. Tap the scale with your foot so it wakes up and appears in the list.":"Весы не выбраны. Коснись их ногой, чтобы они включились и появились в списке.",
+"The browser may not use Bluetooth. Turn Bluetooth on and allow the browser “Nearby devices”, on older phones also location.":"Браузеру не разрешён Bluetooth. Включи Bluetooth и разреши браузеру «Устройства поблизости», на старых телефонах также геолокацию.",
+"The connection to the scale was lost. Close the manufacturer’s app completely and try again.":"Связь с весами прервалась. Полностью закрой приложение производителя и попробуй ещё раз.",
+"This device does not match the chosen brand.":"Это устройство не подходит к выбранной марке.",
+"The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"Прямое подключение к весам работает в Chrome или Samsung Internet, но не в этом браузере. Введи вес ниже.",
+"To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Чтобы взвеситься, нажми «Взвеситься сейчас», коротко коснись весов ногой и выбери их в списке. Профиль и дневная цель сразу учтут новый вес.",
+"Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Сначала полностью закрой приложение производителя. Напрямую приходит только вес. Новое на Android: это подключение проверено ещё не со всеми весами.",
+"Your brand is missing? Then enter your weight below.":"Твоей марки нет? Тогда введи вес ниже."
 }});}

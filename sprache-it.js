@@ -6150,5 +6150,16 @@ MC_SPRACHE({lang:'it',loc:'it-IT',cmd:{annulla:'undo'},
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Nessuna bilancia compatibile trovata finora. Chiudi del tutto l’app del produttore, tocca la bilancia con il piede per attivarla e tieni l’iPhone accanto.",
 "Bluetooth devices nearby: {}":"Dispositivi Bluetooth vicini: {}",
 "You need the latest app version for the direct connection. Please update the app.":"Per la connessione diretta serve l’ultima versione dell’app. Aggiorna l’app.",
-"Tested with the Hume Body Pod.":"Testato con la Hume Body Pod."
+"Tested with the Hume Body Pod.":"Testato con la Hume Body Pod.",
+"Tap the scale briefly with your foot and choose it from the list.":"Tocca brevemente la bilancia con il piede e sceglila dall’elenco.",
+"Connected to the scale. Step on it barefoot and keep still …":"Connesso alla bilancia. Sali a piedi nudi e resta fermo …",
+"Connecting to the scale …":"Connessione alla bilancia …",
+"No scale chosen. Tap the scale with your foot so it wakes up and appears in the list.":"Nessuna bilancia scelta. Toccala con il piede così si attiva e compare nell’elenco.",
+"The browser may not use Bluetooth. Turn Bluetooth on and allow the browser “Nearby devices”, on older phones also location.":"Il browser non può usare il Bluetooth. Attiva il Bluetooth e consenti al browser “Dispositivi nelle vicinanze”, sui telefoni meno recenti anche la posizione.",
+"The connection to the scale was lost. Close the manufacturer’s app completely and try again.":"La connessione con la bilancia si è interrotta. Chiudi del tutto l’app del produttore e riprova.",
+"This device does not match the chosen brand.":"Questo dispositivo non corrisponde alla marca scelta.",
+"The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"La connessione diretta alla bilancia funziona in Chrome o Samsung Internet, non in questo browser. Inserisci il peso qui sotto.",
+"To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Per pesarti tocca “Pesati ora”, tocca brevemente la bilancia con il piede e sceglila dall’elenco. Profilo e obiettivo giornaliero usano subito il nuovo peso.",
+"Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Chiudi prima del tutto l’app del produttore. Direttamente arriva solo il peso. Novità su Android: questa connessione non è ancora stata testata con tutte le bilance.",
+"Your brand is missing? Then enter your weight below.":"Manca la tua marca? Inserisci il peso qui sotto."
 }});}

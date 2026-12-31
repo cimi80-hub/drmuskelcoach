@@ -6139,5 +6139,16 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Henüz uygun tartı bulunamadı. Üreticinin uygulamasını tamamen kapat, tartıyı uyandırmak için ayağınla dokun ve iPhone’u yanında tut.",
 "Bluetooth devices nearby: {}":"Yakındaki Bluetooth cihazları: {}",
 "You need the latest app version for the direct connection. Please update the app.":"Doğrudan bağlantı için uygulamanın en son sürümü gerekli. Lütfen uygulamayı güncelle.",
-"Tested with the Hume Body Pod.":"Hume Body Pod ile test edildi."
+"Tested with the Hume Body Pod.":"Hume Body Pod ile test edildi.",
+"Tap the scale briefly with your foot and choose it from the list.":"Tartıya ayağınla kısaca dokun ve listeden seç.",
+"Connected to the scale. Step on it barefoot and keep still …":"Tartıya bağlandı. Yalın ayak üzerine çık ve kıpırdamadan dur …",
+"Connecting to the scale …":"Tartıya bağlanılıyor …",
+"No scale chosen. Tap the scale with your foot so it wakes up and appears in the list.":"Tartı seçilmedi. Uyanıp listede görünmesi için tartıya ayağınla dokun.",
+"The browser may not use Bluetooth. Turn Bluetooth on and allow the browser “Nearby devices”, on older phones also location.":"Tarayıcının Bluetooth izni yok. Bluetooth’u aç ve tarayıcıya “Yakındaki cihazlar” iznini ver, eski telefonlarda konum iznini de ver.",
+"The connection to the scale was lost. Close the manufacturer’s app completely and try again.":"Tartıyla bağlantı kesildi. Üreticinin uygulamasını tamamen kapat ve tekrar dene.",
+"This device does not match the chosen brand.":"Bu cihaz seçilen markaya uymuyor.",
+"The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"Tartıya doğrudan bağlantı Chrome veya Samsung Internet’te çalışır, bu tarayıcıda çalışmaz. Kilonu aşağıya gir.",
+"To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Tartılmak için “Şimdi tartıl”a dokun, tartıya ayağınla kısaca dokun ve listeden seç. Profilin ve günlük hedefin yeni kiloyu hemen kullanır.",
+"Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Önce üreticinin uygulamasını tamamen kapat. Doğrudan yalnızca kilo gelir. Android’de yeni: Bu bağlantı henüz her tartıyla test edilmedi.",
+"Your brand is missing? Then enter your weight below.":"Markan yok mu? O zaman kilonu aşağıya gir."
 }});}

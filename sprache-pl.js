@@ -6154,5 +6154,16 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Nie znaleziono jeszcze pasującej wagi. Zamknij całkowicie aplikację producenta, dotknij wagi stopą, aby ją wybudzić, i trzymaj iPhone’a obok.",
 "Bluetooth devices nearby: {}":"Urządzenia Bluetooth w pobliżu: {}",
 "You need the latest app version for the direct connection. Please update the app.":"Do bezpośredniego połączenia potrzebujesz najnowszej wersji aplikacji. Zaktualizuj ją.",
-"Tested with the Hume Body Pod.":"Przetestowano z Hume Body Pod."
+"Tested with the Hume Body Pod.":"Przetestowano z Hume Body Pod.",
+"Tap the scale briefly with your foot and choose it from the list.":"Dotknij krótko wagi stopą i wybierz ją z listy.",
+"Connected to the scale. Step on it barefoot and keep still …":"Połączono z wagą. Stań na niej boso i nie ruszaj się …",
+"Connecting to the scale …":"Łączenie z wagą …",
+"No scale chosen. Tap the scale with your foot so it wakes up and appears in the list.":"Nie wybrano wagi. Dotknij jej stopą, aby się wybudziła i pojawiła na liście.",
+"The browser may not use Bluetooth. Turn Bluetooth on and allow the browser “Nearby devices”, on older phones also location.":"Przeglądarka nie może używać Bluetooth. Włącz Bluetooth i zezwól przeglądarce na „Urządzenia w pobliżu”, na starszych telefonach także na lokalizację.",
+"The connection to the scale was lost. Close the manufacturer’s app completely and try again.":"Utracono połączenie z wagą. Zamknij całkowicie aplikację producenta i spróbuj ponownie.",
+"This device does not match the chosen brand.":"To urządzenie nie pasuje do wybranej marki.",
+"The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"Bezpośrednie połączenie z wagą działa w Chrome lub Samsung Internet, nie w tej przeglądarce. Wpisz wagę poniżej.",
+"To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Aby się zważyć, stuknij „Zważ się teraz”, dotknij krótko wagi stopą i wybierz ją z listy. Profil i cel dzienny od razu liczą z nową wagą.",
+"Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Najpierw zamknij całkowicie aplikację producenta. Bezpośrednio przychodzi tylko waga. Nowość na Androidzie: to połączenie nie zostało jeszcze sprawdzone z każdą wagą.",
+"Your brand is missing? Then enter your weight below.":"Brakuje Twojej marki? Wpisz wagę poniżej."
 }});}

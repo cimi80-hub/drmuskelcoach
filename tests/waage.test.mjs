@@ -13,7 +13,7 @@ function app(prof, werte = {}, { alt = false, body = [] } = {}) {
   const z = { jetzt: HEUTE, werte, anfragen: [], toast: [], timer: [], ble: [] }, o = {};
   class D extends Date { constructor(...a) { a.length ? super(...a) : super(z.jetzt); } static now() { return z.jetzt; } }
   const H = { bodySamples: async q => { z.anfragen.push(q); const f = l => (l || []).filter(x => x.t >= q.start); return { weight: f(z.werte.weight), fat: f(z.werte.fat), lean: f(z.werte.lean) }; } };
-  const w = { Date: D, localStorage: { getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = String(v); } }, setTimeout: f => { z.timer.push(f); return z.timer.length; }, clearTimeout() {}, numDE: v => parseFloat(String(v || '').replace(',', '.')), WB: () => w.Capacitor.Plugins.WatchBridge, document: { activeElement: null, hidden: false }, IS_IOS_APP: true,
+  const w = { Date: D, localStorage: { getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = String(v); } }, setTimeout: f => { z.timer.push(f); return z.timer.length; }, clearTimeout() {}, numDE: v => parseFloat(String(v || '').replace(',', '.')), WB: () => w.Capacitor.Plugins.WatchBridge, document: { activeElement: null, hidden: false }, IS_IOS_APP: true, IS_ANDROID: false, navigator: {}, Uint8Array,
     Capacitor: { Plugins: { Health: H, WatchBridge: { addListener: (n, f) => { z.waage = f; }, scaleStart: async o => { z.ble.push(o); }, scaleStop: async () => { z.ble.push('stop'); }, scaleConnect: async o => { z.ble.push(o); return { ok: true }; }, scaleWrite: async o => { z.ble.push(o); } } }, PluginHeaders: [{ name: 'WatchBridge', methods: [{ name: alt ? 'scaleStart' : 'scaleConnect' }] }, { name: 'Health', methods: alt ? [{ name: 'saveWorkout' }] : [{ name: 'bodySamples' }] }] },
     prof: { sex: 'm', age: '35', h: '180', w: '95', goal: 'def', tempo: '0.5', steps: '5000', job: 'sitz', ...prof }, BODY: body, SCHED: { wd: [1, 3, 5] }, plan: { days: [] }, kcalDay: () => 0, view: '', MC: { pro: true },
     ymd: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, fd1: v => String(Math.round(v * 10) / 10).replace('.', ','), LX: d => d, esc: x => x, fmtD: String,
@@ -162,4 +162,34 @@ test('Nach einem Abbruch wird dieselbe Waage neu gesucht, Hume auch mit anderem 
   a.waage({ state: 'scan' }); a.waage({ ad: { id: 'x', n: 'BP2', s: ['FFF0'] } }); assert.equal(con(), 2);
   assert.match(app({}, {}, {}).w.wgCard(), /Marke/);
   const b = app(); b.w.Capacitor.PluginHeaders.find(h => h.name === 'WatchBridge').methods = [{ name: 'scaleStart' }]; assert.match(b.w.wgCard(), /neueste App-Version/); assert.doesNotMatch(a.w.wgCard(), /neueste App-Version/);
+});
+/* Android: nachgestelltes Browser-Bluetooth mit den Kennungen {Dienst: [Kennungen]} */
+function android(sv, { app: marke = 'hume', name = 'Body Pod', wahl } = {}) {
+  const a = app(), w = a.w, lang = x => `0000${x.toLowerCase()}-0000-1000-8000-00805f9b34fb`, ch = {}, h = [], raus = []; let zu = 0, offen = 0;
+  for (const s in sv) for (const c of sv[s]) ch[c] = { uuid: lang(c), properties: { notify: true, write: true }, startNotifications: async () => {}, writeValueWithResponse: async b => { assert.equal(offen, 0); offen++; await null; offen--; raus.push([c, [...b]]); } };
+  const gatt = { connect: async () => ({ getPrimaryServices: async () => Object.keys(sv).map(s => ({ uuid: lang(s), getCharacteristics: async () => sv[s].map(c => ch[c]) })) }), disconnect() { zu++; } };
+  const dev = { id: 'd', name, gatt, addEventListener: (n, f) => h.push(f) }, frage = [];
+  Object.assign(w, { IS_IOS_APP: false, IS_ANDROID: true, renderWaage() {} }); delete w.Capacitor;
+  w.navigator = { bluetooth: { requestDevice: async o => { frage.push(o); if (wahl) throw wahl; return dev; } } }; w.wgPick(marke);
+  return Object.assign(a, { ch, raus, frage, weg: () => h.at(-1)(), zu: () => zu, sende: (c, ...b) => ch[c].oncharacteristicvaluechanged({ target: { value: new DataView(new Uint8Array(b).buffer) } }) });
+}
+const ruhig = () => new Promise(r => setImmediate(() => setImmediate(r)));
+test('Android: Hume über den Browser verbinden, Gewicht kommt ins Profil, danach nur auf Fingertipp', async () => {
+  const a = android({ FFF0: ['FFF1', 'FFF2', 'FFF4'] }), w = a.w; w.prof.w = '63'; w.wgBtStart(); assert.equal(a.frage.length, 0);
+  assert.match(w.wgCard(), /Waage verbinden/); assert.doesNotMatch(w.wgCard(), /Apple Health|iPhone|Xiaomi/);
+  w.wgBtStart(true); await ruhig(); assert.equal(a.frage.length, 1); assert.ok(a.frage[0].filters.some(f => f.services && f.services[0] === 0xFFF0)); assert.equal(a.S().bt, true);
+  assert.equal(a.raus[0][0], 'FFF1'); assert.equal(a.raus[0][1][0], 0xFE);
+  a.sende('FFF4', 0xcf, 0, 0, 0xce, 0x18, 0, 0, 0, 0, 1, 0x18); a.sende('FFF4', 0xcf, 0, 0, 0xce, 0x18, 0, 0, 0, 0, 1, 0x18); a.jetzt += 4e3; a.sende('FFF4', 0xcf, 0, 0, 0xce, 0x18, 0, 0, 0, 0, 1, 0x18);
+  assert.equal(w.prof.w, '63.5'); assert.match(w.wgCard(), /63,5 kg/); a.timer.splice(0).forEach(f => f()); assert.ok(a.zu() > 0); assert.equal(a.frage.length, 1);
+});
+test('Android: Renpho am Dienst erkannt, Abbruch wird dreimal versucht, falsche oder keine Auswahl gemeldet', async () => {
+  const a = android({ '1A10': ['2A10', '2A11'] }, { app: 'renpho', name: 'RENPHO' }); a.w.wgBtStart(true); await ruhig(); assert.equal(typeof a.ch['2A10'].oncharacteristicvaluechanged, 'function');
+  for (let i = 0; i < 3; i++) { a.timer.length = 0; a.weg(); a.timer.splice(0).forEach(f => f()); await ruhig(); } assert.match(a.w.wgCard(), /abgebrochen/); assert.equal(a.frage.length, 1);
+  const b = android({ '180A': ['2A29'] }, { app: 'hume' }); b.w.wgBtStart(true); await ruhig(); assert.match(b.w.wgCard(), /passt nicht zur gewählten Marke/); assert.ok(!b.S().bt);
+  const c = android({}, { wahl: Object.assign(new Error(), { name: 'NotFoundError' }) }); c.w.wgBtStart(true); await ruhig(); assert.match(c.w.wgCard(), /Keine Waage ausgewählt/);
+  c.w.navigator = {}; assert.match(c.w.wgCard(), /Chrome oder Samsung Internet/);
+});
+test('iPhone nutzt nie den Weg über den Browser', () => {
+  const a = app(); a.w.navigator = { bluetooth: { requestDevice() { throw new Error('nie'); } } }; a.w.IS_ANDROID = true;
+  assert.equal(a.w.wgWebOK(), false); an(a, 'renpho', RP); assert.ok(a.ble.some(x => x && x.notify)); assert.match(a.w.wgCard(), /Bitte stehen bleiben/); a.w.wgOff(); assert.match(a.w.wgCard(), /Über Apple Health/);
 });
