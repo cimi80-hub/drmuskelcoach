@@ -11,7 +11,7 @@ const H1 = 3600e3, DAY = 86400e3;
 const GRACE = 2 * DAY; // Puffer, falls Stripe die Verlängerung etwas später abbucht
 const MAX_DEV = 5;     // Geräte je Kauf
 const APP = 'drmuskelcoach-web';
-export const PLANS = { month: { cents: 1299, de: 'Vollversion – 1 Monat', en: 'Full version – 1 month' }, year: { cents: 2999, de: 'Vollversion – 1 Jahr', en: 'Full version – 1 year' } };
+export const PLANS = { month: { cents: 699, de: 'Vollversion – 1 Monat', en: 'Full version – 1 month' }, year: { cents: 2999, de: 'Vollversion – 1 Jahr', en: 'Full version – 1 year' } };
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 Zeichen, ohne 0/O und 1/I
 const KEY = /^DMC(-[A-HJ-NP-Z2-9]{4}){4}$/;
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;

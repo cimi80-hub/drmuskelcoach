@@ -25,7 +25,7 @@ for (const x of (L.data || []).filter(x => x.status === 'complete')) console.log
   const r = await payCron({ DB, STRIPE_KEY_TEST: key }, async () => ok('keine Mail für Testkäufe', false), false).catch((e) => ({ err: e.message })); ok('Käufe ohne Rückkehr finden', !r.err, JSON.stringify(r)); }
 const c = await api('customers', { payment_method: 'pm_card_visa', 'invoice_settings[default_payment_method]': 'pm_card_visa', description: 'Automatischer Test' });
 const p = await api('products', { name: 'Automatischer Test' });
-const s = await api('subscriptions', { customer: c.id, 'items[0][price_data][currency]': 'eur', 'items[0][price_data][unit_amount]': '1299', 'items[0][price_data][product]': p.id, 'items[0][price_data][recurring][interval]': 'month' });
+const s = await api('subscriptions', { customer: c.id, 'items[0][price_data][currency]': 'eur', 'items[0][price_data][unit_amount]': '699', 'items[0][price_data][product]': p.id, 'items[0][price_data][recurring][interval]': 'month' });
 const d = (paidUntil(s) - Date.now()) / 86400e3; ok('Abo-Laufzeit wird richtig gelesen', d > 29 && d < 34, d.toFixed(1) + ' Tage ' + (s.error ? s.error.message : s.status));
 if (s.id) { const k = await api('subscriptions/' + s.id, { cancel_at_period_end: 'true' }); ok('Kündigung zum Laufzeitende', k.cancel_at_period_end === true || !!k.cancel_at); }
 if (c.id) await api('customers/' + c.id, undefined, 'DELETE'); if (p.id) await api('products/' + p.id, { active: 'false' });
