@@ -6149,5 +6149,16 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Aucune balance compatible trouvée pour l’instant. Ferme complètement l’app du fabricant, touche la balance du pied pour la réveiller et garde l’iPhone à côté.",
 "Bluetooth devices nearby: {}":"Appareils Bluetooth à proximité : {}",
 "You need the latest app version for the direct connection. Please update the app.":"La connexion directe nécessite la dernière version de l’app. Mets l’app à jour.",
-"Tested with the Hume Body Pod.":"Testé avec la Hume Body Pod."
+"Tested with the Hume Body Pod.":"Testé avec la Hume Body Pod.",
+"Tap the scale briefly with your foot and choose it from the list.":"Touche brièvement la balance du pied et choisis-la dans la liste.",
+"Connected to the scale. Step on it barefoot and keep still …":"Connecté à la balance. Monte dessus pieds nus et ne bouge plus …",
+"Connecting to the scale …":"Connexion à la balance …",
+"No scale chosen. Tap the scale with your foot so it wakes up and appears in the list.":"Aucune balance choisie. Touche-la du pied pour qu’elle se réveille et apparaisse dans la liste.",
+"The browser may not use Bluetooth. Turn Bluetooth on and allow the browser “Nearby devices”, on older phones also location.":"Le navigateur n’a pas accès au Bluetooth. Active le Bluetooth et autorise « Appareils à proximité » pour le navigateur, ainsi que la position sur les anciens téléphones.",
+"The connection to the scale was lost. Close the manufacturer’s app completely and try again.":"La connexion à la balance a été interrompue. Ferme complètement l’app du fabricant et réessaie.",
+"This device does not match the chosen brand.":"Cet appareil ne correspond pas à la marque choisie.",
+"The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"La connexion directe à la balance fonctionne dans Chrome ou Samsung Internet, pas dans ce navigateur. Saisis ton poids ci-dessous.",
+"To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Pour te peser, touche « Me peser maintenant », touche brièvement la balance du pied et choisis-la dans la liste. Ton profil et ton objectif du jour utilisent aussitôt le nouveau poids.",
+"Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Ferme d’abord complètement l’app du fabricant. Seul le poids arrive directement. Nouveau sur Android : cette connexion n’a pas encore été testée avec toutes les balances.",
+"Your brand is missing? Then enter your weight below.":"Ta marque manque ? Alors saisis ton poids ci-dessous."
 }});}

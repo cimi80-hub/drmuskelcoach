@@ -6148,5 +6148,16 @@ MC_SPRACHE({lang:'es',loc:'es-ES',
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Aún no se ha encontrado ninguna báscula compatible. Cierra por completo la app del fabricante, toca la báscula con el pie para despertarla y deja el iPhone al lado.",
 "Bluetooth devices nearby: {}":"Dispositivos Bluetooth cercanos: {}",
 "You need the latest app version for the direct connection. Please update the app.":"Para la conexión directa necesitas la última versión de la app. Actualízala, por favor.",
-"Tested with the Hume Body Pod.":"Probado con la Hume Body Pod."
+"Tested with the Hume Body Pod.":"Probado con la Hume Body Pod.",
+"Tap the scale briefly with your foot and choose it from the list.":"Toca la báscula brevemente con el pie y elígela en la lista.",
+"Connected to the scale. Step on it barefoot and keep still …":"Conectado a la báscula. Súbete descalzo y quédate quieto …",
+"Connecting to the scale …":"Conectando con la báscula …",
+"No scale chosen. Tap the scale with your foot so it wakes up and appears in the list.":"No se ha elegido ninguna báscula. Tócala con el pie para que se despierte y aparezca en la lista.",
+"The browser may not use Bluetooth. Turn Bluetooth on and allow the browser “Nearby devices”, on older phones also location.":"El navegador no puede usar Bluetooth. Activa el Bluetooth y permite al navegador «Dispositivos cercanos»; en móviles antiguos, también la ubicación.",
+"The connection to the scale was lost. Close the manufacturer’s app completely and try again.":"Se perdió la conexión con la báscula. Cierra por completo la app del fabricante e inténtalo de nuevo.",
+"This device does not match the chosen brand.":"Este dispositivo no corresponde a la marca elegida.",
+"The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"La conexión directa con la báscula funciona en Chrome o Samsung Internet, no en este navegador. Introduce tu peso abajo.",
+"To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Para pesarte, pulsa «Pesarme ahora», toca la báscula brevemente con el pie y elígela en la lista. Tu perfil y tu objetivo diario usan el nuevo peso al momento.",
+"Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Cierra antes por completo la app del fabricante. Directamente solo llega el peso. Nuevo en Android: esta conexión aún no se ha probado con todas las básculas.",
+"Your brand is missing? Then enter your weight below.":"¿Falta tu marca? Entonces introduce tu peso abajo."
 }});}
