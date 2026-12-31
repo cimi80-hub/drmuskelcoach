@@ -6155,5 +6155,6 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Weight, measurements, body fat":"Вес, замеры, жир",
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Подходящие весы пока не найдены. Полностью закрой приложение производителя, коснись весов ногой, чтобы они включились, и держи iPhone рядом.",
 "Bluetooth devices nearby: {}":"Устройства Bluetooth рядом: {}",
-"You need the latest app version for the direct connection. Please update the app.":"Для прямого подключения нужна последняя версия приложения. Обнови его."
+"You need the latest app version for the direct connection. Please update the app.":"Для прямого подключения нужна последняя версия приложения. Обнови его.",
+"Tested with the Hume Body Pod.":"Проверено с Hume Body Pod."
 }});}

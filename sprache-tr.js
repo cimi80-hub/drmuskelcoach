@@ -6138,5 +6138,6 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Weight, measurements, body fat":"Kilo, ölçüler, vücut yağı",
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Henüz uygun tartı bulunamadı. Üreticinin uygulamasını tamamen kapat, tartıyı uyandırmak için ayağınla dokun ve iPhone’u yanında tut.",
 "Bluetooth devices nearby: {}":"Yakındaki Bluetooth cihazları: {}",
-"You need the latest app version for the direct connection. Please update the app.":"Doğrudan bağlantı için uygulamanın en son sürümü gerekli. Lütfen uygulamayı güncelle."
+"You need the latest app version for the direct connection. Please update the app.":"Doğrudan bağlantı için uygulamanın en son sürümü gerekli. Lütfen uygulamayı güncelle.",
+"Tested with the Hume Body Pod.":"Hume Body Pod ile test edildi."
 }});}

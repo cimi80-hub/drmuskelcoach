@@ -6153,5 +6153,6 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Weight, measurements, body fat":"Waga, wymiary, tkanka tłuszczowa",
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Nie znaleziono jeszcze pasującej wagi. Zamknij całkowicie aplikację producenta, dotknij wagi stopą, aby ją wybudzić, i trzymaj iPhone’a obok.",
 "Bluetooth devices nearby: {}":"Urządzenia Bluetooth w pobliżu: {}",
-"You need the latest app version for the direct connection. Please update the app.":"Do bezpośredniego połączenia potrzebujesz najnowszej wersji aplikacji. Zaktualizuj ją."
+"You need the latest app version for the direct connection. Please update the app.":"Do bezpośredniego połączenia potrzebujesz najnowszej wersji aplikacji. Zaktualizuj ją.",
+"Tested with the Hume Body Pod.":"Przetestowano z Hume Body Pod."
 }});}

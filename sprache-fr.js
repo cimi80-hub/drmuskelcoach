@@ -6148,5 +6148,6 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Weight, measurements, body fat":"Poids, mensurations, masse grasse",
 "No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Aucune balance compatible trouvée pour l’instant. Ferme complètement l’app du fabricant, touche la balance du pied pour la réveiller et garde l’iPhone à côté.",
 "Bluetooth devices nearby: {}":"Appareils Bluetooth à proximité : {}",
-"You need the latest app version for the direct connection. Please update the app.":"La connexion directe nécessite la dernière version de l’app. Mets l’app à jour."
+"You need the latest app version for the direct connection. Please update the app.":"La connexion directe nécessite la dernière version de l’app. Mets l’app à jour.",
+"Tested with the Hume Body Pod.":"Testé avec la Hume Body Pod."
 }});}
