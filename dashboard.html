@@ -141,7 +141,7 @@ function prevKey(k){ if(k==='all') return null; const [y,m]=k.split('-').map(Num
 function render(){
   const k=$('mon').value, M=pick(k), P=k==='all'?null:pick(prevKey(k)), S=DATA.snap;
   const buys=M.new_month+M.new_year+M.new_once, pbuys=P?P.new_month+P.new_year+P.new_once:null;
-  const mrr=Math.round(S.paying_month*499+S.paying_year*1999/12);
+  const mrr=Math.round(S.paying_month*699+S.paying_year*1999/12);
   const diff=(a,b)=>b==null?'':(a>=b?'▲ ':'▼ ')+'Vormonat '+b;
   $('stand').textContent='Stand '+new Date(DATA.at).toLocaleString('de-DE')+(DATA.test?' · inkl. Testkäufe':'')+(DATA.excluded?' · '+DATA.excluded+' Konto ausgeblendet':'');
   const K=[

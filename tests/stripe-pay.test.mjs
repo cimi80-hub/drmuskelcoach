@@ -35,7 +35,7 @@ test('Webverkauf: Kasse, Prüfung, Gerätegrenze, Kündigung, Test-Käufe', asyn
   assert.equal(f.form.get('success_url'), 'https://drmuskelcoach.com/?start=de&paid={CHECKOUT_SESSION_ID}');
   await call('start', { plan: 'month', test: true });
   assert.equal(calls.at(-1).auth, 'Bearer sk_test_x');
-  assert.equal(calls.at(-1).form.get('line_items[0][price_data][unit_amount]'), '1299');
+  assert.equal(calls.at(-1).form.get('line_items[0][price_data][unit_amount]'), '699');
 
   const L = 'cs_live_abcdefghijkl', T = 'cs_test_abcdefghijkl';
   assert.equal((await call('check', { session: '../subscriptions/sub_1', dev: dev(1) })).status, 400);

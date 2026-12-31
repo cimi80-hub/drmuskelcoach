@@ -6998,7 +6998,7 @@ const IAP=(function(){
       let bch=false; try{ const last=+localStorage.getItem('mc_ios_rep')||0; if(ch||Date.now()-last>6*3600e3){ localStorage.setItem('mc_ios_rep',String(Date.now())); bch=await anonReport(list); } }catch(x){}
       if((ch||bch)&&reload) location.reload(); return e; }catch(x){ return null; } }
   /* Hinweis nach dem Start der Gratis-Woche: Preis des gewählten Abos (Apple-Preis, sonst Ersatzwert Stand 21.12.2026) */
-  const trialMsg=pid=>{ const y=pid===P_Y, p=prods[pid]&&prods[pid].priceString||(y?LX('29,99 €','€29.99'):LX('12,99 €','€12.99'));
+  const trialMsg=pid=>{ const y=pid===P_Y, p=prods[pid]&&prods[pid].priceString||(y?LX('29,99 €','€29.99'):LX('6,99 €','€6.99'));
     return LX(`🎁 Deine 7 Tage gratis laufen! Danach ${p} im ${y?'Jahr':'Monat'} – kündbar jederzeit in den Apple-Einstellungen.`,`🎁 Your 7 free days have started! Then ${p} per ${y?'year':'month'} – cancel anytime in your Apple settings.`); };
   async function claim(list,quiet){ list=[...new Set(list.filter(Boolean))]; if(!list.length) return {none:true};
     const a=ACCT.get(); if(!a||!a.t){ setPend(pend().concat(list)); return {acct:true}; }
@@ -7140,11 +7140,11 @@ const PAY=(function(){ const LIVE=true;
     devices:LX('Dieser Kauf-Schlüssel wird schon auf 5 Geräten genutzt.','This purchase key is already used on 5 devices.'),
     rate:LX('Zu viele Versuche. Bitte versuch es in einer Stunde noch einmal.','Too many attempts. Please try again in an hour.')})[e]||LX('Das hat gerade nicht geklappt. Bitte versuch es später noch einmal.','That did not work. Please try again later.');
   let plan='year', busy=false;
-  const P={year:LX('29,99 €','€29.99'),month:LX('12,99 €','€12.99')};
+  const P={year:LX('29,99 €','€29.99'),month:LX('6,99 €','€6.99')};
   const opt=(id,t,sub,badge)=>`<button type="button" class="iapopt${plan===id?' on':''}" data-pay="${id}"><span class="iaprad"></span><span class="iapot"><b>${t}</b><small>${sub}</small></span><span class="iappr">${P[id]}${id==='year'?LX(' / Jahr',' / year'):LX(' / Monat',' / month')}</span>${badge?`<em>${badge}</em>`:''}</button>`;
   const offer=()=>`<div id="payBox" translate="no">${test?`<p style="color:#ffb347;margin:0 0 8px"><b>${LX('Testmodus: Es wird kein echtes Geld abgebucht.','Test mode: no real money is charged.')}</b></p>`:''}
-    ${opt('year',LX('Jahres-Abo','Yearly'),LX('nur 2,50 € im Monat','only €2.50 per month'),LX('spar 80 %','save 80%'))}${opt('month',LX('Monats-Abo','Monthly'),LX('monatlich kündbar','cancel monthly'))}
-    <button type="button" id="payGo">⭐ ${plan==='year'?LX('Jahres-Abo für 29,99 €','Subscribe yearly · €29.99'):LX('Monats-Abo für 12,99 €','Subscribe monthly · €12.99')}</button>
+    ${opt('year',LX('Jahres-Abo','Yearly'),LX('nur 2,50 € im Monat','only €2.50 per month'),LX('spar 64 %','save 64%'))}${opt('month',LX('Monats-Abo','Monthly'),LX('monatlich kündbar','cancel monthly'))}
+    <button type="button" id="payGo">⭐ ${plan==='year'?LX('Jahres-Abo für 29,99 €','Subscribe yearly · €29.99'):LX('Monats-Abo für 6,99 €','Subscribe monthly · €6.99')}</button>
     <div class="err" id="payErr" role="status"></div>
     <p style="font-size:12.5px;margin:0 0 16px">${LX(`Das Abo verlängert sich automatisch um ${plan==='year'?'ein Jahr':'einen Monat'} zum gleichen Preis, bis du kündigst. Kündigen kannst du jederzeit im Profil unter „Konto“. Bezahlt wird sicher bei Stripe. Preise inklusive Mehrwertsteuer.`,`The subscription renews automatically for ${plan==='year'?'one year':'one month'} at the same price until you cancel. Cancel anytime in your profile under “Account”. Payment is handled securely by Stripe. Prices include VAT.`)}
     <a href="agb.html" target="_blank" rel="noopener">${LX('AGB','Terms')}</a> · <a href="datenschutz.html" target="_blank" rel="noopener">${LX('Datenschutz','Privacy')}</a></p></div>`;
