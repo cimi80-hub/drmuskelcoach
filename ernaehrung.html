@@ -2275,7 +2275,8 @@ async function speak(txt){ if(!tts||!txt) return; txt=X(txt); const my=++ttsSeq;
 let range=7;
 $$('#rangeSeg button').forEach(b=>b.onclick=()=>{range=+b.dataset.r;$$('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b));renderHistory();});
 async function renderHistory(){
-  const to=F.today(), from=F.addDays(to,-(range-1)); const [list,g,ws]=await Promise.all([F.getRange(from,to),F.getGoals(),F.getWeights()]);
+  const to=F.today(), from=F.addDays(to,-(range-1)); const [list,g,own]=await Promise.all([F.getRange(from,to),F.getGoals(),F.getWeights()]);
+  let ws=own; try{ const da=new Set(own.map(w=>w.date)); ws=own.concat(JSON.parse(localStorage.getItem('mc_body')||'[]').filter(b=>b.w&&b.hk&&b.hk.w&&!da.has(b.date)).map(b=>({date:b.date,kg:b.w}))).sort((a,b)=>a.date<b.date?-1:1); }catch(e){} /* Werte der Körperwaage aus der Haupt-App */
   const days=[]; for(let i=0;i<range;i++){ const d=F.addDays(from,i); const s=F.sumEntries(list.filter(e=>e.date===d)); days.push({d,s,has:list.some(e=>e.date===d)}); }
   const W=340,H=150,pad=22, max=Math.max(g.kcal*1.25,...days.map(x=>x.s.kcal)); const bw=(W-pad)/range;
   const y=(v)=>H-pad-(v/max)*(H-pad-8);

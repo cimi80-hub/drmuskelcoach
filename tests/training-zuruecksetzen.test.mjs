@@ -21,7 +21,7 @@ function app(kcal, { workouts = [], skip = [], log = [] } = {}) {
   };
   const Uhr = class extends Date { constructor(...a) { a.length ? super(...a) : super(+T(15)); } static now() { return +T(15); } };
   const w = { localStorage: { getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = String(v); } }, document: { addEventListener() {} }, Date: Uhr, IS_IOS_APP: true, prof: { stepsAuto: true }, view: '', LOC: 'de-DE',
-    LOG: log, tr: x => x, saveLog() {}, renderSummary() { z.start = (z.start || 0) + 1; }, confirm: () => z.ja !== false, ymd: d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, LX: d => d, esc: x => x, fmt: String, toast2() {}, renderLiveDay() {}, renderTodayFood() {}, mcSaveBedarf() {}, calc: () => ({ kcal: 2000, tdee: 2000, bmr: 1500, carbs: 200 }), Capacitor: { Plugins: { Health: H } } };
+    LOG: log, tr: x => x, saveLog() {}, renderSummary() { z.start = (z.start || 0) + 1; }, confirm: () => z.ja !== false, ymd: d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, LX: d => d, esc: x => x, fmt: String, toast2() {}, renderLiveDay() {}, renderTodayFood() {}, mcSaveBedarf() {}, calc: () => ({ kcal: 2000, tdee: 2000, bmr: 1500, carbs: 200, parts: { waage: 0 } }), Capacitor: { Plugins: { Health: H } } };
   w.window = w; vm.createContext(w); vm.runInContext(code + ';window.HS=HS;window.HL=HL;window.HW=HW;', w); return Object.assign(z, { w, o });
 }
 const TAG = [[T(9), 50], [T(10, 10), 20], [T(10, 40), 200], [T(11, 15), 150], [T(12), 30]];

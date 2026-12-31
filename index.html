@@ -4976,6 +4976,7 @@ let prof={gym:'',name:'',sex:'m',age:'',h:'',w:'',act:'1.55',goal:'aufbau',tempo
 try{ Object.assign(prof, JSON.parse(localStorage.getItem('mc_prof')||'{}')); }catch(e){}
 const fmt=(n,d=0)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
 
+const kcalMin=(p,a)=>a<18?(p.sex==='m'?2000:1800):p.sex==='w'?1200:p.sex==='x'?1350:1500;
 function calc(p){
   const w=parseFloat(String(p.w).replace(',','.')), h=parseFloat(p.h), a=parseFloat(p.age);
   if(!(w>=35&&w<=250&&h>=120&&h<=230&&a>=14&&a<=99)) return null;
@@ -4992,12 +4993,12 @@ function calc(p){
   const jobK = bmr*JOB[job]*5/7;
   let trainK=0, perWeek=0;
   try{ perWeek=SCHED.wd.length; const days=plan.days.length||1, avg=plan.days.reduce((s,d)=>s+kcalDay(d),0)/days; trainK=avg*0.75*perWeek/7; }catch(e){}
-  const tdee = base+stepK+jobK+trainK;
+  const waage = wgKorr(p,a,base+stepK+jobK+trainK), tdee = base+stepK+jobK+trainK+waage;
   const per1000 = w*stride*0.55;
   const ab = p.goal==='ab', tempo = Math.min(a<18?0.25:1,Math.max(0.25,parseFloat(p.tempo)||0.5));
   let adj = p.goal==='aufbau'?300 : p.goal==='def'?(a<18?-200:-400) : ab ? -Math.round(tempo*7700/7/10)*10 : 0;
   let kcal = Math.round((tdee+adj)/10)*10, capped=false;
-  const kmin = a<18?(p.sex==='m'?2000:1800):p.sex==='w'?1200:p.sex==='x'?1350:1500;
+  const kmin = kcalMin(p,a);
   if(ab && kcal<kmin){ kcal=kmin; adj=kcal-Math.round(tdee); capped=true; }
   const zw = parseFloat(String(p.zw||'').replace(',','.'));
   const pPerKg = p.goal==='aufbau'?2.0 : p.goal==='def'?2.2 : ab?2.0 : 1.6;
@@ -5011,7 +5012,7 @@ function calc(p){
   const creaLoad = Math.round(w*0.3);
   const water = Math.round((w*0.035 + 0.5)*10)/10;
   const bmi = w/((h/100)**2);
-  return {creaLo,creaHi,creaLoad,w,a,bmr:Math.round(bmr),tdee:Math.round(tdee),parts:{base:Math.round(base),steps,stepK:Math.round(stepK),km:Math.round(km*10)/10,job,jobK:Math.round(jobK),trainK:Math.round(trainK),perWeek,per1000:Math.round(per1000),stepT:n=>Math.round(base+w*Math.max(0,n-2500)*stride/1000*0.55+jobK+trainK)},adj,kcal,pPerKg,prot,protMin:Math.round(w*1.6),protMax:Math.round(w*2.2),fat,carbs,creaRaw,crea,load:Math.round(w*0.3),water,bmi,
+  return {creaLo,creaHi,creaLoad,w,a,bmr:Math.round(bmr),tdee:Math.round(tdee),parts:{base:Math.round(base),steps,stepK:Math.round(stepK),km:Math.round(km*10)/10,job,jobK:Math.round(jobK),trainK:Math.round(trainK),waage,perWeek,per1000:Math.round(per1000),stepT:n=>Math.round(base+w*Math.max(0,n-2500)*stride/1000*0.55+jobK+trainK+waage)},adj,kcal,pPerKg,prot,protMin:Math.round(w*1.6),protMax:Math.round(w*2.2),fat,carbs,creaRaw,crea,load:Math.round(w*0.3),water,bmi,
           gain: p.goal==='aufbau'?[Math.round(w*0.005*10)/10, Math.round(w*0.015*10)/10]:null,
           loss: ab?{tempo, def:-adj, perWeek:-adj*7/7700, capped, zw:zw>=35&&zw<w?zw:null}:null};
 }
@@ -5034,6 +5035,7 @@ function partsCard(r){ const P=r.parts, JN={sitz:'sitzend',steh:'stehend / viel 
     ${row(`🚶 ${fmt(P.steps)} Schritte`,'+ '+fmt(P.stepK)+' kcal',P.steps>2500?`${fmt(P.km,1)} km zusätzlich gegangen · ca. ${P.per1000} kcal pro 1.000 Schritte`:'nicht mehr als die Grundbewegung')}
     ${row('💼 Arbeit: '+JN[P.job],'+ '+fmt(P.jobK)+' kcal',P.jobK?'an 5 Tagen, auf die Woche verteilt':'')}
     ${row(`🏋️ Krafttraining ${P.perWeek}× pro Woche`,'+ '+fmt(P.trainK)+' kcal','laut deinem Plan, auf alle 7 Tage verteilt')}
+    ${P.waage?row('⚖️ '+LX('Abgleich mit deiner Waage','Adjusted to your scale'),(P.waage>0?'+ ':'− ')+fmt(Math.abs(P.waage))+' kcal',LX('Dein Defizit bleibt gleich, der Gesamtumsatz wird an deinen echten Verlauf angepasst','Your deficit stays the same, total expenditure follows your real progress')):''}
     <div class="bdr bsum"><span>= Gesamtumsatz</span><b>${fmt(r.tdee)} kcal</b></div>
     <div class="bdr"><span>${r.adj>0?'+ Überschuss Muskelaufbau':r.adj<0?'− Defizit':'± Ziel halten'}</span><b>${r.adj>0?'+ ':r.adj<0?'− ':''}${fmt(Math.abs(r.adj))} kcal</b></div>
     <div class="bdr bsum bgoal"><span>= Dein Tagesziel</span><b>${fmt(r.kcal)} kcal</b></div>
@@ -5044,7 +5046,7 @@ function lossCard(r){ const L=r.loss, pw=L.perWeek, now=new Date();
   // echter Verlauf aus „Körper & Maße“
   let real=''; try{ const ws=(typeof BODY!=='undefined'?BODY:[]).filter(b=>b.w&&b.date>=ymd(addD(now,-35))); if(ws.length>=2){ const a=ws[0], b=ws[ws.length-1], days=(parseD(b.date)-parseD(a.date))/864e5;
     if(days>=6){ const rw=(a.w-b.w)/days*7; const ok=rw>=pw*0.6&&rw<=pw*1.5;
-      real=`<div class="abreal ${ok?'ok':''}">📉 Tatsächlich laut Waage: <b>${rw>=0?'−':'+'}${fmt(Math.abs(rw),2)} kg/Woche</b> – ${rw<=0?'die Waage steht – nimm ca. 150 kcal weniger oder bewege dich mehr.':rw<pw*0.6?'etwas langsamer als geplant. Dranbleiben – Schwankungen durch Wasser sind normal.':rw>pw*1.5?'schneller als geplant – iss ruhig etwas mehr, damit du keine Muskeln verlierst.':'genau im Plan, super! 💪'}</div>`; } } }catch(e){}
+      real=`<div class="abreal ${ok?'ok':''}">📉 Tatsächlich laut Waage: <b>${rw>=0?'−':'+'}${fmt(Math.abs(rw),2)} kg/Woche</b> – ${rw<=0?(wgOn()?LX('die Waage steht. Die App gleicht dein Tagesziel wöchentlich ab.','your weight is not dropping. The app adjusts your daily goal every week.'):'die Waage steht – nimm ca. 150 kcal weniger oder bewege dich mehr.'):rw<pw*0.6?'etwas langsamer als geplant. Dranbleiben – Schwankungen durch Wasser sind normal.':rw>pw*1.5?'schneller als geplant – iss ruhig etwas mehr, damit du keine Muskeln verlierst.':'genau im Plan, super! 💪'}</div>`; } } }catch(e){}
   return `<div class="rc big ab"><small>Dein Abnehm-Plan</small>
     <b style="font-size:26px">−${fmt(L.def)} kcal pro Tag</b>
     <span>${fmt(L.def)} kcal × 7 Tage = ${fmt(L.def*7)} kcal pro Woche. 1 kg Körperfett ≈ 7.700 kcal → <b style="font-size:inherit;display:inline;color:var(--acc)">ca. ${fmt(pw,2).replace(/0$/,'')} kg pro Woche</b>.</span>
@@ -5061,7 +5063,7 @@ function hsAuto(){ return !!(prof&&prof.stepsAuto&&hsPlug()); }
 function hsNow(){ return hsAuto()&&HS.steps!=null; }
 /* Heute-Wert: mit Apple-Watch-Daten = Grundumsatz + Verdauung (10 %) + aktive Kalorien der Watch; sonst aus den Schritten */
 function todayK(p){ p=p||prof; const r=calc(p); if(!r) return null; const adj=r.kcal-r.tdee;
-  if(hsAuto()&&HS.active!=null&&HS.active>0){ return {kcal:Math.round((r.bmr*1.1+HS.active+adj)/10)*10,src:'watch'}; }
+  if(hsAuto()&&HS.active!=null&&HS.active>0){ return {kcal:Math.round((r.bmr*1.1+HS.active+adj+r.parts.waage)/10)*10,src:'watch'}; }
   if(hsNow()){ const q=calc(Object.assign({},p,{steps:HS.steps})); return q?{kcal:q.kcal,src:'steps'}:null; }
   return {kcal:r.kcal,src:'std'}; }
 function calcToday(p){ const r=calc(p); if(!r) return r; const t=todayK(p); if(!t||t.src==='std') return r; const o=Object.assign({},r); const dk=t.kcal-r.kcal; o.kcal=t.kcal; o.carbs=Math.max(0,Math.round(r.carbs+dk/4)); return o; }
@@ -5870,6 +5872,63 @@ async function start3DThumbs(){ if(!MC.pro) return;
    ===================================================================== */
 let BODY=[]; try{BODY=JSON.parse(localStorage.getItem('mc_body')||'[]')}catch(e){}
 const saveBody=()=>{try{localStorage.setItem('mc_body',JSON.stringify(BODY))}catch(e){}};
+/* ===== Körperwaage: Werte aus Apple Health (nur iPhone-App ab 1.5.6, Methode bodySamples) =====
+   mc_waage: on, app (Waagen-App), src (Quelle laut Health), t (letzter Wert), pw (zuletzt ins Profil übernommen), del {Tag:Zeit},
+   kk/ks/kt/k = Ziel, Beginn, letzter Abgleich und Korrektur des Gesamtumsatzes in kcal */
+const WG_APPS=[['withings','Withings','Withings'],['renpho','RENPHO','RENPHO Health'],['beurer','Beurer','beurer HealthManager Pro'],['xiaomi','Xiaomi / Mi','Xiaomi Home'],['eufy','eufy','EufyLife'],['garmin','Garmin','Garmin Connect'],['soehnle','Soehnle','Soehnle Connect'],['','','']];
+function wgS(){ try{ return JSON.parse(localStorage.getItem('mc_waage')||'{}')||{}; }catch(e){ return {}; } }
+function wgSave(S){ try{ localStorage.setItem('mc_waage',JSON.stringify(S)); }catch(e){} }
+function wgPlug(){ try{ const C=window.Capacitor, H=C&&C.Plugins&&C.Plugins.Health; if(!IS_IOS_APP||!H||!H.bodySamples) return null;
+  const h=(C.PluginHeaders||[]).find(x=>x.name==='Health'); return h&&!h.methods.some(m=>m.name==='bodySamples')?null:H; }catch(e){ return null; } }
+function wgOn(){ return !!(wgS().on&&wgPlug()); }
+function wgKey(p){ return p.goal==='ab'?'ab'+(parseFloat(p.tempo)||0.5):p.goal==='def'?'def':''; }
+/* Korrektur für calc(): nur ab 18, nur beim Abnehmen und Definieren, nie unter die Mindestkalorien */
+function wgKorr(p,a,tdee){ const S=wgS(), key=wgKey(p); if(!S.k||!key||S.kk!==key||a<18||!wgOn()) return 0;
+  return p.goal==='def'&&S.k<0?Math.min(0,Math.max(S.k,Math.round(kcalMin(p,a)+400-tdee))):S.k; }
+/* Einmal pro Woche: Trend der letzten 21 Tage mit dem gewählten Defizit vergleichen und den Gesamtumsatz nachziehen (höchstens 100 kcal je Woche, 300 insgesamt) */
+function wgAdapt(S,now){ const key=wgKey(prof), tag=864e5;
+  if(S.kk!==key||!S.ks){ S.kk=key; S.k=0; S.ks=ymd(now); S.kt=0; return; }
+  const r=calc(prof); if(!key||!r||r.a<18||(S.kt&&now-S.kt<7*tag-36e5)) return;
+  const ws=BODY.filter(b=>b.w&&b.date>=S.ks&&b.date>=ymd(addD(now,-21))).map(b=>[parseD(b.date)/tag,b.w]); if(ws.length<4||ws[ws.length-1][0]-ws[0][0]<12.9) return;
+  const mx=ws.reduce((x,b)=>x+b[0],0)/ws.length, my=ws.reduce((x,b)=>x+b[1],0)/ws.length;
+  const rate=-7*ws.reduce((x,b)=>x+(b[0]-mx)*(b[1]-my),0)/ws.reduce((x,b)=>x+(b[0]-mx)**2,0), err=(r.loss?r.loss.perWeek:-r.adj*7/7700)-rate;
+  S.kt=+now; if(Math.abs(err)<0.1) return;
+  const step=Math.max(-100,Math.min(100,-Math.round(err*1100/2/10)*10)); if(step<0&&r.bmi<18.5) return;
+  S.k=Math.max(-300,Math.min(300,(S.k||0)+step)); }
+function wgProf(w){ prof.w=String(w); saveProf(); const f=$('f_w'); if(f) f.value=prof.w; try{ mcSaveBedarf(calcToday(prof)); }catch(e){} }
+function wgDel(date){ const b=BODY.find(x=>x.date===date); if(!b||!b.hk) return; const S=wgS(); S.del=Object.assign({},S.del,{[date]:Date.now()}); wgSave(S); }
+let wgBusy=false, wgT=0;
+async function wgSync(ask){ const H=wgPlug(), S0=wgS(); if(!H||!(ask||S0.on)||wgBusy||(!ask&&Date.now()-wgT<5000)) return false; wgBusy=true;
+  try{ const now=new Date(), first=!S0.t, d=await H.bodySamples({start:+addD(now,first?-90:-Math.max(7,Math.ceil((now-S0.t)/864e5)+1)),ask:!!ask});
+    const S=wgS(); if(!ask&&!S.on) return false; S.on=true; let neu=0;
+    for(const [k,list,f,lo,hi] of [['w',d.weight,1,25,350],['kf',d.fat,100,2,75],['mm',d.lean,1,15,200]]) for(const x of [...(list||[])].sort((a,b)=>a.t-b.t)){
+      const v=Math.round(x.v*f*10)/10, date=ymd(new Date(x.t)); if(!(v>=lo&&v<=hi)||x.t>+now+6e4||x.t<=((S.del||{})[date]||0)) continue;
+      let e=BODY.find(b=>b.date===date); if(!e){ e={date,hk:{}}; BODY.push(e); }
+      const hk=e.hk||{}; if(e[k]&&!hk[k]||hk[k]>=x.t&&e[k]===v) continue;
+      e[k]=v; e.hk=Object.assign(hk,{[k]:x.t}); neu++; if(k==='w'&&x.t>=(S.t||0)){ S.t=x.t; S.src=x.src; } }
+    if(neu){ BODY.sort((a,b)=>a.date<b.date?-1:1); saveBody(); }
+    const l=[...BODY].reverse().find(b=>b.w), t=l&&l.hk&&l.hk.w, nw=!!(t&&t>(S.pw||0)&&now-t<30*864e5); if(nw){ S.pw=t; prof.w=String(l.w); }
+    const k0=S.k; wgAdapt(S,now); for(const x in S.del||{}) if(now-S.del[x]>120*864e5) delete S.del[x];
+    wgSave(S); wgT=Date.now(); if(nw) wgProf(l.w); else if(S.k!==k0) try{ mcSaveBedarf(calcToday(prof)); }catch(e){}
+    if(nw||neu||ask||S.k!==k0){ const A=document.activeElement, tippt=A&&/^(INPUT|SELECT|TEXTAREA)$/.test(A.tagName)&&A.id!=='wgApp';
+      if(!tippt&&view==='prog'&&MC.pro) renderProg(); else if(view==='prof'){ if(!tippt) fillForm(); renderResults(); } else if(view==='home') renderSummary(); }
+    if(nw) toast2('⚖️ '+LX(`Waage: ${fd1(l.w)} kg übernommen`,`Scale: ${fd1(l.w)} kg imported`));
+    return true;
+  }catch(e){ if(ask) toast2(LX('Apple Health antwortet nicht','Apple Health is not responding')); return false; }finally{ wgBusy=false; } }
+function wgOpen(){ setView('prog'); const c=$('wgCard'); if(c) c.scrollIntoView({block:'center'}); }
+function wgOff(){ const S=wgS(); S.on=false; S.k=0; S.ks=''; wgSave(S); try{ mcSaveBedarf(calcToday(prof)); }catch(e){} renderProg(); }
+function wgPick(v){ const S=wgS(); S.app=v; wgSave(S); renderProg(); }
+function wgCard(){ if(!wgPlug()) return ''; const S=wgS(), a=WG_APPS.find(x=>x[0]===S.app), app=a&&a[2]||LX('App deiner Waage','your scale’s app');
+  const last=[...BODY].reverse().find(b=>b.hk&&b.hk.w);
+  const steps=`<ol style="margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.5"><li>${LX('Wiege dich einmal mit dieser App:','Weigh yourself once with this app:')} <b>${esc(app)}</b></li><li>${LX('Öffne Apples Health-App › Profilbild › Apps, wähle dort die Waagen-App und erlaube Gewicht und Körperfett.','Open Apple’s Health app › profile picture › Apps, choose the scale app there and allow weight and body fat.')}</li><li>${LX('Tippe hier auf „Waage verbinden“ und erlaube alle Werte.','Tap “Connect your scale” here and allow all values.')}</li></ol>`;
+  return `<div class="pc" id="wgCard"><div class="pch"><b>⚖️ ${LX('Deine Waage','Your scale')}</b>${S.on?`<small style="color:var(--acc)">${LX('verbunden ✓','connected ✓')}</small>`:''}</div>
+    ${S.on?(last?`<p style="font-size:14px;margin:8px 0 0"><b>${fd1(last.w)} kg</b>${last.kf?` · <b>${fd1(last.kf)} %</b> ${LX('Körperfett','Body fat')}`:''} · ${fmtD(parseD(last.date))}${S.src?' · '+esc(S.src):''}</p>
+      <p class="muted">${LX('Neue Messungen kommen beim Öffnen der App automatisch dazu. Profil und Tagesziel rechnen sofort mit dem neuen Gewicht.','New measurements are added automatically when you open the app. Your profile and daily goal use the new weight right away.')}${wgKey(prof)&&!(+prof.age<18)?' '+LX('Dein gewähltes Defizit bleibt, der Gesamtumsatz wird einmal pro Woche mit deinem echten Verlauf abgeglichen.','Your chosen deficit stays, and total expenditure is checked against your real progress once a week.'):''}</p>`
+      :`<p class="muted">${LX('Noch keine Messwerte in Apple Health gefunden. Prüfe diese Schritte:','No measurements found in Apple Health yet. Check these steps:')}</p>${steps}`)
+     :`<div class="form" style="margin-top:8px"><label class="full">${LX('Marke','Brand')}<select id="wgApp" onchange="wgPick(this.value)">${S.app===undefined?`<option value="-" selected disabled>${LX('Bitte wählen','Please choose')}</option>`:''}${WG_APPS.map(x=>`<option value="${x[0]}" ${S.app===x[0]?'selected':''}>${x[1]||LX('Andere Waage','Other scale')}</option>`).join('')}</select></label></div>${S.app===undefined?'':steps}
+      <p class="muted">${LX('Klappt mit jeder Waage, deren App Werte an Apple Health gibt. Sonst trägst du die Werte unten ein.','Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.')}</p>`}
+    ${S.on?`<button class="savebtn sec2" onclick="wgSync(true)">${LX('Jetzt abrufen','Update now')}</button><button class="savebtn sec2" onclick="wgOff()">${LX('Waage trennen','Disconnect scale')}</button>`:`<button class="savebtn" style="margin-top:12px" ${S.app===undefined?'hidden':''} onclick="wgSync(true)">${LX('Waage verbinden','Connect your scale')}</button>`}</div>`; }
+setTimeout(()=>wgSync(),900); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) wgSync(); });
 const numDE=v=>{const n=parseFloat(String(v||'').replace(',','.'));return isFinite(n)?n:NaN;};
 const fd1=v=>String(Math.round(v*10)/10).replace('.',',');
 const round25=v=>Math.round(v/2.5)*2.5;
@@ -5995,9 +6054,9 @@ function renderProg(){
   const gmax=Math.max(1,...Object.values(gs)), weak=Object.entries(gs).filter(([k,v])=>v===0&&k!=='po').map(([k])=>gname(k));
   const vol=totalVol(), mins=LOG.length?Math.round(LOG.reduce((a,l)=>a+(l.mins||0),0)/LOG.length):0;
   const st=badgeStats(), un=unlockedBadges();
-  const bw=BODY.filter(b=>b.w), last=BODY[BODY.length-1]||{};
-  const MEAS=[['w','Gewicht','kg'],['bauch','Bauch','cm'],['brust','Brust','cm'],['arm','Oberarm','cm'],['bein','Oberschenkel','cm']];
-  const diffTxt=k=>{ const xs=BODY.filter(b=>b[k]); if(xs.length<2) return ''; const d=xs[xs.length-1][k]-xs[0][k]; return `<em style="color:${(k==='bauch'||(k==='w'&&['ab','def'].includes(prof.goal))?-d:d)>=0?'#7dff9c':'#ff9a6e'}">${d>=0?'+':''}${fd1(d)}</em>`; };
+  const bw=BODY.filter(b=>b.w), kf=BODY.filter(b=>b.kf), last=BODY[BODY.length-1]||{};
+  const MEAS=[['w','Gewicht','kg'],['bauch','Bauch','cm'],['brust','Brust','cm'],['arm','Oberarm','cm'],['bein','Oberschenkel','cm'],['kf',LX('Körperfett','Body fat'),'%'],['mm',LX('Magermasse','Lean mass'),'kg']];
+  const diffTxt=k=>{ const xs=BODY.filter(b=>b[k]); if(xs.length<2) return ''; const d=xs[xs.length-1][k]-xs[0][k]; return `<em style="color:${(k==='bauch'||k==='kf'||(k==='w'&&['ab','def'].includes(prof.goal))?-d:d)>=0?'#7dff9c':'#ff9a6e'}">${d>=0?'+':''}${fd1(d)}</em>`; };
   $('vProg').innerHTML=`
   <h3 class="vh first">📊 Statistik</h3>
   <div class="stats3" style="margin-top:0"><div><b>${LOG.length}</b><small>Trainings</small></div><div><b>${vol>=1000?fd1(vol/1000)+' t':Math.round(vol)+' kg'}</b><small>bewegt gesamt</small></div><div><b>${st.streak} 🔥</b><small>Wochen-Serie</small></div></div>
@@ -6010,6 +6069,7 @@ function renderProg(){
     ${LOG.length&&weak.length?`<p class="muted">💡 Zuletzt nicht trainiert: <b style="color:var(--txt)">${weak.join(', ')}</b></p>`:''}</div>
 
   <h3 class="vh">⚖️ Körper &amp; Maße</h3>
+  ${wgCard()}
   <div class="pc">
     <div class="form" style="margin-top:0">
       <label class="full">Datum<input id="bDate" type="date" value="${ymd(now)}"></label>
@@ -6017,8 +6077,9 @@ function renderProg(){
     </div>
     <button class="savebtn" id="bSave">Eintragen</button>
     ${bw.length?`<div class="pch" style="margin-top:16px"><b>Gewichtsverlauf</b><small>${fd1(bw[bw.length-1].w)} kg ${diffTxt('w')}</small></div>${lineChart(bw.slice(-20).map(b=>({v:b.w})),'#c6ff3d')}`:''}
+    ${kf.length>1?`<div class="pch" style="margin-top:16px"><b>${LX('Körperfett','Body fat')}</b><small>${fd1(kf[kf.length-1].kf)} % ${diffTxt('kf')}</small></div>${lineChart(kf.slice(-20).map(b=>({v:b.kf})),'#ff9a48')}`:''}
     ${BODY.length?`<div class="mgrid">${MEAS.map(([k,n,u])=>{const xs=BODY.filter(b=>b[k]);return xs.length?`<div><small>${n}</small><b>${fd1(xs[xs.length-1][k])} ${u}</b>${diffTxt(k)}</div>`:'';}).join('')}</div>
-      <details class="info" style="margin-top:12px"><summary>Alle Einträge (${BODY.length})</summary>${[...BODY].reverse().map(b=>`<div class="brow"><span>${fmtD(parseD(b.date))}</span><span>${MEAS.filter(([k])=>b[k]).map(([k,n,u])=>`${n.slice(0,5)} ${fd1(b[k])}`).join(' · ')}</span><button data-bdel="${b.date}">✕</button></div>`).join('')}</details>`:'<p class="muted">Trag regelmäßig (z. B. jeden Montag morgens) dein Gewicht ein – das neueste Gewicht wird automatisch für deinen Kalorien- und Eiweißbedarf übernommen.</p>'}
+      <details class="info" style="margin-top:12px"><summary>Alle Einträge (${BODY.length})</summary>${[...BODY].reverse().map(b=>`<div class="brow"><span>${fmtD(parseD(b.date))}</span><span>${MEAS.filter(([k])=>b[k]).map(([k,n,u])=>`${k==='kf'?LX('Fett','Fat'):n.slice(0,5)} ${fd1(b[k])}`).join(' · ')}</span><button data-bdel="${b.date}">✕</button></div>`).join('')}</details>`:'<p class="muted">Trag regelmäßig (z. B. jeden Montag morgens) dein Gewicht ein – das neueste Gewicht wird automatisch für deinen Kalorien- und Eiweißbedarf übernommen.</p>'}
   </div>
 
   <h3 class="vh">📸 Fortschrittsfotos</h3>
@@ -6040,11 +6101,11 @@ function renderProg(){
   $('bSave').onclick=()=>{ const date=$('bDate').value||ymd(new Date()), e={date}; let any=false;
     MEAS.forEach(([k])=>{ const v=numDE($('b_'+k).value); if(v>0){ e[k]=v; any=true; } });
     if(!any){ toast2('Bitte mindestens einen Wert eintragen'); return; }
-    const i=BODY.findIndex(b=>b.date===date); if(i>=0) BODY[i]=Object.assign(BODY[i],e); else BODY.push(e);
+    const i=BODY.findIndex(b=>b.date===date); if(i>=0){ BODY[i]=Object.assign(BODY[i],e); for(const k in BODY[i].hk||{}) if(k in e) delete BODY[i].hk[k]; } else BODY.push(e); /* von Hand Eingetragenes überschreibt die Waage nicht mehr */
     BODY.sort((a,b)=>a.date<b.date?-1:1); saveBody();
-    const lw=[...BODY].reverse().find(b=>b.w); if(lw&&typeof prof==='object'){ prof.w=String(lw.w); saveProf(); }
+    const lw=[...BODY].reverse().find(b=>b.w); if(lw&&typeof prof==='object') wgProf(lw.w);
     toast2('Eingetragen ✓'); checkBadges(); renderProg(); };
-  document.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=()=>{ if(!confirm('Eintrag löschen?')) return; BODY=BODY.filter(x=>x.date!==b.dataset.bdel); saveBody(); renderProg(); });
+  document.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=()=>{ if(!confirm('Eintrag löschen?')) return; wgDel(b.dataset.bdel); BODY=BODY.filter(x=>x.date!==b.dataset.bdel); saveBody(); const lw=[...BODY].reverse().find(x=>x.w); if(wgOn()&&lw) wgProf(lw.w); renderProg(); });
   // Rechner
   const pl=()=>{ const kg=numDE($('plKg').value), bar=+$('plBar').value; const r=kg>0?platesFor(kg,bar):null;
     $('plOut').innerHTML=!(kg>0)?'':!r?`Zielgewicht ist leichter als die Stange.`:`Pro Seite: <b>${platesTxt(r)}</b>${r.rest>0.01?`<br><small>Rest ${fd1(r.rest*2)} kg nicht mit Standard-Scheiben möglich</small>`:''}`; };
@@ -6078,6 +6139,7 @@ function renderSettings(){
   <div class="pcard"><div class="langsw"><button data-lang="de" class="${LANG==='de'?'on':''}">🇩🇪 Deutsch</button><button data-lang="en" class="${XL==='en'?'on':''}">🇬🇧 English</button><button data-lang="es" class="${XL==='es'?'on':''}">🇪🇸 Español</button><button data-lang="tr" class="${XL==='tr'?'on':''}">🇹🇷 Türkçe</button><button data-lang="fr" class="${XL==='fr'?'on':''}">🇫🇷 Français</button><button data-lang="it" class="${XL==='it'?'on':''}">🇮🇹 Italiano</button><button data-lang="pl" class="${XL==='pl'?'on':''}">🇵🇱 Polski</button><button data-lang="ru" class="${XL==='ru'?'on':''}">🇷🇺 Русский</button></div></div>
   ${mcHealthOk()?`<h3 class="vh">❤️ Apple Health</h3>
   <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setHealth" ${localStorage.getItem('mc_health')==='0'?'':'checked'} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Trainings, Läufe und Radtouren in Apple Health speichern – füllt auch die Aktivitätsringe deiner Apple Watch','Save workouts, runs and rides to Apple Health – also fills your Apple Watch Activity rings')}</label></div>`:''}
+  ${wgPlug()?`<div class="pcard" style="margin-top:10px"><button class="savebtn sec2" style="margin-top:0" onclick="wgOpen()">⚖️ ${wgOn()?LX('Waage: verbunden ✓','Scale: connected ✓'):LX('Waage verbinden','Connect your scale')}</button></div>`:''}
   ${WB()?`<h3 class="vh">⌚ Apple Watch</h3>
   <div class="pcard"><label style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="setWatch" ${localStorage.getItem('mc_watch')==='0'?'':'checked'} style="width:22px;height:22px;accent-color:var(--acc)"> ${LX('Training automatisch auf der Apple Watch starten – Puls live im Training und im Dashboard','Start workouts on your Apple Watch automatically – live heart rate in the workout and dashboard')}</label></div>`:''}
   <h3 class="vh">🔊 ${LX('Deine Coach-Stimme','Your coach voice')}</h3>
