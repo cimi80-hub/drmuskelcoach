@@ -948,6 +948,14 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   .hero .hfig.hvid video{position:relative;width:118px;height:168px;object-fit:cover;object-position:50% 25%;border-radius:16px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.5)}
   .hero .hfig.h3d::before{content:'';position:absolute;inset:8% 4%;background:radial-gradient(circle,rgba(255,59,48,.28),transparent 65%);filter:blur(6px)}
   .hero .hfig.h3d img{position:relative;width:168px;height:168px;margin:0 -28px;transform-origin:50% 80%;object-fit:contain;animation:heroBreath 3.2s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+  /* Kacheln verschieben: lange drücken, dann ziehen */
+  .qg3 .qbtn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .tileedit .qg3 .qbtn{touch-action:none;animation:tileWig .3s ease-in-out infinite alternate}.tileedit .qg3 .qbtn:nth-child(even){animation-delay:-.15s}
+  .tileedit .qg3 .qbtn.drag{animation:none;z-index:5;transition:none;border-color:var(--acc);box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:.95}
+  @keyframes tileWig{from{rotate:-.9deg}to{rotate:.9deg}}
+  @media(prefers-reduced-motion:reduce){.tileedit .qg3 .qbtn{animation:none;border-style:dashed}}
+  #tileDone{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:15;padding:12px 26px;border-radius:999px;background:var(--acc);color:#111;font-weight:800;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.5);white-space:nowrap}
+  .tileedit #tileDone{display:block}
   /* Startseite auf dem Handy ohne Scrollen: Kopfkarte klein, die Kacheln teilen sich den Platz bis zur unteren Leiste */
   @media(max-width:600px) and (orientation:portrait){
     #vHome .homefit{display:flex;flex-direction:column;margin-top:-6px;min-height:calc(100vh - 159px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - 159px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
@@ -1101,6 +1109,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
     </div>
     <a class="todayfood" id="todayFood" href="ernaehrung.html" hidden></a>
     <a class="todayfood" id="todaySteps" href="#" hidden></a>
+    <button type="button" id="tileDone">Fertig</button>
     <button type="button" class="todayfood" id="chalCard" translate="no" hidden></button>
     </div>
     <section id="testerCampaign" class="pc" hidden></section>
@@ -3462,6 +3471,32 @@ function setView(v){
 }
 $('tabbar').onclick=e=>{const b=e.target.closest('button'); if(b) setView(b.dataset.v);};
 document.querySelector('.qgrid').onclick=e=>{const b=e.target.closest('[data-go]'); if(!b) return; setView(b.dataset.go); if(b.dataset.go==='prof'){ try{ ptShow(calc(prof)?'B':'P'); }catch(x){} window.scrollTo({top:0}); } }; /* Kachel „Kalorien & Makros“ öffnet immer den Bedarf, nicht den zuletzt offenen Reiter */
+/* Kacheln auf Start wie App-Symbole verschieben: lange drücken, ziehen, „Fertig“ (oder daneben tippen). Reihenfolge in mc_tiles; neue Kacheln kommen ans Ende. */
+(function(){ const g=document.querySelector('.qg3'), root=document.documentElement; if(!g) return;
+  const key=b=>b.id||b.dataset.go||b.getAttribute('href'), tiles=()=>[...g.querySelectorAll('.qbtn')], on=()=>root.classList.contains('tileedit');
+  try{ const o=JSON.parse(localStorage.getItem('mc_tiles')||'[]'), at=b=>{ const i=o.indexOf(key(b)); return i<0?999:i; }; if(o.length) tiles().sort((a,b)=>at(a)-at(b)).forEach(b=>g.appendChild(b)); }catch(e){}
+  tiles().forEach(b=>b.draggable=false);
+  let d=null, timer=0, dropped=0;
+  const end=()=>root.classList.remove('tileedit'), pos=b=>[b.offsetLeft,b.offsetTop];
+  const lift=()=>{ d.up=true; d.b.classList.add('drag'); };
+  const place=()=>{ d.b.style.transform=`translate(${d.x-d.x0-d.b.offsetLeft+d.ox}px,${d.y-d.y0-d.b.offsetTop+d.oy}px) scale(1.06)`; };
+  const drop=()=>{ clearTimeout(timer); if(!d) return; if(d.up){ d.b.classList.remove('drag'); d.b.style.transform=''; dropped=Date.now(); try{ localStorage.setItem('mc_tiles',JSON.stringify(tiles().map(key))); }catch(e){} } d=null; };
+  g.addEventListener('pointerdown',e=>{ const b=e.target.closest('.qbtn'); if(!b||!e.isPrimary||e.button) return; drop();
+    d={b,id:e.pointerId,x0:e.pageX,y0:e.pageY,x:e.pageX,y:e.pageY,ox:b.offsetLeft,oy:b.offsetTop,up:false};
+    if(on()){ lift(); return; }
+    timer=setTimeout(()=>{ if(!d) return; root.classList.add('tileedit'); lift(); place(); try{ navigator.vibrate&&navigator.vibrate(20); }catch(x){} },450); });
+  addEventListener('pointermove',e=>{ if(!d||e.pointerId!==d.id) return; d.x=e.pageX; d.y=e.pageY;
+    if(!d.up){ if(Math.hypot(d.x-d.x0,d.y-d.y0)>10) drop(); return; }
+    const p=g.offsetParent.getBoundingClientRect(), x=e.clientX-p.left, y=e.clientY-p.top, all=tiles();
+    const t=all.find(b=>b!==d.b&&b.offsetWidth&&x>=b.offsetLeft&&x<b.offsetLeft+b.offsetWidth&&y>=b.offsetTop&&y<b.offsetTop+b.offsetHeight);
+    if(t){ const was=new Map(all.map(b=>[b,pos(b)])); all.indexOf(t)>all.indexOf(d.b)?t.after(d.b):t.before(d.b);
+      all.forEach(b=>{ if(b===d.b||!b.animate) return; const [ax,ay]=was.get(b), [bx,by]=pos(b); if(ax!==bx||ay!==by) b.animate([{transform:`translate(${ax-bx}px,${ay-by}px)`},{transform:'none'}],{duration:180,easing:'ease-out'}); }); }
+    place(); });
+  addEventListener('pointerup',drop); addEventListener('pointercancel',drop);
+  g.addEventListener('touchmove',e=>{ if(d&&d.up){ e.preventDefault(); e.stopPropagation(); } },{passive:false}); /* Seite beim Ziehen festhalten */
+  g.addEventListener('contextmenu',e=>{ if(d||on()) e.preventDefault(); });
+  document.addEventListener('click',e=>{ if(!on()) return; if(e.target.closest('.tabbar')){ end(); return; } /* Tippen öffnet beim Verschieben nichts */
+    e.preventDefault(); e.stopPropagation(); if(e.target.id==='tileDone'||(!e.target.closest('.qg3')&&Date.now()-dropped>400)) end(); },true); })();
 if(location.hash==='#bedarf'){ setTimeout(()=>{ try{ setView('prof'); window.history.replaceState(null,'',location.pathname+location.search); }catch(e){} },400); } // Link aus Ernährung › Ziele
 function toast2(t){const el=$('toast2'); el.textContent=t; el.classList.add('on'); clearTimeout(toast2.t); toast2.t=setTimeout(()=>el.classList.remove('on'),1800);}
 $('nav').onclick=e=>{const b=e.target.closest('button'); if(b) setView(b.dataset.v);};
@@ -6424,7 +6459,7 @@ function gcalUrl(rt){ const w=SCHED.wd.length?SCHED.wd:[0], d=nextDateFor(w[0]),
 async function deliverFile(blob,name,title){
   try{ const file=new File([blob],name,{type:blob.type}); if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title}); return true; } }catch(e){ if(e&&e.name==='AbortError') return false; }
   const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(url); a.remove();},4000); return true; }
-const BAK_KEYS=['mc_sup','mc_sup_log','mc_runs','mc_fr','mc_log','mc_plan','mc_prof','mc_sched','mc_favs','mc_body','mc_badges','mc_chal','mc_rem','mc_look','mc_tests','mc_opts','mc_dev_codes','mc_avatar'];
+const BAK_KEYS=['mc_tiles','mc_sup','mc_sup_log','mc_runs','mc_fr','mc_log','mc_plan','mc_prof','mc_sched','mc_favs','mc_body','mc_badges','mc_chal','mc_rem','mc_look','mc_tests','mc_opts','mc_dev_codes','mc_avatar'];
 async function makeBackup(){ const data={}; BAK_KEYS.forEach(k=>{ const v=localStorage.getItem(k); if(v!==null) data[k]=v; });
   const photos=await photoAll(); const obj={app:'muskel-coach',v:1,date:new Date().toISOString(),data,photos};
   const ok=await deliverFile(new Blob([JSON.stringify(obj)],{type:'application/json'}),'muskel-coach-backup-'+ymd(new Date())+'.json','Muskel-Coach Backup');
