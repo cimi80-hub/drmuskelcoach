@@ -17,7 +17,7 @@ function app(prof, werte = {}, { alt = false, body = [] } = {}) {
     Capacitor: { Plugins: { Health: H, WatchBridge: { addListener: (n, f) => { z.waage = f; }, scaleStart: async o => { z.ble.push(o); }, scaleStop: async () => { z.ble.push('stop'); }, scaleConnect: async o => { z.ble.push(o); return { ok: true }; }, scaleWrite: async o => { z.ble.push(o); } } }, PluginHeaders: [{ name: 'WatchBridge', methods: [{ name: alt ? 'scaleStart' : 'scaleConnect' }] }, { name: 'Health', methods: alt ? [{ name: 'saveWorkout' }] : [{ name: 'bodySamples' }] }] },
     prof: { sex: 'm', age: '35', h: '180', w: '95', goal: 'def', tempo: '0.5', steps: '5000', job: 'sitz', ...prof }, BODY: body, SCHED: { wd: [1, 3, 5] }, plan: { days: [] }, kcalDay: () => 0, view: '', MC: { pro: true },
     ymd: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, fd1: v => String(Math.round(v * 10) / 10).replace('.', ','), LX: d => d, esc: x => x, fmtD: String,
-    $: () => null, saveProf() { o.mc_prof = JSON.stringify(w.prof); }, saveBody() {}, mcSaveBedarf(r) { z.bedarf = r; }, calcToday: p => w.calc(p), toast2: t => z.toast.push(t), renderProg() {}, renderSummary() {} };
+    $: () => null, saveProf() { o.mc_prof = JSON.stringify(w.prof); }, saveBody() {}, mcSaveBedarf(r) { z.bedarf = r; }, calcToday: p => w.calc(p), toast2: t => z.toast.push(t), renderProg() {}, renderWaage() {}, renderSummary() {} };
   w.window = w; vm.createContext(w); vm.runInContext(code, w); return Object.assign(z, { w, o, S: () => JSON.parse(o.mc_waage || '{}') });
 }
 /* Waage der Marke finden und verbinden */
@@ -146,4 +146,13 @@ test('Weitere Marken lesen ihr Gewicht', () => {
 });
 test('Kommt nichts an, zeigt die Karte nach 30 Sekunden die empfangenen Daten', () => {
   const a = app(); a.w.wgPick('hume'); a.w.wgBtStart(true); a.waage({ ad: { id: 'y', n: 'Smart Scale', s: ['FFB0'], m: '0102' } }); assert.doesNotMatch(a.w.wgBtHTML(), /Foto/); a.jetzt += 31e3; assert.match(a.w.wgBtHTML(), /Foto von diesen Daten.*Smart Scale FFB0 0102/s); assert.equal(a.ble.length, 1);
+});
+test('Eigene Kachel: Zu- und Abnahme je Zeitraum', () => {
+  const b = (t, w) => ({ date: t, w }), body = [b('2026-10-20', 95), b('2026-12-30', 93.5), b('2027-01-20', 92), b('2027-01-31', 91.4)];
+  const a = app({ goal: 'ab' }, {}, { body }); vm.runInContext(teil('let WG_R=90', 'function renderWaage()') + ';this.wgDiff=wgDiff', a.w);
+  const d = n => a.w.wgDiff(body, n, new Date(HEUTE)); assert.deepEqual([7, 30, 90, 0].map(d), [-0.6, -2.1, -3.6, -3.6]);
+  /* ohne ältere oder ohne neue Messung keine Zahl */
+  assert.equal(a.w.wgDiff(body.slice(3), 0, new Date(HEUTE)), null); assert.equal(a.w.wgDiff(body.slice(0, 3), 7, new Date(HEUTE)), null);
+  const h = a.w.wgStat(); assert.match(h, /3,6 kg abgenommen/); assert.match(h, /<svg/); a.w.BODY = []; assert.equal(a.w.wgStat(), '');
+  assert.match(html, /data-go="waage"/); assert.doesNotMatch(teil('function renderProg(){', "\n}\n"), /wgCard|bSave|photoBox/);
 });
