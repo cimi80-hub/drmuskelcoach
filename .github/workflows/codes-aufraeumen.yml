@@ -1,0 +1,41 @@
+name: Freischalt-Codes – nicht eingelöste löschen
+# Nur manuell. Zählt immer, löscht nur mit loeschen=true. Eingelöste Codes bleiben. Gibt nur Anzahlen aus, nie Codes oder Namen.
+# Rückgängig: wrangler d1 time-travel (Zeitpunkt steht in der Zusammenfassung).
+on:
+  workflow_dispatch:
+    inputs:
+      bis:
+        description: 'Nur Codes, die bis dahin erstellt wurden (UTC, z. B. 2026-12-31T15:28:11Z)'
+        required: true
+      loeschen:
+        description: 'Wirklich löschen? (sonst nur zählen)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  codes:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BIS: ${{ inputs.bis }}
+      LOESCHEN: ${{ inputs.loeschen }}
+    steps:
+      - name: Werte bereinigen
+        run: for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do t=$(printf '%s' "${!v}" | tr -d '[:space:]"'"'"); echo "::add-mask::$t"; echo "$v=$t" >> $GITHUB_ENV; done
+      - name: Zählen und löschen
+        run: |
+          set -euo pipefail
+          [[ "$BIS" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "::error::Zeitpunkt ungültig"; exit 1; }
+          MS=$(( $(date -u -d "$BIS" +%s) * 1000 + 999 ))
+          npm i -g wrangler@4 >/dev/null 2>&1
+          q() { wrangler d1 execute muskel-coach-db --remote --json --command "$1" | jq -ce '.[0].results'; }
+          # Offen = laut Tabelle und laut Einlöse-Zähler (c-…) nie benutzt
+          OFFEN="redeemed IS NULL AND COALESCE(created, 0) <= $MS AND NOT EXISTS (SELECT 1 FROM counters WHERE k = 'c-' || codes.code AND v > 0)"
+          stand() { q "SELECT COUNT(*) AS gesamt, COUNT(redeemed) AS eingeloest, COALESCE(SUM($OFFEN), 0) AS zu_loeschen, (SELECT v FROM counters WHERE k = 'unlocks') AS zaehler_freischaltungen FROM codes"; }
+          echo "Zeitpunkt vorher: $(date -u +%FT%TZ)" | tee -a $GITHUB_STEP_SUMMARY
+          echo "vorher: $(stand)" | tee -a $GITHUB_STEP_SUMMARY
+          [ "$LOESCHEN" = "true" ] || exit 0
+          q "DELETE FROM codes WHERE $OFFEN" >/dev/null
+          echo "nachher: $(stand)" | tee -a $GITHUB_STEP_SUMMARY
