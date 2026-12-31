@@ -6171,5 +6171,10 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"Весов нет в списке? Нажми эту кнопку, затем коснись весов ногой и выбери устройство, которое появится. Закрой приложение и на других телефонах, иначе они удерживают весы.",
 "This browser does not support Bluetooth scales. Open Dr. Muskel Coach in Google Chrome. Your profile and entries are stored in this browser only, so you set them up again in Chrome.":"Этот браузер не поддерживает Bluetooth-весы. Открой Dr. Muskel Coach в Google Chrome. Профиль и записи хранятся только в этом браузере, в Chrome их нужно настроить заново.",
 "Open in Google Chrome":"Открыть в Google Chrome",
-"Or enter your weight manually below.":"Или введи вес вручную ниже."
+"Or enter your weight manually below.":"Или введи вес вручную ниже.",
+"Connect your scale directly, full version cheaper":"Весы напрямую, полная версия дешевле",
+"Scale directly via Bluetooth":"Весы напрямую по Bluetooth",
+"many brands send your weight to your profile without the manufacturer’s app, and your calorie goal updates itself. Body fat comes via Apple Health":"многие марки передают вес в профиль без приложения производителя, а цель по калориям пересчитывается. Процент жира приходит через Apple Здоровье",
+"New tile for your scale":"Новая плитка для весов",
+"see exactly how much you have gained or lost":"видно, сколько именно набрано или сброшено"
 }});}

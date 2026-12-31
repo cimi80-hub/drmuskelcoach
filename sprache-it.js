@@ -6165,5 +6165,10 @@ MC_SPRACHE({lang:'it',loc:'it-IT',cmd:{annulla:'undo'},
 "Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"La bilancia non è nell’elenco? Tocca questo pulsante, poi tocca la bilancia con il piede e scegli il dispositivo che compare. Chiudi l’app anche sugli altri telefoni, altrimenti tengono occupata la bilancia.",
 "This browser does not support Bluetooth scales. Open Dr. Muskel Coach in Google Chrome. Your profile and entries are stored in this browser only, so you set them up again in Chrome.":"Questo browser non supporta le bilance Bluetooth. Apri Dr. Muskel Coach in Google Chrome. Profilo e dati sono salvati solo in questo browser, in Chrome li imposti di nuovo.",
 "Open in Google Chrome":"Apri in Google Chrome",
-"Or enter your weight manually below.":"Oppure inserisci il peso a mano qui sotto."
+"Or enter your weight manually below.":"Oppure inserisci il peso a mano qui sotto.",
+"Connect your scale directly, full version cheaper":"Collega la bilancia direttamente, versione completa più economica",
+"Scale directly via Bluetooth":"Bilancia direttamente via Bluetooth",
+"many brands send your weight to your profile without the manufacturer’s app, and your calorie goal updates itself. Body fat comes via Apple Health":"molte marche inviano il peso al profilo senza l’app del produttore e l’obiettivo calorico si aggiorna. Il grasso corporeo arriva tramite Apple Salute",
+"New tile for your scale":"Nuovo riquadro per la bilancia",
+"see exactly how much you have gained or lost":"vedi esattamente quanto hai preso o perso"
 }});}

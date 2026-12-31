@@ -6154,5 +6154,10 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"Tartın listede yok mu? Bu düğmeye dokun, sonra tartıya ayağınla dokun ve yeni beliren cihazı seç. Uygulamayı diğer telefonlarda da kapat, yoksa tartıyı meşgul ederler.",
 "This browser does not support Bluetooth scales. Open Dr. Muskel Coach in Google Chrome. Your profile and entries are stored in this browser only, so you set them up again in Chrome.":"Bu tarayıcı Bluetooth tartıları desteklemiyor. Dr. Muskel Coach’u Google Chrome’da aç. Profilin ve kayıtların yalnızca bu tarayıcıda, Chrome’da yeniden oluşturursun.",
 "Open in Google Chrome":"Google Chrome’da aç",
-"Or enter your weight manually below.":"Ya da kilonu aşağıya elle gir."
+"Or enter your weight manually below.":"Ya da kilonu aşağıya elle gir.",
+"Connect your scale directly, full version cheaper":"Tartını doğrudan bağla, tam sürüm daha uygun",
+"Scale directly via Bluetooth":"Tartı doğrudan Bluetooth ile",
+"many brands send your weight to your profile without the manufacturer’s app, and your calorie goal updates itself. Body fat comes via Apple Health":"Birçok marka kilonu üreticinin uygulaması olmadan profiline gönderir, kalori hedefin yeniden hesaplanır. Vücut yağı Apple Sağlık üzerinden gelir",
+"New tile for your scale":"Tartın için yeni kutu",
+"see exactly how much you have gained or lost":"Ne kadar aldığını veya verdiğini tam olarak gör"
 }});}
