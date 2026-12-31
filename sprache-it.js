@@ -6113,5 +6113,8 @@ MC_SPRACHE({lang:'it',loc:'it-IT',cmd:{annulla:'undo'},
 "Please keep still …":"Resta fermo …",
 "Connected to the scale. Please keep still …":"Collegato alla bilancia. Resta fermo …",
 "Step on the scale barefoot now.":"Sali ora a piedi nudi sulla bilancia.",
-"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Apri Dr. Muskel Coach e sali sulla bilancia. Profilo e obiettivo giornaliero usano subito il nuovo peso."
+"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Apri Dr. Muskel Coach e sali sulla bilancia. Profilo e obiettivo giornaliero usano subito il nuovo peso.",
+"Directly via Bluetooth":"Direttamente via Bluetooth",
+"Via Apple Health":"Tramite Apple Health",
+"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"Nell’app Hume attiva Apple Health in Profilo › Connected Apps. Hume non specifica esattamente quali valori condivide."
 }});}
