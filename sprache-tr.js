@@ -6092,7 +6092,6 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Tap “Update now” here.":"Burada “Şimdi güncelle”ye dokun.",
 "{} kg measured: please confirm under Progress":"{} kg ölçüldü: lütfen İlerleme bölümünde onayla",
 "Connect directly via Bluetooth":"Bluetooth ile doğrudan bağlan",
-"For the Renpho R-A012, without the Renpho app. Only weight comes directly. Body fat still comes through the Renpho app and Apple Health.":"Renpho R-A012 için, Renpho uygulaması olmadan. Doğrudan yalnızca kilo gelir. Vücut yağı yine Renpho uygulaması ve Apple Sağlık üzerinden gelir.",
 "This is very different from your profile. Was that you?":"Bu, profilinden çok farklı. Sen miydin?",
 "Yes, use it":"Evet, kullan",
 "No, discard":"Hayır, sil",
@@ -6105,5 +6104,9 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Dr. Muskel Coach’u aç ve tartıya çık. Profilin ve günlük hedefin yeni kilonu hemen kullanır.",
 "Directly via Bluetooth":"Doğrudan Bluetooth ile",
 "Via Apple Health":"Apple Health üzerinden",
-"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"Hume uygulamasında Apple Health’i Profil › Connected Apps altında aç. Hume tam olarak hangi değerleri paylaştığını belirtmiyor."
+"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"Hume uygulamasında Apple Health’i Profil › Connected Apps altında aç. Hume tam olarak hangi değerleri paylaştığını belirtmiyor.",
+"Without the manufacturer’s app. Only weight comes directly, body fat still comes through Apple Health.":"Üreticinin uygulaması olmadan. Doğrudan yalnızca kilo gelir, vücut yağı Apple Health üzerinden gelmeye devam eder.",
+"Tested with the Renpho R-A012, other Renpho models are new.":"Renpho R-A012 ile test edildi, diğer Renpho modelleri yeni eklendi.",
+"New: the direct connection has not been tested with this brand yet. If it does not work, use Apple Health.":"Yeni: Doğrudan bağlantı bu markayla henüz test edilmedi. Çalışmazsa Apple Health’i kullan.",
+"No weight arriving? Send us a photo of this data:":"Kilo gelmiyor mu? Bize bu verilerin fotoğrafını gönder:"
 }});}
