@@ -6102,5 +6102,8 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Please keep still …":"Lütfen kıpırdama …",
 "Connected to the scale. Please keep still …":"Tartıya bağlandı. Lütfen kıpırdama …",
 "Step on the scale barefoot now.":"Şimdi çıplak ayakla tartıya çık.",
-"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Dr. Muskel Coach’u aç ve tartıya çık. Profilin ve günlük hedefin yeni kilonu hemen kullanır."
+"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Dr. Muskel Coach’u aç ve tartıya çık. Profilin ve günlük hedefin yeni kilonu hemen kullanır.",
+"Directly via Bluetooth":"Doğrudan Bluetooth ile",
+"Via Apple Health":"Apple Health üzerinden",
+"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"Hume uygulamasında Apple Health’i Profil › Connected Apps altında aç. Hume tam olarak hangi değerleri paylaştığını belirtmiyor."
 }});}

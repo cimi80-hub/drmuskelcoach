@@ -6119,5 +6119,8 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Please keep still …":"Стой спокойно …",
 "Connected to the scale. Please keep still …":"Весы подключены. Стой спокойно …",
 "Step on the scale barefoot now.":"Встань на весы босиком.",
-"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Открой Dr. Muskel Coach и встань на весы. Профиль и дневная цель сразу учтут новый вес."
+"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Открой Dr. Muskel Coach и встань на весы. Профиль и дневная цель сразу учтут новый вес.",
+"Directly via Bluetooth":"Напрямую по Bluetooth",
+"Via Apple Health":"Через Apple Health",
+"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"В приложении Hume включи Apple Health в разделе Профиль › Connected Apps. Hume не указывает точно, какие значения передаёт."
 }});}

@@ -6117,5 +6117,8 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Please keep still …":"Stój nieruchomo …",
 "Connected to the scale. Please keep still …":"Połączono z wagą. Stój nieruchomo …",
 "Step on the scale barefoot now.":"Stań teraz boso na wadze.",
-"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Otwórz Dr. Muskel Coach i stań na wadze. Profil i cel dzienny od razu uwzględnią nową wagę."
+"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Otwórz Dr. Muskel Coach i stań na wadze. Profil i cel dzienny od razu uwzględnią nową wagę.",
+"Directly via Bluetooth":"Bezpośrednio przez Bluetooth",
+"Via Apple Health":"Przez Apple Health",
+"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"W aplikacji Hume włącz Apple Health w Profil › Connected Apps. Hume nie podaje dokładnie, które wartości udostępnia."
 }});}

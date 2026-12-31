@@ -94,6 +94,12 @@ test('Bluetooth: kurz vorher gespeicherte Messung zählt einmal, ältere nicht; 
 });
 test('Bluetooth: ohne passende App-Version kein Knopf; Trennen beendet die Suche', () => {
   assert.equal(app({}, {}, { alt: true }).w.wgBt(), null);
-  const a = app(); a.w.wgPick('renpho'); assert.match(a.w.wgCard(), /Direkt per Bluetooth verbinden/); a.w.wgPick('withings'); assert.doesNotMatch(a.w.wgCard(), /Bluetooth/);
+  const a = app(); a.w.wgPick('renpho'); assert.match(a.w.wgCard(), /Direkt per Bluetooth verbinden/); a.w.wgPick('withings'); assert.doesNotMatch(a.w.wgCard(), /Bluetooth verbinden/);
   a.w.wgBtStart(true); a.w.wgOff(); assert.equal(a.ble.at(-1), 'stop'); assert.equal(a.w.wgOn(), false); a.ble.length = 0; a.w.wgBtStart(); assert.equal(a.ble.length, 0);
+});
+
+test('Markenliste: jede Marke einzeln, Hume mit Hinweis, ohne Bluetooth keine Gruppen', () => {
+  const a = app(); a.w.wgPick('hume'); const h = a.w.wgCard(); assert.match(h, /<optgroup label="Direkt per Bluetooth"><option value="renpho" >RENPHO<\/option><\/optgroup>/); assert.match(h, /Hume Health<\/b>/); assert.match(h, /Connected Apps/);
+  const v = [...h.matchAll(/<option value="([^"]*)"/g)].map(m => m[1]); assert.equal(new Set(v).size, v.length); assert.equal(v.length, 25);
+  const b = app({}, {}, { alt: true }); b.w.wgPick('beurer'); assert.doesNotMatch(b.w.wgCard(), /optgroup|Connected Apps/);
 });
