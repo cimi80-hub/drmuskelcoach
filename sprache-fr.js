@@ -6085,7 +6085,7 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Tap “Connect your scale” here and allow all values.":"Touche ici « Connecter ta balance » et autorise toutes les valeurs.",
 "Your scale":"Ta balance",
 "connected ✓":"connectée ✓",
-"New measurements are added automatically when you open the app. Your profile and daily goal use the new weight right away.":"Les nouvelles mesures s’ajoutent automatiquement à l’ouverture de l’app. Ton profil et ton objectif du jour utilisent aussitôt le nouveau poids.",
+"After weighing, briefly open your scale’s app so it passes the measurement to Apple Health. Then the values arrive here automatically, and your profile and daily goal use the new weight right away.":"Après la pesée, ouvre brièvement l’app de ta balance pour qu’elle transmette la mesure à Apple Santé. Les valeurs arrivent ensuite ici automatiquement, et ton profil et ton objectif du jour utilisent aussitôt le nouveau poids.",
 "Your chosen deficit stays, and total expenditure is checked against your real progress once a week.":"Le déficit choisi reste, et la dépense totale est comparée une fois par semaine à ta progression réelle.",
 "Please choose":"Choisis",
 "Other scale":"Autre balance",

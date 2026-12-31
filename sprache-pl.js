@@ -6090,7 +6090,7 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Tap “Connect your scale” here and allow all values.":"Stuknij tutaj „Połącz swoją wagę” i zezwól na wszystkie wartości.",
 "Your scale":"Twoja waga",
 "connected ✓":"połączona ✓",
-"New measurements are added automatically when you open the app. Your profile and daily goal use the new weight right away.":"Nowe pomiary dodają się automatycznie po otwarciu aplikacji. Profil i cel dzienny od razu uwzględniają nową wagę.",
+"After weighing, briefly open your scale’s app so it passes the measurement to Apple Health. Then the values arrive here automatically, and your profile and daily goal use the new weight right away.":"Po ważeniu otwórz na chwilę aplikację wagi, aby przekazała pomiar do Apple Zdrowie. Potem wartości pojawią się tu automatycznie, a profil i cel dzienny od razu uwzględnią nową wagę.",
 "Your chosen deficit stays, and total expenditure is checked against your real progress once a week.":"Wybrany deficyt pozostaje, a całkowity wydatek jest raz w tygodniu porównywany z rzeczywistymi postępami.",
 "Please choose":"Wybierz",
 "Other scale":"Inna waga",
