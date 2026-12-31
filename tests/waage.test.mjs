@@ -62,3 +62,11 @@ test('Grenzen: nie unter die Mindestkalorien, nicht unter 18, nicht bei anderem 
   const y = app({ age: '17' }); y.o.mc_waage = JSON.stringify({ on: true, k: -200, kk: 'def' }); assert.equal(y.w.calc(y.w.prof).parts.waage, 0);
   const z = app({ goal: 'aufbau' }); z.o.mc_waage = JSON.stringify({ on: true, k: -200, kk: 'def' }); assert.equal(z.w.calc(z.w.prof).parts.waage, 0);
 });
+test('Heute von Hand eingetragen, danach gewogen: die Waage zählt; später von Hand korrigiert: der Handwert bleibt', async () => {
+  const a = app({}, { weight: [m(0, 90)] }, { body: [{ date: '2027-01-31', w: 95 }] }); await a.w.wgSync(true); assert.equal(a.w.BODY[0].w, 90); assert.equal(a.w.prof.w, '90');
+  const b = app({}, { weight: [m(0, 90)] }, { body: [{ date: '2027-01-31', w: 95, m: HEUTE - 6e4 }] }); await b.w.wgSync(true); assert.equal(b.w.BODY[0].w, 95); assert.match(b.w.wgCard(), /90 kg/);
+});
+test('Verbunden ohne Werte: Karte und Hinweis sagen, was fehlt', async () => {
+  const a = app({}, {}); await a.w.wgSync(true); assert.match(a.w.wgCard(), /liefert der App noch kein Gewicht/); assert.match(a.toast[0], /noch kein Gewicht/);
+  a.werte.weight = [m(0, 90)]; await a.w.wgSync(true); assert.doesNotMatch(a.w.wgCard(), /noch kein Gewicht/); assert.equal(a.w.prof.w, '90');
+});

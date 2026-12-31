@@ -6087,12 +6087,17 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "connected ✓":"connectée ✓",
 "New measurements are added automatically when you open the app. Your profile and daily goal use the new weight right away.":"Les nouvelles mesures s’ajoutent automatiquement à l’ouverture de l’app. Ton profil et ton objectif du jour utilisent aussitôt le nouveau poids.",
 "Your chosen deficit stays, and total expenditure is checked against your real progress once a week.":"Le déficit choisi reste, et la dépense totale est comparée une fois par semaine à ta progression réelle.",
-"No measurements found in Apple Health yet. Check these steps:":"Aucune mesure trouvée dans Apple Santé pour l’instant. Vérifie ces étapes :",
 "Please choose":"Choisis",
 "Other scale":"Autre balance",
 "Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.":"Fonctionne avec toute balance dont l’app partage ses valeurs avec Apple Santé. Sinon, saisis les valeurs ci-dessous.",
 "Update now":"Actualiser maintenant",
 "Disconnect scale":"Déconnecter la balance",
 "Scale: {} kg imported":"Balance : {} kg importés",
-"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"poids et masse grasse arrivent tout seuls dans ton profil via Apple Santé, et ton objectif calorique se recalcule"
+"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"poids et masse grasse arrivent tout seuls dans ton profil via Apple Santé, et ton objectif calorique se recalcule",
+"Apple Health has no weight for the app yet":"Apple Santé n’a pas encore de poids pour l’app",
+"Apple Health has not given the app any weight yet.":"Apple Santé n’a encore transmis aucun poids à l’app.",
+"Open Apple’s Health app and search for “Weight”. Is your measurement there?":"Ouvre l’app Santé d’Apple et cherche « Poids ». Ta mesure y est-elle ?",
+"No: turn on Apple Health in the scale app and allow it to write weight and body fat. Then weigh yourself again.":"Non : active Apple Santé dans l’app de la balance et autorise l’écriture du poids et de la masse grasse. Puis repèse-toi.",
+"Yes: in the Health app tap profile picture › Apps › Dr. Muskel Coach and turn on weight, body fat and lean mass.":"Oui : dans l’app Santé, touche photo de profil › Apps › Dr. Muskel Coach et active le poids, la masse grasse et la masse maigre.",
+"Tap “Update now” here.":"Touche ici « Actualiser maintenant »."
 }});}

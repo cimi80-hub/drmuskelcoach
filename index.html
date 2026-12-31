@@ -5900,31 +5900,31 @@ function wgDel(date){ const b=BODY.find(x=>x.date===date); if(!b||!b.hk) return;
 let wgBusy=false, wgT=0;
 async function wgSync(ask){ const H=wgPlug(), S0=wgS(); if(!H||!(ask||S0.on)||wgBusy||(!ask&&Date.now()-wgT<5000)) return false; wgBusy=true;
   try{ const now=new Date(), first=!S0.t, d=await H.bodySamples({start:+addD(now,first?-90:-Math.max(7,Math.ceil((now-S0.t)/864e5)+1)),ask:!!ask});
-    const S=wgS(); if(!ask&&!S.on) return false; S.on=true; let neu=0;
+    const S=wgS(); if(!ask&&!S.on) return false; S.on=true; let neu=0; const heute=ymd(now), g=(d.weight||[]).filter(x=>x.v>=25&&x.v<=350).sort((a,b)=>b.t-a.t)[0]; if(g){ S.lw={v:Math.round(g.v*10)/10,t:g.t}; S.src=g.src; }
     for(const [k,list,f,lo,hi] of [['w',d.weight,1,25,350],['kf',d.fat,100,2,75],['mm',d.lean,1,15,200]]) for(const x of [...(list||[])].sort((a,b)=>a.t-b.t)){
       const v=Math.round(x.v*f*10)/10, date=ymd(new Date(x.t)); if(!(v>=lo&&v<=hi)||x.t>+now+6e4||x.t<=((S.del||{})[date]||0)) continue;
       let e=BODY.find(b=>b.date===date); if(!e){ e={date,hk:{}}; BODY.push(e); }
-      const hk=e.hk||{}; if(e[k]&&!hk[k]||hk[k]>=x.t&&e[k]===v) continue;
-      e[k]=v; e.hk=Object.assign(hk,{[k]:x.t}); neu++; if(k==='w'&&x.t>=(S.t||0)){ S.t=x.t; S.src=x.src; } }
+      const hk=e.hk||{}; if(e[k]&&!hk[k]&&(e.m?e.m>=x.t:date!==heute)||hk[k]>=x.t&&e[k]===v) continue;
+      e[k]=v; e.hk=Object.assign(hk,{[k]:x.t}); neu++; if(k==='w'&&x.t>=(S.t||0)) S.t=x.t; }
     if(neu){ BODY.sort((a,b)=>a.date<b.date?-1:1); saveBody(); }
     const l=[...BODY].reverse().find(b=>b.w), t=l&&l.hk&&l.hk.w, nw=!!(t&&t>(S.pw||0)&&now-t<30*864e5); if(nw){ S.pw=t; prof.w=String(l.w); }
     const k0=S.k; wgAdapt(S,now); for(const x in S.del||{}) if(now-S.del[x]>120*864e5) delete S.del[x];
     wgSave(S); wgT=Date.now(); if(nw) wgProf(l.w); else if(S.k!==k0) try{ mcSaveBedarf(calcToday(prof)); }catch(e){}
     if(nw||neu||ask||S.k!==k0){ const A=document.activeElement, tippt=A&&/^(INPUT|SELECT|TEXTAREA)$/.test(A.tagName)&&A.id!=='wgApp';
       if(!tippt&&view==='prog'&&MC.pro) renderProg(); else if(view==='prof'){ if(!tippt) fillForm(); renderResults(); } else if(view==='home') renderSummary(); }
-    if(nw) toast2('⚖️ '+LX(`Waage: ${fd1(l.w)} kg übernommen`,`Scale: ${fd1(l.w)} kg imported`));
+    if(nw) toast2('⚖️ '+LX(`Waage: ${fd1(l.w)} kg übernommen`,`Scale: ${fd1(l.w)} kg imported`)); else if(ask&&!S.lw) toast2(LX('Apple Health liefert noch kein Gewicht','Apple Health has no weight for the app yet'));
     return true;
   }catch(e){ if(ask) toast2(LX('Apple Health antwortet nicht','Apple Health is not responding')); return false; }finally{ wgBusy=false; } }
 function wgOpen(){ setView('prog'); const c=$('wgCard'); if(c) c.scrollIntoView({block:'center'}); }
 function wgOff(){ const S=wgS(); S.on=false; S.k=0; S.ks=''; wgSave(S); try{ mcSaveBedarf(calcToday(prof)); }catch(e){} renderProg(); }
 function wgPick(v){ const S=wgS(); S.app=v; wgSave(S); renderProg(); }
 function wgCard(){ if(!wgPlug()) return ''; const S=wgS(), a=WG_APPS.find(x=>x[0]===S.app), app=a&&a[2]||LX('App deiner Waage','your scale’s app');
-  const last=[...BODY].reverse().find(b=>b.hk&&b.hk.w);
+  const last=S.lw, kf=[...BODY].reverse().find(b=>b.hk&&b.hk.kf);
   const steps=`<ol style="margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.5"><li>${LX('Wiege dich einmal mit dieser App:','Weigh yourself once with this app:')} <b>${esc(app)}</b></li><li>${LX('Öffne Apples Health-App › Profilbild › Apps, wähle dort die Waagen-App und erlaube Gewicht und Körperfett.','Open Apple’s Health app › profile picture › Apps, choose the scale app there and allow weight and body fat.')}</li><li>${LX('Tippe hier auf „Waage verbinden“ und erlaube alle Werte.','Tap “Connect your scale” here and allow all values.')}</li></ol>`;
   return `<div class="pc" id="wgCard"><div class="pch"><b>⚖️ ${LX('Deine Waage','Your scale')}</b>${S.on?`<small style="color:var(--acc)">${LX('verbunden ✓','connected ✓')}</small>`:''}</div>
-    ${S.on?(last?`<p style="font-size:14px;margin:8px 0 0"><b>${fd1(last.w)} kg</b>${last.kf?` · <b>${fd1(last.kf)} %</b> ${LX('Körperfett','Body fat')}`:''} · ${fmtD(parseD(last.date))}${S.src?' · '+esc(S.src):''}</p>
+    ${S.on?(last?`<p style="font-size:14px;margin:8px 0 0"><b>${fd1(last.v)} kg</b>${kf?` · <b>${fd1(kf.kf)} %</b> ${LX('Körperfett','Body fat')}`:''} · ${fmtD(new Date(last.t))}${S.src?' · '+esc(S.src):''}</p>
       <p class="muted">${LX('Neue Messungen kommen beim Öffnen der App automatisch dazu. Profil und Tagesziel rechnen sofort mit dem neuen Gewicht.','New measurements are added automatically when you open the app. Your profile and daily goal use the new weight right away.')}${wgKey(prof)&&!(+prof.age<18)?' '+LX('Dein gewähltes Defizit bleibt, der Gesamtumsatz wird einmal pro Woche mit deinem echten Verlauf abgeglichen.','Your chosen deficit stays, and total expenditure is checked against your real progress once a week.'):''}</p>`
-      :`<p class="muted">${LX('Noch keine Messwerte in Apple Health gefunden. Prüfe diese Schritte:','No measurements found in Apple Health yet. Check these steps:')}</p>${steps}`)
+      :`<p style="font-size:14px;margin:8px 0 0">⚠️ <b>${LX('Apple Health liefert der App noch kein Gewicht.','Apple Health has not given the app any weight yet.')}</b></p><ol style="margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.5"><li>${LX('Öffne Apples Health-App und suche nach „Gewicht“. Steht deine Messung dort?','Open Apple’s Health app and search for “Weight”. Is your measurement there?')}</li><li>${LX('Nein: Schalte in der Waagen-App Apple Health ein und erlaube das Schreiben von Gewicht und Körperfett. Wiege dich dann noch einmal.','No: turn on Apple Health in the scale app and allow it to write weight and body fat. Then weigh yourself again.')}</li><li>${LX('Ja: Tippe in der Health-App auf Profilbild › Apps › Dr. Muskel Coach und schalte Gewicht, Körperfett und Magermasse ein.','Yes: in the Health app tap profile picture › Apps › Dr. Muskel Coach and turn on weight, body fat and lean mass.')}</li><li>${LX('Tippe hier auf „Jetzt abrufen“.','Tap “Update now” here.')}</li></ol>`)
      :`<div class="form" style="margin-top:8px"><label class="full">${LX('Marke','Brand')}<select id="wgApp" onchange="wgPick(this.value)">${S.app===undefined?`<option value="-" selected disabled>${LX('Bitte wählen','Please choose')}</option>`:''}${WG_APPS.map(x=>`<option value="${x[0]}" ${S.app===x[0]?'selected':''}>${x[1]||LX('Andere Waage','Other scale')}</option>`).join('')}</select></label></div>${S.app===undefined?'':steps}
       <p class="muted">${LX('Klappt mit jeder Waage, deren App Werte an Apple Health gibt. Sonst trägst du die Werte unten ein.','Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.')}</p>`}
     ${S.on?`<button class="savebtn sec2" onclick="wgSync(true)">${LX('Jetzt abrufen','Update now')}</button><button class="savebtn sec2" onclick="wgOff()">${LX('Waage trennen','Disconnect scale')}</button>`:`<button class="savebtn" style="margin-top:12px" ${S.app===undefined?'hidden':''} onclick="wgSync(true)">${LX('Waage verbinden','Connect your scale')}</button>`}</div>`; }
@@ -6098,7 +6098,7 @@ function renderProg(){
     <div class="form" style="margin-top:8px"><label>Gewicht (kg)<input id="rmKg" inputmode="decimal" value="60"></label><label>Wiederholungen<input id="rmR" inputmode="numeric" value="8"></label></div>
     <div class="calcout" id="rmOut"></div></div>`;
   // Körper speichern
-  $('bSave').onclick=()=>{ const date=$('bDate').value||ymd(new Date()), e={date}; let any=false;
+  $('bSave').onclick=()=>{ const date=$('bDate').value||ymd(new Date()), e={date,m:Date.now()}; let any=false;
     MEAS.forEach(([k])=>{ const v=numDE($('b_'+k).value); if(v>0){ e[k]=v; any=true; } });
     if(!any){ toast2('Bitte mindestens einen Wert eintragen'); return; }
     const i=BODY.findIndex(b=>b.date===date); if(i>=0){ BODY[i]=Object.assign(BODY[i],e); for(const k in BODY[i].hk||{}) if(k in e) delete BODY[i].hk[k]; } else BODY.push(e); /* von Hand Eingetragenes überschreibt die Waage nicht mehr */
