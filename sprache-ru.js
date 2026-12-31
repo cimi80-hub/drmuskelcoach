@@ -6092,7 +6092,7 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Tap “Connect your scale” here and allow all values.":"Нажми здесь «Подключить весы» и разреши все значения.",
 "Your scale":"Твои весы",
 "connected ✓":"подключены ✓",
-"New measurements are added automatically when you open the app. Your profile and daily goal use the new weight right away.":"Новые измерения добавляются автоматически при открытии приложения. Профиль и дневная цель сразу учитывают новый вес.",
+"After weighing, briefly open your scale’s app so it passes the measurement to Apple Health. Then the values arrive here automatically, and your profile and daily goal use the new weight right away.":"После взвешивания ненадолго открой приложение весов, чтобы оно передало измерение в Apple Здоровье. Затем данные появятся здесь автоматически, а профиль и дневная цель сразу учтут новый вес.",
 "Your chosen deficit stays, and total expenditure is checked against your real progress once a week.":"Выбранный дефицит остаётся, а общий расход раз в неделю сверяется с реальным прогрессом.",
 "Please choose":"Выбери",
 "Other scale":"Другие весы",
