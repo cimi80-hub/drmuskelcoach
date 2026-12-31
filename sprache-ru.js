@@ -6164,10 +6164,12 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "The browser may not use Bluetooth. Turn Bluetooth on and allow the browser “Nearby devices”, on older phones also location.":"Браузеру не разрешён Bluetooth. Включи Bluetooth и разреши браузеру «Устройства поблизости», на старых телефонах также геолокацию.",
 "The connection to the scale was lost. Close the manufacturer’s app completely and try again.":"Связь с весами прервалась. Полностью закрой приложение производителя и попробуй ещё раз.",
 "This device does not match the chosen brand.":"Это устройство не подходит к выбранной марке.",
-"The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"Прямое подключение к весам работает в Chrome или Samsung Internet, но не в этом браузере. Введи вес ниже.",
 "To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Чтобы взвеситься, нажми «Взвеситься сейчас», коротко коснись весов ногой и выбери их в списке. Профиль и дневная цель сразу учтут новый вес.",
 "Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Сначала полностью закрой приложение производителя. Напрямую приходит только вес. Новое на Android: это подключение проверено ещё не со всеми весами.",
 "Your brand is missing? Then enter your weight below.":"Твоей марки нет? Тогда введи вес ниже.",
 "Show all Bluetooth devices":"Показать все устройства Bluetooth",
-"Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"Весов нет в списке? Нажми эту кнопку, затем коснись весов ногой и выбери устройство, которое появится. Закрой приложение и на других телефонах, иначе они удерживают весы."
+"Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"Весов нет в списке? Нажми эту кнопку, затем коснись весов ногой и выбери устройство, которое появится. Закрой приложение и на других телефонах, иначе они удерживают весы.",
+"This browser does not support Bluetooth scales. Open Dr. Muskel Coach in Google Chrome. Your profile and entries are stored in this browser only, so you set them up again in Chrome.":"Этот браузер не поддерживает Bluetooth-весы. Открой Dr. Muskel Coach в Google Chrome. Профиль и записи хранятся только в этом браузере, в Chrome их нужно настроить заново.",
+"Open in Google Chrome":"Открыть в Google Chrome",
+"Or enter your weight manually below.":"Или введи вес вручную ниже."
 }});}
