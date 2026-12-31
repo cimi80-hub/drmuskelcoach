@@ -1455,7 +1455,7 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Please enter a number between {} and {}.":"Saisis un nombre entre {} et {}.",
 "Please fill this in.":"Remplis ce champ.",
 "✅ Profile set up – let’s go!":"✅ Profil prêt – c’est parti !",
-"‹ Training":"‹ Entraînement",
+"‹ Overview":"‹ Aperçu",
 "eaten":"mangé",
 "goal":"objectif",
 "Protein":"Protéines",

@@ -1460,7 +1460,7 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Please enter a number between {} and {}.":"Wpisz liczbę od {} do {}.",
 "Please fill this in.":"Wypełnij to pole.",
 "✅ Profile set up – let’s go!":"✅ Profil ustawiony – zaczynamy!",
-"‹ Training":"‹ Trening",
+"‹ Overview":"‹ Przegląd",
 "eaten":"zjedzone",
 "goal":"cel",
 "Protein":"Białko",
