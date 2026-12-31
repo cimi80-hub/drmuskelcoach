@@ -188,7 +188,8 @@ test('Android: Renpho am Dienst erkannt, Abbruch wird dreimal versucht, falsche 
   const b = android({ '180A': ['2A29'] }, { app: 'hume' }); b.w.wgBtStart(true); await ruhig(); assert.match(b.w.wgCard(), /passt nicht zur gewählten Marke/); assert.ok(!b.S().bt);
   const c = android({}, { wahl: Object.assign(new Error(), { name: 'NotFoundError' }) }); c.w.wgBtStart(true); await ruhig(); assert.match(c.w.wgCard(), /Keine Waage ausgewählt/);
   assert.match(c.w.wgCard(), /Alle Bluetooth-Geräte zeigen/); vm.runInContext('WG_WEB.alle=true;wgBtStart(true)', c.w); await ruhig(); assert.equal(c.frage[1].acceptAllDevices, true); assert.equal(c.frage[1].filters, undefined);
-  c.w.navigator = {}; assert.match(c.w.wgCard(), /Chrome oder Samsung Internet/);
+  c.w.navigator = {}; assert.match(c.w.wgCard(), /In Google Chrome öffnen/);
+  const e = android({}, { wahl: Object.assign(new Error('Web Bluetooth is not supported on this platform.'), { name: 'NotFoundError' }) }); assert.doesNotMatch(e.w.wgCard(), /In Google Chrome/); e.w.wgBtStart(true); await ruhig(); assert.match(e.w.wgCard(), /In Google Chrome öffnen/);
 });
 test('iPhone nutzt nie den Weg über den Browser', () => {
   const a = app(); a.w.navigator = { bluetooth: { requestDevice() { throw new Error('nie'); } } }; a.w.IS_ANDROID = true;

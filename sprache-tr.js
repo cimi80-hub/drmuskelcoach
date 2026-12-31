@@ -6147,10 +6147,12 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "The browser may not use Bluetooth. Turn Bluetooth on and allow the browser “Nearby devices”, on older phones also location.":"Tarayıcının Bluetooth izni yok. Bluetooth’u aç ve tarayıcıya “Yakındaki cihazlar” iznini ver, eski telefonlarda konum iznini de ver.",
 "The connection to the scale was lost. Close the manufacturer’s app completely and try again.":"Tartıyla bağlantı kesildi. Üreticinin uygulamasını tamamen kapat ve tekrar dene.",
 "This device does not match the chosen brand.":"Bu cihaz seçilen markaya uymuyor.",
-"The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"Tartıya doğrudan bağlantı Chrome veya Samsung Internet’te çalışır, bu tarayıcıda çalışmaz. Kilonu aşağıya gir.",
 "To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Tartılmak için “Şimdi tartıl”a dokun, tartıya ayağınla kısaca dokun ve listeden seç. Profilin ve günlük hedefin yeni kiloyu hemen kullanır.",
 "Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Önce üreticinin uygulamasını tamamen kapat. Doğrudan yalnızca kilo gelir. Android’de yeni: Bu bağlantı henüz her tartıyla test edilmedi.",
 "Your brand is missing? Then enter your weight below.":"Markan yok mu? O zaman kilonu aşağıya gir.",
 "Show all Bluetooth devices":"Tüm Bluetooth cihazlarını göster",
-"Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"Tartın listede yok mu? Bu düğmeye dokun, sonra tartıya ayağınla dokun ve yeni beliren cihazı seç. Uygulamayı diğer telefonlarda da kapat, yoksa tartıyı meşgul ederler."
+"Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"Tartın listede yok mu? Bu düğmeye dokun, sonra tartıya ayağınla dokun ve yeni beliren cihazı seç. Uygulamayı diğer telefonlarda da kapat, yoksa tartıyı meşgul ederler.",
+"This browser does not support Bluetooth scales. Open Dr. Muskel Coach in Google Chrome. Your profile and entries are stored in this browser only, so you set them up again in Chrome.":"Bu tarayıcı Bluetooth tartıları desteklemiyor. Dr. Muskel Coach’u Google Chrome’da aç. Profilin ve kayıtların yalnızca bu tarayıcıda, Chrome’da yeniden oluşturursun.",
+"Open in Google Chrome":"Google Chrome’da aç",
+"Or enter your weight manually below.":"Ya da kilonu aşağıya elle gir."
 }});}
