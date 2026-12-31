@@ -6094,12 +6094,17 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "connected ✓":"подключены ✓",
 "New measurements are added automatically when you open the app. Your profile and daily goal use the new weight right away.":"Новые измерения добавляются автоматически при открытии приложения. Профиль и дневная цель сразу учитывают новый вес.",
 "Your chosen deficit stays, and total expenditure is checked against your real progress once a week.":"Выбранный дефицит остаётся, а общий расход раз в неделю сверяется с реальным прогрессом.",
-"No measurements found in Apple Health yet. Check these steps:":"В Apple Здоровье пока нет измерений. Проверь эти шаги:",
 "Please choose":"Выбери",
 "Other scale":"Другие весы",
 "Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.":"Работает с любыми весами, приложение которых передаёт данные в Apple Здоровье. Иначе введи значения ниже.",
 "Update now":"Обновить сейчас",
 "Disconnect scale":"Отключить весы",
 "Scale: {} kg imported":"Весы: получено {} кг",
-"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"вес и процент жира сами попадают в профиль через Apple Здоровье, а цель по калориям пересчитывается"
+"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"вес и процент жира сами попадают в профиль через Apple Здоровье, а цель по калориям пересчитывается",
+"Apple Health has no weight for the app yet":"В Apple Здоровье пока нет веса для приложения",
+"Apple Health has not given the app any weight yet.":"Apple Здоровье ещё не передало приложению вес.",
+"Open Apple’s Health app and search for “Weight”. Is your measurement there?":"Открой приложение «Здоровье» от Apple и найди «Вес». Есть ли там твоё измерение?",
+"No: turn on Apple Health in the scale app and allow it to write weight and body fat. Then weigh yourself again.":"Нет: включи Apple Здоровье в приложении весов и разреши запись веса и процента жира. Затем взвесься ещё раз.",
+"Yes: in the Health app tap profile picture › Apps › Dr. Muskel Coach and turn on weight, body fat and lean mass.":"Да: в «Здоровье» нажми фото профиля › Приложения › Dr. Muskel Coach и включи вес, процент жира и безжировую массу.",
+"Tap “Update now” here.":"Нажми здесь «Обновить сейчас»."
 }});}

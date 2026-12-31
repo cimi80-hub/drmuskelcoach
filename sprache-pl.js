@@ -6092,12 +6092,17 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "connected ✓":"połączona ✓",
 "New measurements are added automatically when you open the app. Your profile and daily goal use the new weight right away.":"Nowe pomiary dodają się automatycznie po otwarciu aplikacji. Profil i cel dzienny od razu uwzględniają nową wagę.",
 "Your chosen deficit stays, and total expenditure is checked against your real progress once a week.":"Wybrany deficyt pozostaje, a całkowity wydatek jest raz w tygodniu porównywany z rzeczywistymi postępami.",
-"No measurements found in Apple Health yet. Check these steps:":"Nie znaleziono jeszcze pomiarów w Apple Zdrowie. Sprawdź te kroki:",
 "Please choose":"Wybierz",
 "Other scale":"Inna waga",
 "Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.":"Działa z każdą wagą, której aplikacja przekazuje wartości do Apple Zdrowie. W innym razie wpisz wartości poniżej.",
 "Update now":"Aktualizuj teraz",
 "Disconnect scale":"Odłącz wagę",
 "Scale: {} kg imported":"Waga: zaimportowano {} kg",
-"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"masa ciała i tkanka tłuszczowa trafiają same do profilu przez Apple Zdrowie, a cel kalorii przelicza się na nowo"
+"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"masa ciała i tkanka tłuszczowa trafiają same do profilu przez Apple Zdrowie, a cel kalorii przelicza się na nowo",
+"Apple Health has no weight for the app yet":"Apple Zdrowie nie ma jeszcze wagi dla aplikacji",
+"Apple Health has not given the app any weight yet.":"Apple Zdrowie nie przekazało jeszcze aplikacji żadnej wagi.",
+"Open Apple’s Health app and search for “Weight”. Is your measurement there?":"Otwórz aplikację Zdrowie firmy Apple i wyszukaj „Waga”. Czy jest tam Twój pomiar?",
+"No: turn on Apple Health in the scale app and allow it to write weight and body fat. Then weigh yourself again.":"Nie: włącz Apple Zdrowie w aplikacji wagi i zezwól na zapisywanie wagi i tkanki tłuszczowej. Potem zważ się ponownie.",
+"Yes: in the Health app tap profile picture › Apps › Dr. Muskel Coach and turn on weight, body fat and lean mass.":"Tak: w aplikacji Zdrowie stuknij zdjęcie profilowe › Aplikacje › Dr. Muskel Coach i włącz wagę, tkankę tłuszczową i beztłuszczową masę ciała.",
+"Tap “Update now” here.":"Stuknij tutaj „Aktualizuj teraz”."
 }});}
