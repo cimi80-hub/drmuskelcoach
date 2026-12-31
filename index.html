@@ -949,6 +949,24 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   .hero .hfig.hvid video{position:relative;width:118px;height:168px;object-fit:cover;object-position:50% 25%;border-radius:16px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.5)}
   .hero .hfig.h3d::before{content:'';position:absolute;inset:8% 4%;background:radial-gradient(circle,rgba(255,59,48,.28),transparent 65%);filter:blur(6px)}
   .hero .hfig.h3d img{position:relative;width:168px;height:168px;margin:0 -28px;transform-origin:50% 80%;object-fit:contain;animation:heroBreath 3.2s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+  /* Startseite auf dem Handy ohne Scrollen: Kopfkarte klein, die Kacheln teilen sich den Platz bis zur unteren Leiste */
+  @media(max-width:600px) and (orientation:portrait){
+    #vHome .homefit{display:flex;flex-direction:column;margin-top:-6px;min-height:calc(100vh - 153px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - 153px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+    #vHome .hero{margin:0;grid-template-columns:84px 1fr;gap:10px;padding:6px 10px 6px 6px}
+    #vHome .hero .hfig svg,#vHome .hero .hfig.hvid video{width:84px;height:106px}
+    #vHome .hero .hfig.h3d{height:106px}#vHome .hero .hfig.h3d img{width:106px;height:106px;margin:0 -11px}
+    #vHome .hero small,#vHome .hero h2 br,#vHome .hero .mini4+.go{display:none}
+    #vHome .hero h2{font-size:clamp(19px,5.6vw,24px);margin:0}#vHome .hero h2 span{margin-left:.25em}
+    #vHome .hero .quote{font-size:13px;line-height:1.25;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    #vHome .hero .mini4{gap:1px 10px;margin-top:4px;line-height:1.35}
+    #vHome .qgrid.qg3{flex:1;margin-top:8px;gap:6px;align-content:stretch;max-height:620px}
+    #vHome .qg3 .qbtn.qbtn{min-height:0;padding:3px 2px;gap:2px}
+    #vHome .qg3 .qbtn.qbtn i{--k:clamp(24px,calc((100vh - 578px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.16),40px);width:var(--k);height:var(--k);font-size:calc(var(--k)*.55);border-radius:10px}
+    #vHome .qg3 .qbtn.qbtn b{font-size:clamp(12px,3.2vw,13px);line-height:1.15}
+    #vHome .todayfood{margin-top:8px;padding:7px 12px}#vHome .daycard{margin-top:8px}#vHome .daycard .todayfood{margin:0}
+    #vHome .todayfood .tbar{margin-top:3px}#vHome .daycard .todayfood:not([hidden])+.todayfood{padding-top:0}
+    #vHome .todayfood>span{font-size:15px}
+  }
   @keyframes heroBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
   .bfhome{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:14px 14px 13px 16px;border-radius:18px;background:linear-gradient(135deg,#ff3d00,#ff8a00 55%,#ffb300);color:#fff;text-align:left;box-shadow:0 8px 26px rgba(255,90,0,.4),inset 0 1px 0 rgba(255,255,255,.35)}
   .bfhome .bfl{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -1061,6 +1079,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
   <div id="nav" hidden></div>
 
   <section class="view" id="vHome">
+    <div class="homefit">
     <div id="summary"></div>
     <h3 class="vh sr">Schnellzugriff</h3>
     <div class="qgrid qg3">
@@ -1083,6 +1102,7 @@ body.hastier #demoPill{display:none!important} #vHome .sharecard{display:none!im
     <div class="daycard"><a class="todayfood" id="todayFood" href="ernaehrung.html" hidden></a>
     <a class="todayfood" id="todaySteps" href="#" hidden></a></div>
     <button type="button" class="todayfood" id="chalCard" translate="no" hidden></button>
+    </div>
     <section id="testerCampaign" class="pc" hidden></section>
     <div id="saleBox"></div>
     <div id="nagBox"></div><div id="acctHome"></div><div id="revHome" translate="no"></div>
