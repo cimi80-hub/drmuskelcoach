@@ -6071,5 +6071,10 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Free, also with the Lite version.":"Za darmo, także w wersji Lite.",
 "Open training plan":"Otwórz plan treningowy",
 "Share picture":"Udostępnij obraz",
-"✅ You’re in!":"✅ Bierzesz udział!"
+"✅ You’re in!":"✅ Bierzesz udział!",
+"Full version now cheaper per month":"Pełna wersja taniej na miesiąc",
+"Monthly subscription":"Abonament miesięczny",
+"the price is much lower, the first 7 days stay free":"cena jest dużo niższa, pierwsze 7 dni nadal za darmo",
+"Apple Watch":"Apple Watch",
+"if you discard a workout on iPhone, the watch no longer saves it to Apple Health":"gdy odrzucisz trening na iPhonie, zegarek nie zapisze go już w Apple Zdrowie"
 }});}

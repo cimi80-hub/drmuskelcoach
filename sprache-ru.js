@@ -6073,5 +6073,10 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Free, also with the Lite version.":"Бесплатно, в том числе в версии Lite.",
 "Open training plan":"Открыть план тренировок",
 "Share picture":"Поделиться картинкой",
-"✅ You’re in!":"✅ Ты участвуешь!"
+"✅ You’re in!":"✅ Ты участвуешь!",
+"Full version now cheaper per month":"Полная версия дешевле на месяц",
+"Monthly subscription":"Подписка на месяц",
+"the price is much lower, the first 7 days stay free":"цена заметно ниже, первые 7 дней по-прежнему бесплатно",
+"Apple Watch":"Apple Watch",
+"if you discard a workout on iPhone, the watch no longer saves it to Apple Health":"если отменить тренировку на iPhone, часы больше не сохраняют её в Apple Здоровье"
 }});}
