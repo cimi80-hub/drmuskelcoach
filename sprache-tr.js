@@ -6056,5 +6056,10 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Free, also with the Lite version.":"Ücretsiz, Lite sürümüyle de.",
 "Open training plan":"Antrenman planını aç",
 "Share picture":"Resmi paylaş",
-"✅ You’re in!":"✅ Katıldın!"
+"✅ You’re in!":"✅ Katıldın!",
+"Full version now cheaper per month":"Aylık tam sürüm artık daha uygun",
+"Monthly subscription":"Aylık abonelik",
+"the price is much lower, the first 7 days stay free":"fiyat çok daha düşük, ilk 7 gün yine ücretsiz",
+"Apple Watch":"Apple Watch",
+"if you discard a workout on iPhone, the watch no longer saves it to Apple Health":"iPhone’da sildiğin antrenmanı saat artık Apple Sağlık’a kaydetmez"
 }});}

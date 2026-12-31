@@ -6066,5 +6066,10 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Free, also with the Lite version.":"Gratuit, aussi avec la version Lite.",
 "Open training plan":"Ouvrir le programme",
 "Share picture":"Partager l’image",
-"✅ You’re in!":"✅ Tu participes !"
+"✅ You’re in!":"✅ Tu participes !",
+"Full version now cheaper per month":"Version complète moins chère au mois",
+"Monthly subscription":"Abonnement mensuel",
+"the price is much lower, the first 7 days stay free":"le prix baisse nettement, les 7 premiers jours restent gratuits",
+"Apple Watch":"Apple Watch",
+"if you discard a workout on iPhone, the watch no longer saves it to Apple Health":"si tu supprimes une séance sur l’iPhone, la montre ne l’enregistre plus dans Apple Santé"
 }});}
