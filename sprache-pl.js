@@ -6104,5 +6104,18 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Open Apple’s Health app and search for “Weight”. Is your measurement there?":"Otwórz aplikację Zdrowie firmy Apple i wyszukaj „Waga”. Czy jest tam Twój pomiar?",
 "No: turn on Apple Health in the scale app and allow it to write weight and body fat. Then weigh yourself again.":"Nie: włącz Apple Zdrowie w aplikacji wagi i zezwól na zapisywanie wagi i tkanki tłuszczowej. Potem zważ się ponownie.",
 "Yes: in the Health app tap profile picture › Apps › Dr. Muskel Coach and turn on weight, body fat and lean mass.":"Tak: w aplikacji Zdrowie stuknij zdjęcie profilowe › Aplikacje › Dr. Muskel Coach i włącz wagę, tkankę tłuszczową i beztłuszczową masę ciała.",
-"Tap “Update now” here.":"Stuknij tutaj „Aktualizuj teraz”."
+"Tap “Update now” here.":"Stuknij tutaj „Aktualizuj teraz”.",
+"{} kg measured: please confirm under Progress":"Zmierzono {} kg: potwierdź w Postępach",
+"Connect directly via Bluetooth":"Połącz bezpośrednio przez Bluetooth",
+"For the Renpho R-A012, without the Renpho app. Only weight comes directly. Body fat still comes through the Renpho app and Apple Health.":"Dla Renpho R-A012, bez aplikacji Renpho. Bezpośrednio trafia tylko masa ciała. Tkanka tłuszczowa nadal przez aplikację Renpho i Apple Zdrowie.",
+"This is very different from your profile. Was that you?":"To mocno odbiega od Twojego profilu. Czy to Ty?",
+"Yes, use it":"Tak, użyj",
+"No, discard":"Nie, odrzuć",
+"Bluetooth is blocked for the app. Turn it on in iPhone Settings under Dr. Muskel Coach.":"Bluetooth jest zablokowany dla aplikacji. Włącz go w Ustawieniach iPhone’a w pozycji Dr. Muskel Coach.",
+"Bluetooth is off. Turn it on on your iPhone.":"Bluetooth jest wyłączony. Włącz go w iPhonie.",
+"Weigh now":"Zważ się teraz",
+"Please keep still …":"Stój nieruchomo …",
+"Connected to the scale. Please keep still …":"Połączono z wagą. Stój nieruchomo …",
+"Step on the scale barefoot now.":"Stań teraz boso na wadze.",
+"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Otwórz Dr. Muskel Coach i stań na wadze. Profil i cel dzienny od razu uwzględnią nową wagę."
 }});}

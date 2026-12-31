@@ -6099,5 +6099,18 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Open Apple’s Health app and search for “Weight”. Is your measurement there?":"Ouvre l’app Santé d’Apple et cherche « Poids ». Ta mesure y est-elle ?",
 "No: turn on Apple Health in the scale app and allow it to write weight and body fat. Then weigh yourself again.":"Non : active Apple Santé dans l’app de la balance et autorise l’écriture du poids et de la masse grasse. Puis repèse-toi.",
 "Yes: in the Health app tap profile picture › Apps › Dr. Muskel Coach and turn on weight, body fat and lean mass.":"Oui : dans l’app Santé, touche photo de profil › Apps › Dr. Muskel Coach et active le poids, la masse grasse et la masse maigre.",
-"Tap “Update now” here.":"Touche ici « Actualiser maintenant »."
+"Tap “Update now” here.":"Touche ici « Actualiser maintenant ».",
+"{} kg measured: please confirm under Progress":"{} kg mesurés : confirme sous Progrès",
+"Connect directly via Bluetooth":"Connecter directement en Bluetooth",
+"For the Renpho R-A012, without the Renpho app. Only weight comes directly. Body fat still comes through the Renpho app and Apple Health.":"Pour la Renpho R-A012, sans l’app Renpho. Seul le poids arrive directement. La masse grasse passe toujours par l’app Renpho et Apple Santé.",
+"This is very different from your profile. Was that you?":"C’est très différent de ton profil. Était-ce toi ?",
+"Yes, use it":"Oui, l’utiliser",
+"No, discard":"Non, ignorer",
+"Bluetooth is blocked for the app. Turn it on in iPhone Settings under Dr. Muskel Coach.":"Le Bluetooth est bloqué pour l’app. Active-le dans les Réglages de l’iPhone, sous Dr. Muskel Coach.",
+"Bluetooth is off. Turn it on on your iPhone.":"Le Bluetooth est désactivé. Active-le sur ton iPhone.",
+"Weigh now":"Me peser maintenant",
+"Please keep still …":"Ne bouge pas …",
+"Connected to the scale. Please keep still …":"Connecté à la balance. Ne bouge pas …",
+"Step on the scale barefoot now.":"Monte maintenant pieds nus sur la balance.",
+"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Ouvre Dr. Muskel Coach et monte sur la balance. Ton profil et ton objectif du jour utilisent aussitôt le nouveau poids."
 }});}

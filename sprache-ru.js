@@ -6106,5 +6106,18 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Open Apple’s Health app and search for “Weight”. Is your measurement there?":"Открой приложение «Здоровье» от Apple и найди «Вес». Есть ли там твоё измерение?",
 "No: turn on Apple Health in the scale app and allow it to write weight and body fat. Then weigh yourself again.":"Нет: включи Apple Здоровье в приложении весов и разреши запись веса и процента жира. Затем взвесься ещё раз.",
 "Yes: in the Health app tap profile picture › Apps › Dr. Muskel Coach and turn on weight, body fat and lean mass.":"Да: в «Здоровье» нажми фото профиля › Приложения › Dr. Muskel Coach и включи вес, процент жира и безжировую массу.",
-"Tap “Update now” here.":"Нажми здесь «Обновить сейчас»."
+"Tap “Update now” here.":"Нажми здесь «Обновить сейчас».",
+"{} kg measured: please confirm under Progress":"Измерено {} кг: подтверди в разделе «Прогресс»",
+"Connect directly via Bluetooth":"Подключить напрямую по Bluetooth",
+"For the Renpho R-A012, without the Renpho app. Only weight comes directly. Body fat still comes through the Renpho app and Apple Health.":"Для Renpho R-A012, без приложения Renpho. Напрямую приходит только вес. Процент жира по-прежнему через приложение Renpho и Apple Здоровье.",
+"This is very different from your profile. Was that you?":"Это сильно отличается от твоего профиля. Это ты?",
+"Yes, use it":"Да, использовать",
+"No, discard":"Нет, отклонить",
+"Bluetooth is blocked for the app. Turn it on in iPhone Settings under Dr. Muskel Coach.":"Bluetooth заблокирован для приложения. Включи его в Настройках iPhone в разделе Dr. Muskel Coach.",
+"Bluetooth is off. Turn it on on your iPhone.":"Bluetooth выключен. Включи его на iPhone.",
+"Weigh now":"Взвеситься сейчас",
+"Please keep still …":"Стой спокойно …",
+"Connected to the scale. Please keep still …":"Весы подключены. Стой спокойно …",
+"Step on the scale barefoot now.":"Встань на весы босиком.",
+"Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Открой Dr. Muskel Coach и встань на весы. Профиль и дневная цель сразу учтут новый вес."
 }});}
