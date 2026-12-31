@@ -1462,7 +1462,7 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Please enter a number between {} and {}.":"Введи число от {} до {}.",
 "Please fill this in.":"Заполни это поле.",
 "✅ Profile set up – let’s go!":"✅ Профиль готов – поехали!",
-"‹ Training":"‹ Тренировка",
+"‹ Overview":"‹ Обзор",
 "eaten":"съедено",
 "goal":"цель",
 "Protein":"Белки",
