@@ -6167,5 +6167,7 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"Прямое подключение к весам работает в Chrome или Samsung Internet, но не в этом браузере. Введи вес ниже.",
 "To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Чтобы взвеситься, нажми «Взвеситься сейчас», коротко коснись весов ногой и выбери их в списке. Профиль и дневная цель сразу учтут новый вес.",
 "Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Сначала полностью закрой приложение производителя. Напрямую приходит только вес. Новое на Android: это подключение проверено ещё не со всеми весами.",
-"Your brand is missing? Then enter your weight below.":"Твоей марки нет? Тогда введи вес ниже."
+"Your brand is missing? Then enter your weight below.":"Твоей марки нет? Тогда введи вес ниже.",
+"Show all Bluetooth devices":"Показать все устройства Bluetooth",
+"Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"Весов нет в списке? Нажми эту кнопку, затем коснись весов ногой и выбери устройство, которое появится. Закрой приложение и на других телефонах, иначе они удерживают весы."
 }});}

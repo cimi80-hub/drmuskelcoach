@@ -6008,17 +6008,17 @@ const WG_BT={renpho:['r55','qn'],arboleaf:['qn'],beurer:['bf'],etekcity:['etek',
 /* ===== Waage auf Android: gleiche Befehle und Ereignisse wie die iPhone-App (scaleStart/Connect/Write/Stop, „scale“), aber über Web Bluetooth.
    Der Browser verlangt jedes Mal einen Fingertipp und die Auswahl in seiner Liste; Gewicht aus Funkpaketen (xiaomi, zepp, okok) gibt er nicht heraus. */
 const wgNP=(...a)=>a.map(x=>({namePrefix:x})), wgSF=(...a)=>a.map(x=>({services:[x]}));
-const WG_WF={r55:()=>[{manufacturerData:[{companyIdentifier:0x1A10,dataPrefix:new Uint8Array([0,4,0,3])}]}], qn:()=>[...wgSF(0xFFF0,0xFFE0,0xAE00),...wgNP('QN-Scale','Renpho','RENPHO','renpho','Fit Plus','Arboleaf','arboleaf','FITINDEX','Feelfit')],
+const WG_WF={r55:()=>[{manufacturerData:[{companyIdentifier:0x1A10}]},...wgSF(0x1A10),...wgNP('R-A','ES-')], qn:()=>[...wgSF(0xFFF0,0xFFE0,0xAE00),...wgNP('QN-Scale','Renpho','RENPHO','renpho','Fit Plus','Arboleaf','arboleaf','FITINDEX','Feelfit')],
   cf:a=>a==='hume'?[...wgSF(0xFFF0),...wgNP('Body Pod','BODY POD','Hume','HUME')]:a==='eufy'?wgNP('eufy','Eufy','T91','Health Scale'):wgNP('Dara','DARA'), ac:()=>[...wgSF(0xFFB0),...wgNP('SWAN','swan','icomon','YG','FitTrack','FITTRACK')],
   etek:()=>wgNP('Etekcity','ETEKCITY'), bf:()=>wgNP('BEURER','Beurer','BF','SANITAS','Sanitas','SBF','AICDSCALE1','Libra','LIBRA'), yun:()=>wgNP('YUNMAI','Yunmai','yunmai'), med:()=>[...wgSF(0x78B2),...wgNP('013197','013198','0202B6','0203B')]};
 const wgWebFilter=app=>(WG_BT[app]||[]).flatMap(k=>WG_WF[k]?WG_WF[k](app):[]);
 const wgKurz=u=>/^0000....-0000-1000-8000-00805f9b34fb$/i.test(u)?u.slice(4,8).toUpperCase():String(u).toUpperCase();
-const WG_WEB={dev:null,n:0,mal:0,wahl:false,fehler:'',ch:{},q:Promise.resolve(),
+const WG_WEB={dev:null,n:0,mal:0,wahl:false,alle:false,fehler:'',grund:'',ch:{},q:Promise.resolve(),
   addListener(){}, /* Ereignisse gehen unten direkt an wgBtEvent */
   async scaleStart(ask){ if(!ask){ if(!this.dev||this.wahl) return; if(this.mal>=3) return this.aus('weg'); return this.verbinden(); }
-    const n=++this.n; this.fehler=''; this.mal=0; this.dev=null; this.wahl=true; let d=null;
-    try{ d=await navigator.bluetooth.requestDevice({filters:wgWebFilter(wgS().app||'renpho'),optionalServices:[0x1A10,0xFFF0,0xFFE0,0xFFE5,0xFFB0,0xAE00,0x78B2]}); }
-    catch(e){ this.wahl=false; if(n===this.n) this.aus(e&&e.name==='NotFoundError'&&!/adapter/i.test(e.message)?'leer':'sperre'); return; }
+    const n=++this.n; this.fehler=''; this.mal=0; this.dev=null; this.wahl=true; const alle=this.alle; this.alle=false; this.grund=''; let d=null;
+    try{ d=await navigator.bluetooth.requestDevice({...(alle?{acceptAllDevices:true}:{filters:wgWebFilter(wgS().app||'renpho')}),optionalServices:[0x1A10,0xFFF0,0xFFE0,0xFFE5,0xFFB0,0xAE00,0x78B2]}); }
+    catch(e){ this.wahl=false; this.grund=String(e&&e.message||e).slice(0,120); if(n===this.n) this.aus(e&&e.name==='NotFoundError'&&!/adapter/i.test(e.message)?'leer':'sperre'); return; }
     this.wahl=false; if(n!==this.n||!WB_S.on) return; this.dev=d; WB_S.seit=Date.now(); setTimeout(wgBtDraw,3e4); return this.verbinden(); },
   aus(f){ this.fehler=f; wgBtStop(); wgBtDraw(); },
   weg(n){ if(n!==this.n) return; this.n++; try{ this.dev.gatt.disconnect(); }catch(e){} wgBtEvent({state:'gone'}); },
@@ -6044,7 +6044,7 @@ function wgWebHTML(){ const S=wgS(), z=t=>`<p style="font-size:14px;margin:8px 0
     sperre:LX('Der Browser darf Bluetooth nicht nutzen. Schalte Bluetooth ein und erlaube dem Browser „Geräte in der Nähe“, auf älteren Handys auch den Standort.','The browser may not use Bluetooth. Turn Bluetooth on and allow the browser “Nearby devices”, on older phones also location.'),
     weg:LX('Die Verbindung zur Waage ist abgebrochen. Schließ die App des Herstellers ganz und versuch es noch einmal.','The connection to the scale was lost. Close the manufacturer’s app completely and try again.'),
     fremd:LX('Dieses Gerät passt nicht zur gewählten Marke.','This device does not match the chosen brand.')}[F];
-  return (fe?z('⚠️ '+fe):'')+`<button class="savebtn" style="margin-top:12px" onclick="wgBtStart(true)">⚖️ ${S.bt?LX('Jetzt wiegen','Weigh now'):LX('Waage verbinden','Connect your scale')}</button>`+roh; }
+  return (fe?z('⚠️ '+fe):'')+`<button class="savebtn" style="margin-top:12px" onclick="wgBtStart(true)">⚖️ ${S.bt?LX('Jetzt wiegen','Weigh now'):LX('Waage verbinden','Connect your scale')}</button>`+(F==='leer'||F==='fremd'?`<button class="savebtn sec2" onclick="WG_WEB.alle=true;wgBtStart(true)">${LX('Alle Bluetooth-Geräte zeigen','Show all Bluetooth devices')}</button><p class="muted">${LX('Die Waage steht nicht in der Liste? Tippe auf diesen Knopf, tippe dann die Waage mit dem Fuß an und wähle das Gerät, das dabei neu erscheint. Schließ die App auch auf anderen Handys, sonst halten sie die Waage fest.','Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.')}</p>`:'')+(F&&WG_WEB.grund?`<p class="muted" style="font-size:11px">${esc(WG_WEB.grund)}</p>`:'')+roh; }
 /* Karte „Deine Waage“ auf Android */
 function wgWebCard(){ const S=wgS(), kopf=an=>`<div class="pc" id="wgCard"><div class="pch"><b>⚖️ ${LX('Deine Waage','Your scale')}</b>${an?`<small style="color:var(--acc)">${LX('verbunden ✓','connected ✓')}</small>`:''}</div>`;
   if(!wgWebOK()) return kopf()+`<p class="muted">${LX('Die direkte Verbindung zur Waage geht in Chrome oder Samsung Internet, in diesem Browser nicht. Trag dein Gewicht hier unten ein.','The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.')}</p></div>`;
