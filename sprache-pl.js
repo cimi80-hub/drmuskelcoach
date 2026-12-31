@@ -6098,5 +6098,6 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.":"Działa z każdą wagą, której aplikacja przekazuje wartości do Apple Zdrowie. W innym razie wpisz wartości poniżej.",
 "Update now":"Aktualizuj teraz",
 "Disconnect scale":"Odłącz wagę",
-"Scale: {} kg imported":"Waga: zaimportowano {} kg"
+"Scale: {} kg imported":"Waga: zaimportowano {} kg",
+"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"masa ciała i tkanka tłuszczowa trafiają same do profilu przez Apple Zdrowie, a cel kalorii przelicza się na nowo"
 }});}

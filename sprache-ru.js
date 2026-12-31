@@ -6100,5 +6100,6 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.":"Работает с любыми весами, приложение которых передаёт данные в Apple Здоровье. Иначе введи значения ниже.",
 "Update now":"Обновить сейчас",
 "Disconnect scale":"Отключить весы",
-"Scale: {} kg imported":"Весы: получено {} кг"
+"Scale: {} kg imported":"Весы: получено {} кг",
+"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"вес и процент жира сами попадают в профиль через Apple Здоровье, а цель по калориям пересчитывается"
 }});}
