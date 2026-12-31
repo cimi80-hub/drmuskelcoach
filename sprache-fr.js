@@ -6102,7 +6102,6 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Tap “Update now” here.":"Touche ici « Actualiser maintenant ».",
 "{} kg measured: please confirm under Progress":"{} kg mesurés : confirme sous Progrès",
 "Connect directly via Bluetooth":"Connecter directement en Bluetooth",
-"For the Renpho R-A012, without the Renpho app. Only weight comes directly. Body fat still comes through the Renpho app and Apple Health.":"Pour la Renpho R-A012, sans l’app Renpho. Seul le poids arrive directement. La masse grasse passe toujours par l’app Renpho et Apple Santé.",
 "This is very different from your profile. Was that you?":"C’est très différent de ton profil. Était-ce toi ?",
 "Yes, use it":"Oui, l’utiliser",
 "No, discard":"Non, ignorer",
@@ -6115,5 +6114,9 @@ MC_SPRACHE({lang:'fr',loc:'fr-FR',tsd:'\u202f',cmd:{annuler:'undo',annule:'undo'
 "Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Ouvre Dr. Muskel Coach et monte sur la balance. Ton profil et ton objectif du jour utilisent aussitôt le nouveau poids.",
 "Directly via Bluetooth":"Directement par Bluetooth",
 "Via Apple Health":"Via Apple Health",
-"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"Dans l’app Hume, active Apple Health sous Profil › Connected Apps. Hume ne précise pas exactement quelles valeurs sont partagées."
+"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"Dans l’app Hume, active Apple Health sous Profil › Connected Apps. Hume ne précise pas exactement quelles valeurs sont partagées.",
+"Without the manufacturer’s app. Only weight comes directly, body fat still comes through Apple Health.":"Sans l’app du fabricant. Seul le poids arrive directement, la masse grasse passe toujours par Apple Health.",
+"Tested with the Renpho R-A012, other Renpho models are new.":"Testé avec la Renpho R-A012, les autres modèles Renpho sont nouveaux.",
+"New: the direct connection has not been tested with this brand yet. If it does not work, use Apple Health.":"Nouveau : la connexion directe n’a pas encore été testée avec cette marque. Si elle ne marche pas, utilise Apple Health.",
+"No weight arriving? Send us a photo of this data:":"Aucun poids n’arrive ? Envoie-nous une photo de ces données :"
 }});}

@@ -6101,7 +6101,6 @@ MC_SPRACHE({lang:'es',loc:'es-ES',
 "Tap “Update now” here.":"Toca aquí «Actualizar ahora».",
 "{} kg measured: please confirm under Progress":"{} kg medidos: confírmalo en Progreso",
 "Connect directly via Bluetooth":"Conectar directamente por Bluetooth",
-"For the Renpho R-A012, without the Renpho app. Only weight comes directly. Body fat still comes through the Renpho app and Apple Health.":"Para la Renpho R-A012, sin la app de Renpho. Directamente solo llega el peso. La grasa corporal sigue llegando por la app de Renpho y Apple Salud.",
 "This is very different from your profile. Was that you?":"Se aleja mucho de tu perfil. ¿Has sido tú?",
 "Yes, use it":"Sí, usarlo",
 "No, discard":"No, descartar",
@@ -6114,5 +6113,9 @@ MC_SPRACHE({lang:'es',loc:'es-ES',
 "Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Abre Dr. Muskel Coach y súbete a la báscula. Tu perfil y tu objetivo diario usan enseguida el nuevo peso.",
 "Directly via Bluetooth":"Directamente por Bluetooth",
 "Via Apple Health":"A través de Apple Health",
-"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"En la app de Hume, activa Apple Health en Perfil › Connected Apps. Hume no indica exactamente qué valores comparte."
+"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"En la app de Hume, activa Apple Health en Perfil › Connected Apps. Hume no indica exactamente qué valores comparte.",
+"Without the manufacturer’s app. Only weight comes directly, body fat still comes through Apple Health.":"Sin la app del fabricante. Directamente solo llega el peso; la grasa corporal sigue llegando a través de Apple Health.",
+"Tested with the Renpho R-A012, other Renpho models are new.":"Probado con la Renpho R-A012; otros modelos Renpho son nuevos.",
+"New: the direct connection has not been tested with this brand yet. If it does not work, use Apple Health.":"Nuevo: la conexión directa aún no se ha probado con esta marca. Si no funciona, usa Apple Health.",
+"No weight arriving? Send us a photo of this data:":"¿No llega ningún peso? Envíanos una foto de estos datos:"
 }});}

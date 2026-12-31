@@ -6107,7 +6107,6 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Tap “Update now” here.":"Stuknij tutaj „Aktualizuj teraz”.",
 "{} kg measured: please confirm under Progress":"Zmierzono {} kg: potwierdź w Postępach",
 "Connect directly via Bluetooth":"Połącz bezpośrednio przez Bluetooth",
-"For the Renpho R-A012, without the Renpho app. Only weight comes directly. Body fat still comes through the Renpho app and Apple Health.":"Dla Renpho R-A012, bez aplikacji Renpho. Bezpośrednio trafia tylko masa ciała. Tkanka tłuszczowa nadal przez aplikację Renpho i Apple Zdrowie.",
 "This is very different from your profile. Was that you?":"To mocno odbiega od Twojego profilu. Czy to Ty?",
 "Yes, use it":"Tak, użyj",
 "No, discard":"Nie, odrzuć",
@@ -6120,5 +6119,9 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Otwórz Dr. Muskel Coach i stań na wadze. Profil i cel dzienny od razu uwzględnią nową wagę.",
 "Directly via Bluetooth":"Bezpośrednio przez Bluetooth",
 "Via Apple Health":"Przez Apple Health",
-"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"W aplikacji Hume włącz Apple Health w Profil › Connected Apps. Hume nie podaje dokładnie, które wartości udostępnia."
+"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"W aplikacji Hume włącz Apple Health w Profil › Connected Apps. Hume nie podaje dokładnie, które wartości udostępnia.",
+"Without the manufacturer’s app. Only weight comes directly, body fat still comes through Apple Health.":"Bez aplikacji producenta. Bezpośrednio przychodzi tylko waga, tkanka tłuszczowa nadal przez Apple Health.",
+"Tested with the Renpho R-A012, other Renpho models are new.":"Przetestowano z Renpho R-A012, inne modele Renpho są nowe.",
+"New: the direct connection has not been tested with this brand yet. If it does not work, use Apple Health.":"Nowość: bezpośrednie połączenie nie było jeszcze testowane z tą marką. Jeśli nie działa, użyj Apple Health.",
+"No weight arriving? Send us a photo of this data:":"Waga nie dociera? Wyślij nam zdjęcie tych danych:"
 }});}

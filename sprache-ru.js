@@ -6109,7 +6109,6 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Tap “Update now” here.":"Нажми здесь «Обновить сейчас».",
 "{} kg measured: please confirm under Progress":"Измерено {} кг: подтверди в разделе «Прогресс»",
 "Connect directly via Bluetooth":"Подключить напрямую по Bluetooth",
-"For the Renpho R-A012, without the Renpho app. Only weight comes directly. Body fat still comes through the Renpho app and Apple Health.":"Для Renpho R-A012, без приложения Renpho. Напрямую приходит только вес. Процент жира по-прежнему через приложение Renpho и Apple Здоровье.",
 "This is very different from your profile. Was that you?":"Это сильно отличается от твоего профиля. Это ты?",
 "Yes, use it":"Да, использовать",
 "No, discard":"Нет, отклонить",
@@ -6122,5 +6121,9 @@ MC_SPRACHE({lang:'ru',loc:'ru-RU',tsd:'\u00a0',cmd:{otmeni:'undo',otmenit:'undo'
 "Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.":"Открой Dr. Muskel Coach и встань на весы. Профиль и дневная цель сразу учтут новый вес.",
 "Directly via Bluetooth":"Напрямую по Bluetooth",
 "Via Apple Health":"Через Apple Health",
-"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"В приложении Hume включи Apple Health в разделе Профиль › Connected Apps. Hume не указывает точно, какие значения передаёт."
+"In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.":"В приложении Hume включи Apple Health в разделе Профиль › Connected Apps. Hume не указывает точно, какие значения передаёт.",
+"Without the manufacturer’s app. Only weight comes directly, body fat still comes through Apple Health.":"Без приложения производителя. Напрямую приходит только вес, процент жира по-прежнему через Apple Health.",
+"Tested with the Renpho R-A012, other Renpho models are new.":"Проверено с Renpho R-A012, другие модели Renpho добавлены недавно.",
+"New: the direct connection has not been tested with this brand yet. If it does not work, use Apple Health.":"Новое: прямое подключение с этой маркой ещё не проверено. Если не получится, используй Apple Health.",
+"No weight arriving? Send us a photo of this data:":"Вес не приходит? Пришли нам фото этих данных:"
 }});}

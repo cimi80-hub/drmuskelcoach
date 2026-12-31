@@ -5875,13 +5875,13 @@ const saveBody=()=>{try{localStorage.setItem('mc_body',JSON.stringify(BODY))}cat
 /* ===== Körperwaage: Werte aus Apple Health (nur iPhone-App ab 1.5.6, Methode bodySamples) =====
    mc_waage: on, app (Waagen-App), src (Quelle laut Health), t (letzter Wert), pw (zuletzt ins Profil übernommen), del {Tag:Zeit},
    kk/ks/kt/k = Ziel, Beginn, letzter Abgleich und Korrektur des Gesamtumsatzes in kcal */
-const WG_APPS=[['renpho','RENPHO','RENPHO Health'],['arboleaf','Arboleaf','arboleaf'],['beurer','Beurer','beurer HealthManager Pro'],['etekcity','Etekcity','VeSync'],['eufy','eufy','EufyLife'],['feelfit','Feelfit','Feelfit'],['fitdays','Fitdays','Fitdays'],['fitindex','FITINDEX','FITINDEX'],['garmin','Garmin','Garmin Connect'],['huawei','HUAWEI','HUAWEI Health'],['hume','Hume Body Pod','Hume Health'],['ihealth','iHealth','iHealth MyVitals'],['lepulse','Lepulse','Lepulse'],['medisana','Medisana','VitaDock+'],['omron','OMRON','OMRON connect'],['picooc','PICOOC','PICOOC'],['sanitas','Sanitas / Silvercrest','HealthForYou'],['soehnle','Soehnle','Soehnle Connect'],['tanita','TANITA','My TANITA'],['vitafit','Vitafit','Vitafit'],['withings','Withings','Withings'],['wyze','Wyze','Wyze'],['xiaomi','Xiaomi / Mi','Xiaomi Home'],['zepp','Xiaomi / Mi (Zepp Life)','Zepp Life'],['','','']];
+const WG_APPS=[['renpho','RENPHO','RENPHO Health'],['arboleaf','Arboleaf','arboleaf'],['beurer','Beurer','beurer HealthManager Pro'],['etekcity','Etekcity','VeSync'],['eufy','eufy','EufyLife'],['feelfit','Feelfit','Feelfit'],['fitdays','Fitdays / Icomon','Fitdays'],['fitindex','FITINDEX','FITINDEX'],['fittrack','FitTrack','FitTrack'],['garmin','Garmin','Garmin Connect'],['huawei','HUAWEI','HUAWEI Health'],['hume','Hume Body Pod','Hume Health'],['ihealth','iHealth','iHealth MyVitals'],['lepulse','Lepulse','Lepulse'],['medisana','Medisana','VitaDock+'],['okok','OKOK','OKOK International'],['omron','OMRON','OMRON connect'],['picooc','PICOOC','PICOOC'],['sanitas','Sanitas / Silvercrest','HealthForYou'],['soehnle','Soehnle','Soehnle Connect'],['tanita','TANITA','My TANITA'],['vitafit','Vitafit','Vitafit'],['withings','Withings','Withings'],['wyze','Wyze','Wyze'],['xiaomi','Xiaomi / Mi','Xiaomi Home'],['yunmai','Yunmai','Yunmai'],['zepp','Xiaomi / Mi (Zepp Life)','Zepp Life'],['','','']];
 function wgS(){ try{ return JSON.parse(localStorage.getItem('mc_waage')||'{}')||{}; }catch(e){ return {}; } }
 function wgSave(S){ try{ localStorage.setItem('mc_waage',JSON.stringify(S)); }catch(e){} }
 function wgPlug(){ try{ const C=window.Capacitor, H=C&&C.Plugins&&C.Plugins.Health; if(!IS_IOS_APP||!H||!H.bodySamples) return null;
   const h=(C.PluginHeaders||[]).find(x=>x.name==='Health'); return h&&!h.methods.some(m=>m.name==='bodySamples')?null:H; }catch(e){ return null; } }
-/* Renpho mit Bluetooth-Dienst 0x1A10 direkt lesen (iPhone-App ab 1.5.7, WatchBridge.scaleStart) */
-function wgBt(){ try{ const P=WB(), h=(window.Capacitor.PluginHeaders||[]).find(x=>x.name==='WatchBridge'); return P&&P.addListener&&h&&h.methods.some(m=>m.name==='scaleStart')?P:null; }catch(e){ return null; } }
+/* Waagen direkt per Bluetooth lesen (iPhone-App ab 1.5.7, WatchBridge.scaleConnect) */
+function wgBt(){ try{ const P=WB(), h=(window.Capacitor.PluginHeaders||[]).find(x=>x.name==='WatchBridge'); return P&&P.addListener&&h&&h.methods.some(m=>m.name==='scaleConnect')?P:null; }catch(e){ return null; } }
 function wgOn(){ const S=wgS(); return !!(S.on&&wgPlug()||S.bt&&wgBt()); }
 function wgKey(p){ return p.goal==='ab'?'ab'+(parseFloat(p.tempo)||0.5):p.goal==='def'?'def':''; }
 /* Korrektur für calc(): nur ab 18, nur beim Abnehmen und Definieren, nie unter die Mindestkalorien */
@@ -5927,43 +5927,102 @@ function wgFrames(b,now){ const out=[]; for(;;){ let i=0; while(i<b.length&&!(b[
     if(c===0x14&&n>=7){ const kg=u(1)/100, st=p[0]&15; if(st===1) out.push({kg,t:now}); else if(st===0) out.push({live:kg}); }
     else if(c===0x15&&n>=10) out.push({kg:u(0)/100,t:now-u(6)*1000,alt:true}); }
   return {out,rest:b}; }
-const WB_S={buf:[],state:'',live:0,on:false,until:0,tm:0,reg:false};
+/* Waagen direkt per Bluetooth: je Datenformat, woran man die Waage im Funkpaket erkennt (m), welche Kennungen mitgehört werden (hoer; ohne: das Gewicht
+   steht im Funkpaket), was zum Start gesendet wird (los) und wie die Daten gelesen werden (p, liefert Liste aus {live} oder {kg,t}). Nie Nutzer oder Messungen
+   auf der Waage löschen. Die Formate sind aus öffentlichen Beschreibungen bekannt (renpho-escs20m, openScale, ble-scale-sync, hume_pod_ha), der Code ist eigener. */
+const wgLE=(b,i)=>b[i]|b[i+1]<<8, wgBE=(b,i)=>b[i]<<8|b[i+1], wgXor=(b,i,j)=>b.slice(i,j).reduce((x,y)=>x^y,0), wgSum=(b,i,j)=>b.slice(i,j).reduce((x,y)=>x+y,0)&255;
+const wgU32=(b,i)=>b[i]+(b[i+1]<<8)+(b[i+2]<<16)+b[i+3]*16777216, wgHex=h=>(String(h||'').match(/../g)||[]).map(x=>parseInt(x,16)), wgSvc=(a,...u)=>a.s.some(x=>u.includes(x));
+/* Fertig, wenn die Waage es meldet und das Gewicht sich nicht mehr geändert hat, sonst nach 3 Sekunden mit gleichem Wert */
+function wgRuhe(c,kg,fertig,now){ if(!(kg>0)) return []; const gleich=c.kg===kg; if(!gleich){ c.kg=kg; c.seit=now; } return gleich&&(fertig||now-c.seit>=3e3)?[{kg,t:now}]:[{live:kg}]; }
+const WG_FAM={
+  r55:{m:a=>/^101a00040003/.test(a.m), hoer:['2A10'], p:(b,c,now)=>{ const r=wgFrames((c.rest||[]).concat(b),now); c.rest=r.rest; return r.out; }},
+  /* CF-Pakete: Hume, FitTrack Dara 2.0, eufy C1/P1. Start mit Geschlecht, Größe und Alter (Hume) oder Uhrzeit (eufy) */
+  cf:{m:(a,app)=>/^(body pod|hume|dara)/i.test(a.n)||/t9146|t9147|t9120|health scale/i.test(a.n)||app==='hume'&&!a.n&&wgSvc(a,'FFF0'), hoer:['FFF4','FFF2'],
+    los:(ch,c)=>{ if(/t91|health scale/i.test(c.n)){ const d=new Date(), y=d.getFullYear(), u=[0xFD,0x37,0,1,0,0,0,0,0,0,0]; return [['FFF1',[...u,wgXor(u,0,11)]],['FFF1',[0xF1,y>>8,y&255,d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds()]]]; }
+      const x=[0xFE,1,prof.sex==='w'?0:1,1,Math.min(255,Math.round(numDE(prof.h))||175),Math.min(255,parseInt(prof.age,10)||35),1]; return [['FFF1',[...x,wgXor(x,1,7)]]]; },
+    p:(b,c,now)=>{ if(b[0]!==0xCF||b.length<5||b.length===11&&wgXor(b,0,10)!==b[10]) return []; if(b[9]===1) c.misst=true;
+      return wgRuhe(c,wgLE(b,3)/100,!!(b[2]&128||b[1]||b[2]||c.misst&&b[9]===0),now); }},
+  /* AC 02: Fitdays, Icomon, FitTrack */
+  ac:{m:a=>/^(swan|icomon$|yg$|fittrack)/i.test(a.n), hoer:['FFB2'],
+    los:()=>{ const d=new Date(), k=(...x)=>['FFB1',[0xAC,2,...x,0xCC,(x.reduce((p,q)=>p+q,0)+0xCC)&255]];
+      return [k(0xF7,0,0,0),k(0xFA,0,0,0),k(0xFB,prof.sex==='w'?2:1,Math.min(255,parseInt(prof.age,10)||35),Math.min(255,Math.round(numDE(prof.h))||175)),k(0xFD,d.getFullYear()%100,d.getMonth()+1,d.getDate()),k(0xFC,d.getHours(),d.getMinutes(),d.getSeconds()),k(0xFE,6,0,0)]; },
+    p:(b,c,now)=>{ if(b[0]!==0xAC||b[1]!==2&&b[1]!==3) return []; if(b.length>=18&&b[2]===0xFF) return [{kg:wgBE(b,12)/10,t:now}];
+      if(b.length!==8||wgSum(b,2,7)!==b[7]) return []; if(b[6]===0xCB) return b[2]===0xFE&&b[3]===0?[{kg:wgBE(b,4)/10,t:now}]:[];
+      return b[6]===0xCA||b[6]===0xCE?wgRuhe(c,wgBE(b,2)/10,b[6]===0xCA,now):[]; }},
+  /* QN: viele Renpho, Arboleaf, FITINDEX, Feelfit. Die Waage fragt, wir antworten mit Einheit, Uhrzeit und Start */
+  qn:{m:a=>!/^101a/.test(a.m)&&wgSvc(a,'FFF0','FFE0','AE00')&&(!a.n||/qn-scale|renpho|fit plus|arboleaf|fitindex|feelfit/i.test(a.n)), hoer:['FFF1','FFE1','FFE2'],
+    p:(b,c,now)=>{ const n=b.length, w=x=>c.raus.push([c.ch.includes('FFF2')?'FFF2':'FFE3',[...x,wgSum(x,0,x.length)]]); if(n<4||wgSum(b,0,n-1)!==b[n-1]) return [];
+      if(b[0]===0x12){ c.lang=n>=18; c.pr=n===18?0:b[2]; c.teil=b[10]&1?100:10; w([0x13,9,c.pr,1,0x10,0,0,0]); }
+      else if(b[0]===0x14){ const s=Math.floor((now-new Date(now).getTimezoneOffset()*6e4)/1000)-946684800; w([0x20,8,c.pr||0,s&255,s>>8&255,s>>16&255,s>>>24]); }
+      else if(b[0]===0x21) w([0x22,6,c.pr||0,0,3]);
+      else if(b[0]===0x10&&n>=11){ const l=c.lang&&n>=14, st=l?(n===20?b[4]===1||b[4]===2||b[4]===0x31:b[4]===2):b[5]===1; let kg=wgBE(b,l?5:3)/(c.teil||100); if(kg>250) kg/=10;
+        if(st&&!c.ok){ c.ok=true; w([0x1F,5,c.pr||0,0x10]); } return kg>0?[st?{kg,t:now}:{live:kg}]:[]; }
+      return []; }},
+  /* Xiaomi sendet das Gewicht im Funkpaket */
+  mi:{m:a=>(a.d['181B']||'').length===26||(a.d['181D']||'').length===20, p:(b,c,now,a)=>{ const v=wgHex(a.d['181B']), k=v.length===13, x=k?v:wgHex(a.d['181D']), f=k?x[1]:x[0]; if(f&128) return [];
+      const r=wgLE(x,k?11:1), kg=x[0]&1?r/100*0.45359237:r/200; return r?[f&32?{kg,t:now}:{live:kg}]:[]; }},
+  /* eufy P2/P2 Pro, C20 und P3 im Funkpaket */
+  eufy:{m:a=>/^48ff.{12}cf/.test(a.m)||/^eufy t91[35]0/i.test(a.n)&&a.m.length>=40, p:(b,c,now,a)=>{ const x=b.slice(2); if(/^eufy t91[35]0/i.test(a.n)){ const kg=wgLE(x,12)/100; return kg?[[5,0x15,0x25,0x65,0xA5].includes(x[10])?{kg,t:now}:{live:kg}]:[]; }
+      const kg=wgLE(x,9)/100; return x.length>=19&&kg?[x[15]===0?{kg,t:now}:{live:kg}]:[]; }},
+  etek:{m:a=>/etekcity/i.test(a.n), hoer:['FFF1'], p:(b,c,now)=>{ if(b.length!==22||b[0]!==0xA5||b[1]!==2||b[6]!==1||b[7]!==0x61||b[8]!==0xA1||((255-(wgSum(b,0,22)-b[5]))&255)!==b[5]) return [];
+      const kg=(wgLE(b,10)+b[12]*65536)/1000; return kg?[b[19]===1?{kg,t:now}:{live:kg}]:[]; }},
+  etek8:{m:a=>/^d00601/.test(a.m)&&a.m.length===44, p:(b,c,now)=>{ const kg=(wgLE(b,12)+b[14]*65536)/1000; return kg?[b[17]===1?{kg,t:now}:{live:kg}]:[]; }},
+  okok:{m:a=>/^c0/.test(a.m)&&a.m.length===30&&/^2[0145]$/.test(a.m.slice(16,18))||/^ca20/.test(a.m)&&a.m.length===42, p:(b,c,now)=>{ const x=b.slice(2), k=x.length===13, f=x[6]; if(!k&&(wgXor(x,0,12)^0x20)!==x[12]) return [];
+      if(!k&&![0,1,4,5].includes(f)) return []; const kg=wgBE(x,k?0:8)/(f&4?100:10); return kg?[f&1?{kg,t:now}:{live:kg}]:[]; }},
+  bf:{m:a=>/bf-?[78]00|bf710|sbf7[05]|libra-[bw]|aicdscale1/i.test(a.n), hoer:['FFE1'], los:(ch,c)=>[['FFE1',[/bf710|sbf7|aicdscale/i.test(c.n)?0xE7:0xF7,1]]],
+    p:(b,c,now)=>(b[0]===0xE7||b[0]===0xF7)&&b[1]===0x58&&b.length>=5?wgRuhe(c,wgBE(b,3)*0.05,b[2]===0,now):[]},
+  yun:{m:a=>/yunmai/i.test(a.n), hoer:['FFE4'], los:()=>[['FFE9',[0x0D,5,0x13,0,0x16]]], p:(b,c,now)=>b[0]===0x0D&&b[2]===b.length&&b.length>=16&&b[3]===2&&b[4]===0&&wgXor(b,1,b.length-1)===b[b.length-1]?[{kg:wgBE(b,13)/100,t:now}]:[]},
+  /* Medisana schickt ihren Speicher mit Zeitstempel (Sekunden seit 2010 oder 1970) */
+  med:{m:a=>/^(013197|013198|0202b6|0203b)/i.test(a.n)||wgSvc(a,'78B2'), hoer:['8A21','8A22','8A82'], los:(ch,c)=>{ const s=Math.floor(Date.now()/1000)-(/^(01319|0202b6)/i.test(c.n)?1262304000:0); return [['8A81',[2,s&255,s>>8&255,s>>16&255,s>>>24]]]; },
+    p:(b,c,now,a,ch)=>{ if(ch!=='8A21'||b.length<9||b[0]!==0x1D) return []; const s=wgU32(b,5)*1000, t=[s,s+1262304e6].sort((x,y)=>Math.abs(x-now)-Math.abs(y-now))[0]; return [{kg:wgLE(b,1)/100,t:Math.min(t,Math.abs(t-now)<6e4?now:t),alt:now-t>6e4}]; }}};
+const WG_BT={renpho:['r55','qn'],arboleaf:['qn'],beurer:['bf'],etekcity:['etek','etek8'],eufy:['cf','eufy'],feelfit:['qn'],fitdays:['ac'],fitindex:['qn'],fittrack:['ac','cf'],hume:['cf'],medisana:['med'],okok:['okok'],sanitas:['bf'],xiaomi:['mi'],yunmai:['yun'],zepp:['mi']};
+const WB_S={f:null,c:null,state:'',live:0,on:false,ok:false,seit:0,log:[],fertig:'',until:0,tm:0,reg:false};
+function wgLog(t){ if(WB_S.log.includes(t)) return; WB_S.log.push(t); if(WB_S.log.length>8) WB_S.log.splice(4,1); }
 function wgBtDraw(){ const e=$('wgBt'); if(e) e.innerHTML=wgBtHTML(); }
 function wgBtStart(ask){ const P=wgBt(), S=wgS(); if(!P||!(S.bt||ask)||document.hidden) return; if(ask){ S.bt=true; wgSave(S); }
   if(!WB_S.reg){ WB_S.reg=true; P.addListener('scale',wgBtEvent); }
-  WB_S.until=Date.now()+18e4; WB_S.on=true; WB_S.buf=[]; WB_S.live=0; clearTimeout(WB_S.tm); WB_S.tm=setTimeout(wgBtStop,18e4); P.scaleStart({models:[3]}).catch(()=>{}); if(ask) renderProg(); }
+  Object.assign(WB_S,{until:Date.now()+18e4,on:true,f:null,c:null,live:0,ok:false,seit:Date.now(),log:[]}); clearTimeout(WB_S.tm); WB_S.tm=setTimeout(wgBtStop,18e4); setTimeout(wgBtDraw,3e4); P.scaleStart().catch(()=>{}); if(ask) renderProg(); }
 function wgBtStop(){ clearTimeout(WB_S.tm); if(!WB_S.on) return; WB_S.on=false; WB_S.live=0; WB_S.state=''; const P=wgBt(); if(P) P.scaleStop().catch(()=>{}); wgBtDraw(); }
-function wgBtEvent(d){ if(!d||!WB_S.on) return; if(d.state){ WB_S.state=d.state; if(d.state!=='ready') WB_S.live=0; if(d.state==='found') WB_S.buf=[]; wgBtDraw(); return; }
-  const r=wgFrames(WB_S.buf.concat((String(d.hex||'').match(/../g)||[]).map(x=>parseInt(x,16))),Date.now()); WB_S.buf=r.rest;
-  for(const x of r.out){ if(x.live!==undefined){ WB_S.live=x.live; wgBtDraw(); } else wgBtTake(x); } }
+function wgBtEvent(d){ if(!d||!WB_S.on) return; const now=Date.now(), P=wgBt(), S=wgS(); let out=[];
+  const senden=l=>{ for(const [to,b] of l) if(P) P.scaleWrite({to,hex:b.map(x=>(x&255).toString(16).padStart(2,'0')).join('')}).catch(()=>{}); };
+  if(d.ad){ const a={n:'',m:'',s:[],d:{},...d.ad}, k=!WB_S.f&&(WG_BT[S.app||'renpho']||[]).find(x=>WG_FAM[x].m(a,S.app));
+    if(!k){ if(!WB_S.f&&(wgSvc(a,'FFF0','FFE0','FFB0','181D','181B','1A10')||/scale|waage|body|hume/i.test(a.n))) wgLog(`? ${a.n} ${a.s.join(',')} ${a.m.slice(0,24)}`); return; }
+    const F=WG_FAM[k]; if(F.hoer){ if(!P) return; WB_S.f=F; WB_S.c={n:a.n,ch:[],raus:[]}; wgLog(`${k} ${a.n} ${a.m.slice(0,24)}`);
+      P.scaleConnect({id:a.id,notify:F.hoer}).then(x=>{ if(!x||!x.ok) WB_S.f=null; }).catch(()=>{ WB_S.f=null; }); return; }
+    const roh=a.m+(a.d['181B']||'')+(a.d['181D']||''); wgLog(k+' '+roh); out=F.p(wgHex(a.m),{},now,a).filter(x=>x.live!==undefined||roh!==WB_S.fertig); if(out.some(x=>x.kg)) WB_S.fertig=roh; else if(out.length) WB_S.fertig=''; }
+  else if(d.state){ WB_S.state=d.state; if(d.state!=='ready') WB_S.live=0; if(d.state==='scan'||d.state==='gone') WB_S.f=null;
+    if(d.state==='ready'&&WB_S.f){ WB_S.c.ch=d.ch||[]; wgLog('ok '+WB_S.c.ch.filter(x=>x.length===4).join(',')); if(WB_S.f.los) senden(WB_S.f.los(WB_S.c.ch,WB_S.c)); } wgBtDraw(); return; }
+  else if(WB_S.f){ out=WB_S.f.p(wgHex(d.hex),WB_S.c,now,null,d.ch); wgLog(d.ch+' '+d.hex); senden(WB_S.c.raus.splice(0)); }
+  for(const x of out){ if(!WB_S.on) return; if(x.live!==undefined){ WB_S.live=x.live; wgBtDraw(); } else if(!WB_S.ok||x.alt) wgBtTake(x); } }
 /* Fertige Messung. Weicht sie stark vom Profil ab, könnte jemand anderes auf der Waage stehen: erst fragen. Gespeicherte Messungen nur aus den letzten 10 Minuten. */
-function wgBtTake(x){ const now=Date.now(), S=wgS(), kg=Math.round(x.kg*10)/10; if(!(kg>=25&&kg<=250)||x.t>now+1e3||now-x.t>6e5) return;
+function wgBtTake(x){ const now=Date.now(), S=wgS(), kg=Math.round(x.kg*10)/10; if(!(kg>=25&&kg<=250)||x.t>now+1e3||now-x.t>6e5) return; if(!x.alt) WB_S.ok=true;
   if(x.alt&&(Math.abs(x.t-(S.bl||0))<12e4||Math.abs(x.t-(S.no||0))<12e4)) return;
   const w=numDE(prof.w); if(w>0&&Math.abs(kg-w)>Math.max(4,w*0.05)){ S.pend={v:kg,t:x.t}; wgSave(S); WB_S.live=0; wgBtDraw(); if(view!=='prog') toast2('⚖️ '+LX(`${fd1(kg)} kg gemessen: bitte unter Fortschritt bestätigen`,`${fd1(kg)} kg measured: please confirm under Progress`)); }
   else wgBtSave(S,kg,x.t);
   if(!x.alt){ clearTimeout(WB_S.tm); WB_S.tm=setTimeout(()=>{ const u=WB_S.until; wgBtStop(); WB_S.tm=setTimeout(()=>{ if(u>Date.now()) wgBtStart(); },2e4); },2500); } }
-function wgBtSave(S,kg,t){ delete S.pend; S.bl=t; WB_S.live=0; wgApply(S,{weight:[{t,v:kg,src:'Renpho · Bluetooth'}]},new Date(),true); wgBtDraw(); }
+function wgBtSave(S,kg,t){ delete S.pend; S.bl=t; WB_S.live=0; wgApply(S,{weight:[{t,v:kg,src:((WG_APPS.find(x=>x[0]===(S.app||'renpho'))||[])[1]||'')+' · Bluetooth'}]},new Date(),true); wgBtDraw(); }
 function wgBtPend(ok){ const S=wgS(), p=S.pend; if(!p) return; if(ok) wgBtSave(S,p.v,p.t); else { S.no=p.t; delete S.pend; wgSave(S); wgBtDraw(); } }
 function wgBtHTML(){ const S=wgS(), st=WB_S.state, z=t=>`<p style="font-size:14px;margin:8px 0 0">${t}</p>`;
-  if(!S.bt) return `<button class="savebtn" style="margin-top:12px" onclick="wgBtStart(true)">${LX('Direkt per Bluetooth verbinden','Connect directly via Bluetooth')}</button><p class="muted">${LX('Für die Renpho R-A012, ohne Renpho-App. Direkt kommt nur das Gewicht. Körperfett gibt es weiter über die Renpho-App und Apple Health.','For the Renpho R-A012, without the Renpho app. Only weight comes directly. Body fat still comes through the Renpho app and Apple Health.')}</p>`;
+  if(!S.bt) return `<button class="savebtn" style="margin-top:12px" onclick="wgBtStart(true)">${LX('Direkt per Bluetooth verbinden','Connect directly via Bluetooth')}</button><p class="muted">${LX('Ohne die App des Herstellers. Direkt kommt nur das Gewicht, Körperfett gibt es weiter über Apple Health.','Without the manufacturer’s app. Only weight comes directly, body fat still comes through Apple Health.')} ${S.app==='renpho'?LX('Getestet mit der Renpho R-A012, andere Renpho-Modelle sind neu dabei.','Tested with the Renpho R-A012, other Renpho models are new.'):LX('Neu: Mit dieser Marke ist die direkte Verbindung noch nicht getestet. Klappt sie nicht, nimm den Weg über Apple Health.','New: the direct connection has not been tested with this brand yet. If it does not work, use Apple Health.')}</p>`;
   if(S.pend) return z(`<b>${fd1(S.pend.v)} kg</b> · ${LX('Das weicht stark von deinem Profil ab. Warst du das?','This is very different from your profile. Was that you?')}`)+`<button class="savebtn" style="margin-top:10px" onclick="wgBtPend(true)">${LX('Ja, übernehmen','Yes, use it')}</button><button class="savebtn sec2" onclick="wgBtPend(false)">${LX('Nein, verwerfen','No, discard')}</button>`;
   if(st==='denied') return z('⚠️ '+LX('Bluetooth ist für die App gesperrt. Schalte es in den iPhone-Einstellungen bei Dr. Muskel Coach ein.','Bluetooth is blocked for the app. Turn it on in iPhone Settings under Dr. Muskel Coach.'));
   if(st==='off') return z('⚠️ '+LX('Bluetooth ist ausgeschaltet. Schalte es im iPhone ein.','Bluetooth is off. Turn it on on your iPhone.'));
-  if(!WB_S.on) return `<button class="savebtn" style="margin-top:12px" onclick="wgBtStart(true)">⚖️ ${LX('Jetzt wiegen','Weigh now')}</button>`;
+  const hilfe=!WB_S.ok&&WB_S.log.length&&Date.now()-WB_S.seit>=3e4?`<p class="muted">${LX('Es kommt kein Gewicht an? Schick uns ein Foto von diesen Daten:','No weight arriving? Send us a photo of this data:')}<br><span style="font-size:11px;word-break:break-all">${WB_S.log.map(esc).join('<br>')}</span></p>`:'';
+  if(!WB_S.on) return `<button class="savebtn" style="margin-top:12px" onclick="wgBtStart(true)">⚖️ ${LX('Jetzt wiegen','Weigh now')}</button>`+hilfe;
   if(WB_S.live>0) return z(`<b style="font-size:26px;color:var(--acc)">${fd1(WB_S.live)} kg</b><br>${LX('Bitte stehen bleiben …','Please keep still …')}`);
-  return z('🔵 '+(st==='ready'?LX('Mit der Waage verbunden. Bitte stehen bleiben …','Connected to the scale. Please keep still …'):LX('Stell dich jetzt barfuß auf die Waage.','Step on the scale barefoot now.'))); }
+  return z('🔵 '+(st==='ready'?LX('Mit der Waage verbunden. Bitte stehen bleiben …','Connected to the scale. Please keep still …'):LX('Stell dich jetzt barfuß auf die Waage.','Step on the scale barefoot now.')))+hilfe; }
 function wgOpen(){ setView('prog'); const c=$('wgCard'); if(c) c.scrollIntoView({block:'center'}); }
 function wgOff(){ wgBtStop(); const S=wgS(); S.on=S.bt=false; delete S.pend; S.k=0; S.ks=''; wgSave(S); try{ mcSaveBedarf(calcToday(prof)); }catch(e){} renderProg(); }
 function wgPick(v){ const S=wgS(); S.app=v; wgSave(S); renderProg(); }
 function wgCard(){ if(!wgPlug()) return ''; const S=wgS(), a=WG_APPS.find(x=>x[0]===S.app), app=a&&a[2]||LX('App deiner Waage','your scale’s app');
-  const an=S.on||S.bt, bt=wgBt()&&(S.bt||S.app==='renpho')?`<div id="wgBt">${wgBtHTML()}</div>`:'', last=S.lw, kf=[...BODY].reverse().find(b=>b.hk&&b.hk.kf);
+  const an=S.on||S.bt, bt=wgBt()&&(S.bt||WG_BT[S.app])?`<div id="wgBt">${wgBtHTML()}</div>`:'', last=S.lw, kf=[...BODY].reverse().find(b=>b.hk&&b.hk.kf);
   const opt=x=>`<option value="${x[0]}" ${S.app===x[0]?'selected':''}>${x[1]||LX('Andere Waage','Other scale')}</option>`;
   const steps=`<ol style="margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.5"><li>${LX('Wiege dich einmal mit dieser App:','Weigh yourself once with this app:')} <b>${esc(app)}</b></li><li>${LX('Öffne Apples Health-App › Profilbild › Apps, wähle dort die Waagen-App und erlaube Gewicht und Körperfett.','Open Apple’s Health app › profile picture › Apps, choose the scale app there and allow weight and body fat.')}</li><li>${LX('Tippe hier auf „Waage verbinden“ und erlaube alle Werte.','Tap “Connect your scale” here and allow all values.')}</li></ol>${S.app==='hume'?`<p class="muted">${LX('In der Hume-App schaltest du Apple Health unter Profil › Connected Apps ein. Welche Werte sie weitergibt, nennt Hume nicht genau.','In the Hume app, turn on Apple Health under Profile › Connected Apps. Hume does not say exactly which values it shares.')}</p>`:''}`;
   return `<div class="pc" id="wgCard"><div class="pch"><b>⚖️ ${LX('Deine Waage','Your scale')}</b>${an?`<small style="color:var(--acc)">${LX('verbunden ✓','connected ✓')}</small>`:''}</div>
     ${an?(last?`<p style="font-size:14px;margin:8px 0 0"><b>${fd1(last.v)} kg</b>${kf?` · <b>${fd1(kf.kf)} %</b> ${LX('Körperfett','Body fat')}`:''} · ${fmtD(new Date(last.t))}${S.src?' · '+esc(S.src):''}</p>
       <p class="muted">${S.bt?LX('Öffne Dr. Muskel Coach und stell dich auf die Waage. Profil und Tagesziel rechnen sofort mit dem neuen Gewicht.','Open Dr. Muskel Coach and step on the scale. Your profile and daily goal use the new weight right away.'):LX('Öffne nach dem Wiegen kurz die App deiner Waage, damit sie die Messung an Apple Health gibt. Danach kommen die Werte hier automatisch an, und Profil und Tagesziel rechnen sofort mit dem neuen Gewicht.','After weighing, briefly open your scale’s app so it passes the measurement to Apple Health. Then the values arrive here automatically, and your profile and daily goal use the new weight right away.')}${wgKey(prof)&&!(+prof.age<18)?' '+LX('Dein gewähltes Defizit bleibt, der Gesamtumsatz wird einmal pro Woche mit deinem echten Verlauf abgeglichen.','Your chosen deficit stays, and total expenditure is checked against your real progress once a week.'):''}</p>`
       :S.bt?'':`<p style="font-size:14px;margin:8px 0 0">⚠️ <b>${LX('Apple Health liefert der App noch kein Gewicht.','Apple Health has not given the app any weight yet.')}</b></p><ol style="margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.5"><li>${LX('Öffne Apples Health-App und suche nach „Gewicht“. Steht deine Messung dort?','Open Apple’s Health app and search for “Weight”. Is your measurement there?')}</li><li>${LX('Nein: Schalte in der Waagen-App Apple Health ein und erlaube das Schreiben von Gewicht und Körperfett. Wiege dich dann noch einmal.','No: turn on Apple Health in the scale app and allow it to write weight and body fat. Then weigh yourself again.')}</li><li>${LX('Ja: Tippe in der Health-App auf Profilbild › Apps › Dr. Muskel Coach und schalte Gewicht, Körperfett und Magere Körpermasse ein.','Yes: in the Health app tap profile picture › Apps › Dr. Muskel Coach and turn on weight, body fat and lean mass.')}</li><li>${LX('Tippe hier auf „Jetzt abrufen“.','Tap “Update now” here.')}</li></ol>`)
-     :`<div class="form" style="margin-top:8px"><label class="full">${LX('Marke','Brand')}<select id="wgApp" onchange="wgPick(this.value)">${S.app===undefined?`<option value="-" selected disabled>${LX('Bitte wählen','Please choose')}</option>`:''}${wgBt()?`<optgroup label="${LX('Direkt per Bluetooth','Directly via Bluetooth')}">${opt(WG_APPS[0])}</optgroup><optgroup label="${LX('Über Apple Health','Via Apple Health')}">${WG_APPS.slice(1).map(opt).join('')}</optgroup>`:WG_APPS.map(opt).join('')}</select></label></div>${bt}${S.app===undefined?'':steps}
+     :`<div class="form" style="margin-top:8px"><label class="full">${LX('Marke','Brand')}<select id="wgApp" onchange="wgPick(this.value)">${S.app===undefined?`<option value="-" selected disabled>${LX('Bitte wählen','Please choose')}</option>`:''}${wgBt()?`<optgroup label="${LX('Direkt per Bluetooth','Directly via Bluetooth')}">${WG_APPS.filter(x=>WG_BT[x[0]]).map(opt).join('')}</optgroup><optgroup label="${LX('Über Apple Health','Via Apple Health')}">${WG_APPS.filter(x=>!WG_BT[x[0]]).map(opt).join('')}</optgroup>`:WG_APPS.map(opt).join('')}</select></label></div>${bt}${S.app===undefined?'':steps}
       <p class="muted">${LX('Klappt mit jeder Waage, deren App Werte an Apple Health gibt. Sonst trägst du die Werte unten ein.','Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.')}</p>`}
     ${an?bt:''}
     ${an?`${S.on?`<button class="savebtn sec2" onclick="wgSync(true)">${LX('Jetzt abrufen','Update now')}</button>`:''}<button class="savebtn sec2" onclick="wgOff()">${LX('Waage trennen','Disconnect scale')}</button>`:`<button class="savebtn${bt?' sec2':''}" style="margin-top:12px" ${S.app===undefined?'hidden':''} onclick="wgSync(true)">${LX('Waage verbinden','Connect your scale')}</button>`}</div>`; }
