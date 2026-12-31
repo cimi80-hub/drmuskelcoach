@@ -6150,5 +6150,7 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"Tartıya doğrudan bağlantı Chrome veya Samsung Internet’te çalışır, bu tarayıcıda çalışmaz. Kilonu aşağıya gir.",
 "To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Tartılmak için “Şimdi tartıl”a dokun, tartıya ayağınla kısaca dokun ve listeden seç. Profilin ve günlük hedefin yeni kiloyu hemen kullanır.",
 "Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Önce üreticinin uygulamasını tamamen kapat. Doğrudan yalnızca kilo gelir. Android’de yeni: Bu bağlantı henüz her tartıyla test edilmedi.",
-"Your brand is missing? Then enter your weight below.":"Markan yok mu? O zaman kilonu aşağıya gir."
+"Your brand is missing? Then enter your weight below.":"Markan yok mu? O zaman kilonu aşağıya gir.",
+"Show all Bluetooth devices":"Tüm Bluetooth cihazlarını göster",
+"Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"Tartın listede yok mu? Bu düğmeye dokun, sonra tartıya ayağınla dokun ve yeni beliren cihazı seç. Uygulamayı diğer telefonlarda da kapat, yoksa tartıyı meşgul ederler."
 }});}

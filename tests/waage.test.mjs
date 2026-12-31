@@ -187,6 +187,7 @@ test('Android: Renpho am Dienst erkannt, Abbruch wird dreimal versucht, falsche 
   for (let i = 0; i < 3; i++) { a.timer.length = 0; a.weg(); a.timer.splice(0).forEach(f => f()); await ruhig(); } assert.match(a.w.wgCard(), /abgebrochen/); assert.equal(a.frage.length, 1);
   const b = android({ '180A': ['2A29'] }, { app: 'hume' }); b.w.wgBtStart(true); await ruhig(); assert.match(b.w.wgCard(), /passt nicht zur gewählten Marke/); assert.ok(!b.S().bt);
   const c = android({}, { wahl: Object.assign(new Error(), { name: 'NotFoundError' }) }); c.w.wgBtStart(true); await ruhig(); assert.match(c.w.wgCard(), /Keine Waage ausgewählt/);
+  assert.match(c.w.wgCard(), /Alle Bluetooth-Geräte zeigen/); vm.runInContext('WG_WEB.alle=true;wgBtStart(true)', c.w); await ruhig(); assert.equal(c.frage[1].acceptAllDevices, true); assert.equal(c.frage[1].filters, undefined);
   c.w.navigator = {}; assert.match(c.w.wgCard(), /Chrome oder Samsung Internet/);
 });
 test('iPhone nutzt nie den Weg über den Browser', () => {

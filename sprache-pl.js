@@ -6165,5 +6165,7 @@ MC_SPRACHE({lang:'pl',loc:'pl-PL',tsd:'\u00a0',fin:t=>t.replace(/(\d)\.(?=\d{3}[
 "The direct connection to your scale works in Chrome or Samsung Internet, not in this browser. Enter your weight below.":"Bezpośrednie połączenie z wagą działa w Chrome lub Samsung Internet, nie w tej przeglądarce. Wpisz wagę poniżej.",
 "To weigh yourself, tap “Weigh now”, tap the scale briefly with your foot and choose it from the list. Your profile and daily goal use the new weight right away.":"Aby się zważyć, stuknij „Zważ się teraz”, dotknij krótko wagi stopą i wybierz ją z listy. Profil i cel dzienny od razu liczą z nową wagą.",
 "Close the manufacturer’s app completely first. Only weight comes directly. New on Android: this connection has not been tested with every scale yet.":"Najpierw zamknij całkowicie aplikację producenta. Bezpośrednio przychodzi tylko waga. Nowość na Androidzie: to połączenie nie zostało jeszcze sprawdzone z każdą wagą.",
-"Your brand is missing? Then enter your weight below.":"Brakuje Twojej marki? Wpisz wagę poniżej."
+"Your brand is missing? Then enter your weight below.":"Brakuje Twojej marki? Wpisz wagę poniżej.",
+"Show all Bluetooth devices":"Pokaż wszystkie urządzenia Bluetooth",
+"Your scale is not in the list? Tap this button, then tap the scale with your foot and choose the device that newly appears. Also close the app on other phones, otherwise they keep hold of the scale.":"Nie ma wagi na liście? Stuknij ten przycisk, potem dotknij wagi stopą i wybierz urządzenie, które się wtedy pojawi. Zamknij aplikację także na innych telefonach, bo inaczej blokują wagę."
 }});}
