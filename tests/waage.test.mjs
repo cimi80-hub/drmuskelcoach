@@ -156,3 +156,10 @@ test('Eigene Kachel: Zu- und Abnahme je Zeitraum', () => {
   const h = a.w.wgStat(); assert.match(h, /3,6 kg abgenommen/); assert.match(h, /<svg/); a.w.BODY = []; assert.equal(a.w.wgStat(), '');
   assert.match(html, /data-go="waage"/); assert.doesNotMatch(teil('function renderProg(){', "\n}\n"), /wgCard|bSave|photoBox/);
 });
+test('Nach einem Abbruch wird dieselbe Waage neu gesucht, Hume auch mit anderem Namen, alte App-Version bekommt einen Hinweis', () => {
+  const a = an(app(), 'hume', { n: 'BP2', s: ['FFF0'] }), con = () => a.ble.filter(x => x && x.id).length; assert.equal(con(), 1);
+  let n = 0; a.w.Capacitor.Plugins.WatchBridge.scaleStart = async () => { n++; }; a.timer.length = 0; a.waage({ state: 'gone' }); a.timer.forEach(f => f()); assert.equal(n, 1);
+  a.waage({ state: 'scan' }); a.waage({ ad: { id: 'x', n: 'BP2', s: ['FFF0'] } }); assert.equal(con(), 2);
+  assert.match(app({}, {}, {}).w.wgCard(), /Marke/);
+  const b = app(); b.w.Capacitor.PluginHeaders.find(h => h.name === 'WatchBridge').methods = [{ name: 'scaleStart' }]; assert.match(b.w.wgCard(), /neueste App-Version/); assert.doesNotMatch(a.w.wgCard(), /neueste App-Version/);
+});

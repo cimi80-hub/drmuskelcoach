@@ -6146,5 +6146,8 @@ MC_SPRACHE({lang:'it',loc:'it-IT',cmd:{annulla:'undo'},
 "Older measurements":"Misurazioni precedenti",
 "Entries & measurements":"Registrazione e misure",
 "Enter manually":"Inserisci a mano",
-"Weight, measurements, body fat":"Peso, misure, grasso corporeo"
+"Weight, measurements, body fat":"Peso, misure, grasso corporeo",
+"No matching scale found yet. Close the manufacturer’s app completely, tap the scale with your foot to wake it, and keep the iPhone next to it.":"Nessuna bilancia compatibile trovata finora. Chiudi del tutto l’app del produttore, tocca la bilancia con il piede per attivarla e tieni l’iPhone accanto.",
+"Bluetooth devices nearby: {}":"Dispositivi Bluetooth vicini: {}",
+"You need the latest app version for the direct connection. Please update the app.":"Per la connessione diretta serve l’ultima versione dell’app. Aggiorna l’app."
 }});}
