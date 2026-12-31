@@ -6094,5 +6094,6 @@ MC_SPRACHE({lang:'it',loc:'it-IT',cmd:{annulla:'undo'},
 "Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.":"Funziona con ogni bilancia la cui app condivide i valori con Apple Salute. Altrimenti inserisci i valori qui sotto.",
 "Update now":"Aggiorna ora",
 "Disconnect scale":"Scollega bilancia",
-"Scale: {} kg imported":"Bilancia: {} kg importati"
+"Scale: {} kg imported":"Bilancia: {} kg importati",
+"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"peso e grasso corporeo arrivano da soli nel profilo tramite Apple Salute e l’obiettivo calorico si aggiorna"
 }});}

@@ -6083,5 +6083,6 @@ MC_SPRACHE({lang:'tr',loc:'tr-TR',
 "Works with every scale whose app shares values with Apple Health. Otherwise enter the values below.":"Uygulaması Apple Sağlık ile değer paylaşan her tartıyla çalışır. Yoksa değerleri aşağıya gir.",
 "Update now":"Şimdi güncelle",
 "Disconnect scale":"Tartının bağlantısını kes",
-"Scale: {} kg imported":"Tartı: {} kg alındı"
+"Scale: {} kg imported":"Tartı: {} kg alındı",
+"weight and body fat reach your profile automatically via Apple Health, and your calorie goal updates itself":"kilo ve vücut yağı Apple Sağlık üzerinden profiline kendiliğinden gelir, kalori hedefin yeniden hesaplanır"
 }});}
