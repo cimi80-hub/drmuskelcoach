@@ -757,9 +757,9 @@ Rules: no diagnoses and no dosing of medication, steroids, hormones or peptides 
 If a question has nothing to do with nutrition, fitness or health, politely say you only help with that.`
 };
 /* Schlüssel aus dem Entwicklermodus: verschlüsselt (AES-GCM, abgeleitet aus dem Server-Geheimnis SALT) in D1 */
-/* Mehrere Schlüssel (Slot 1 = Haupt, Slot 2 = Reserve). Ist Slot 1 am Tageslimit oder bei Google
-   ohne Kontingent / abgelehnt, springt der Server automatisch auf Slot 2. */
-const AI_SLOTS = [1, 2];
+/* Mehrere Schlüssel (Slot 1 = Haupt, Slot 2 und 3 = Reserve). Ist einer am Tageslimit oder bei Google
+   ohne Kontingent / abgelehnt, springt der Server automatisch auf den nächsten. */
+const AI_SLOTS = [1, 2, 3];
 const slotName = (n) => (n === 1 ? 'gemini' : 'gemini' + n);
 let aiKeyCache = { v: null, at: 0 };
 const cleanAiKey = (k) => String(k || '').replace(/[^A-Za-z0-9_.\-]/g, '');
@@ -864,7 +864,7 @@ const AI_FAST = 'gemini-3.1-flash-lite';
 const AI_GAP = 1500;
 function askTries(env, keys) {
   const [fast, ...rest] = modelOrder(env.GEMINI_MODEL || AI_FAST), on = (model) => keys.map((x) => ({ model, key: x.key, slot: x.slot }));
-  return [...on(fast), ...on(fast), ...rest.flatMap(on)].slice(0, 8);
+  return [...on(fast), ...on(fast), ...rest.flatMap(on)].slice(0, Math.max(8, keys.length * 4));   // auch mit drei Schlüsseln bis zum dritten Modell kommen
 }
 async function geminiAsk(env, sys, contents, keys, onTry = () => {}, total = 26000) {
   return firstAnswer(askTries(env, keys), async ({ model, key, slot }, signal) => {

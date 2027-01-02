@@ -7922,14 +7922,15 @@ async function nutritionCameraAdmin(scan) {
   await update(false);
 }
 
-/* ===== Coach-KI-Schlüssel (Entwicklermodus): Schlüssel 1 (Haupt) + Schlüssel 2 (Reserve) ===== */
+/* ===== Coach-KI-Schlüssel (Entwicklermodus): Schlüssel 1 (Haupt) + 2 und 3 (Reserve) ===== */
 async function aiKeyAdmin(){
  const st=$('aiKeyStatus'),inp=$('aiKeyIn'),res=$('aiKeyRes'); if(!st||!inp) return;
  let slot=1;
- const pick=n=>{ slot=n; $('aiSlot1').classList.toggle('on',n===1); $('aiSlot2').classList.toggle('on',n===2); inp.placeholder='Schlüssel '+n+(n===1?' (Haupt)':' (Reserve)')+' – AQ.… oder AIza…'; res.textContent=''; };
- $('aiSlot1').onclick=()=>pick(1); $('aiSlot2').onclick=()=>pick(2);
+ const pick=n=>{ slot=n; $('aiSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n)); inp.placeholder='Schlüssel '+n+(n===1?' (Haupt)':' (Reserve)')+' – AQ.… oder AIza…'; res.textContent=''; };
+ $('aiSeg').onclick=e=>{ const b=e.target.closest('button'); if(b) pick(+b.dataset.n); };
  const call=async(opt)=>{ const r=await fetch(API_URL+'/admin/ai-key',Object.assign({cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey()}},opt||{})); const j=await r.json().catch(()=>({})); if(r.status===401) throw Error('Server-Schlüssel fehlt oder falsch'); if(r.status===404) throw Error('Server noch nicht aktualisiert'); return j; };
  const show=async()=>{ try{ const j=await call(); const sl=j.slots||[{slot:1,set:j.set,hint:j.hint,today:j.today}];
+   $('aiSeg').innerHTML=sl.map(x=>`<button type="button" data-n="${x.slot}"${x.slot===slot?' class="on"':''}>${x.slot} · ${x.slot===1?'Haupt':'Reserve'}</button>`).join('');   // nur Plätze, die der Server kennt
    st.innerHTML=sl.map(x=>'<div>'+(x.set?'✅':'⭕')+' Schlüssel '+x.slot+': '+(x.set?esc(x.hint)+' · heute '+x.today+'/'+j.cap:'leer')+'</div>').join('')+(j.set?'':'<div>Coach antwortet nur offline</div>'); window.__aiG=j.set; aiSumUpd(); }catch(e){ st.textContent=e.message; } };
  $('aiKeyPaste').onclick=async()=>{ try{ inp.value=(await navigator.clipboard.readText()).trim(); }catch(e){ inp.focus(); toast2('Lange ins Feld tippen → „Einsetzen“'); } };
  $('aiKeySave').onclick=async()=>{ const k=inp.value.replace(/[^A-Za-z0-9_.\-]/g,''); if(!k){ res.textContent='Bitte zuerst den Schlüssel einfügen.'; return; }
@@ -8110,11 +8111,11 @@ function apiBoxRender(){ try{ devBioRender(); }catch(e){} const b=$('apiBox'); i
 `;
   $('scanBox').innerHTML=`${[['barcode','Barcode-Scan'],['photo','Foto-Scan']].map(([scan,label])=>`<div><b>${label}</b><p id="nutritionCameraStatus-${scan}" role="status">Status wird geladen …</p><button type="button" class="savebtn sec2" id="nutritionCameraToggle-${scan}" disabled>Status laden</button></div>`).join('')}`;
   $('aiBox').innerHTML=`<div id="altBox"></div><div id="aiKeyStatus" role="status" class="aist">Status wird geprüft …</div>
-<div class="aiseg"><button type="button" class="on" id="aiSlot1">Schlüssel 1 · Haupt</button><button type="button" id="aiSlot2">Schlüssel 2 · Reserve</button></div>
+<div class="aiseg" id="aiSeg" role="group" aria-label="Schlüssel wählen"></div>
 <div class="airow"><input id="aiKeyIn" class="aiin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gemini-Schlüssel (AQ.… oder AIza…)"><button type="button" class="aib" id="aiKeyPaste" aria-label="Einfügen">📋</button></div>
 <div class="airow"><button type="button" class="aib pri" id="aiKeySave">Speichern &amp; testen</button><button type="button" class="aib" id="aiKeyDel">Entfernen</button></div>
 <div id="aiKeyRes" class="aires"></div>
-<p class="aihint">Verschlüsselt auf deinem Server, gilt sofort für alle. Ist Schlüssel 1 am Limit, springt der Coach auf Schlüssel 2 – am besten aus einem anderen Google-Konto.</p>`;
+<p class="aihint">Verschlüsselt auf deinem Server, gilt sofort für alle. Ist ein Schlüssel am Limit, springt der Coach auf den nächsten – am besten jeder aus einem anderen Google-Konto.</p>`;
   $('devSaleBox').innerHTML=`<a class="savebtn" href="dashboard.html" style="display:block;text-align:center;text-decoration:none;margin:0 0 12px;background:var(--acc);color:#111">📊 Verkaufs-Dashboard öffnen</a><b>Lizenz- und Verkaufssteuerung (weltweit)</b><p id="licenseModeStatus" role="status">Serverstatus wird geprüft …</p><button class="savebtn sec2" id="licenseModeSwitch" disabled>Bitte warten …</button><p class="muted" style="font-size:12px">Gilt weltweit ohne neues Update: beim nächsten Öffnen der App bzw. spätestens nach 5 Minuten. Offline gilt der zuletzt bestätigte Modus. Konten mit Lizenz, Codes und Kauflizenzen bleiben in beiden Modi gültig.</p>`;
   $('apiRef').onclick=()=>devStats(true); $('apiOut').onclick=apiLogout; nutritionCameraAdmin('barcode'); nutritionCameraAdmin('photo'); licenseModeAdmin(); aiKeyAdmin(); altAdmin(); custAdmin(); coopRender(); acoLoad(); updLine(DEVA.busy?'load':''); }
 function updLine(state){ const e=$('devUpd'); if(!e) return; const D=apiCache(); const tm=D&&D.at?new Date(D.at).toLocaleTimeString('de-DE'):null;
